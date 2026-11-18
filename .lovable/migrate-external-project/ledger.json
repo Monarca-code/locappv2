@@ -1,0 +1,89 @@
+{
+  "source": "code-archive (Locapp-main.zip: static HTML/CSS/JS + Vercel API + Appwrite + Gemini)",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "index.html, pages/*.html, js/*, css/*",
+      "outcome": "rebuild in TanStack Start with refreshed navy/beige design",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "schema",
+      "source": "Appwrite tables vendors, products, contents",
+      "outcome": "migrate to Lovable Cloud tables",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "records",
+      "source": "Appwrite rows (no export attached)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "request CSV/JSON export of vendors, products, contents from Appwrite"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Appwrite email/password accounts (no export)",
+      "outcome": "migrate to Lovable Cloud auth; users re-verify email and set new password",
+      "status": "pending",
+      "next_action": "request Appwrite users export (emails + original IDs); users then reset password on first login"
+    },
+    {
+      "capability": "authorization",
+      "source": "api/products.js JWT + vendor ownership check",
+      "outcome": "RLS: owners manage own vendor/products; public reads published",
+      "status": "verified",
+      "next_action": "none — cross-account edit/delete/self-verify blocked in test"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Appwrite storage product/business images",
+      "outcome": "Lovable Cloud storage bucket",
+      "status": "pending",
+      "next_action": "new uploads verified in Cloud storage; old Appwrite images need export"
+    },
+    {
+      "capability": "AI search",
+      "source": "api/search.js Gemini direct",
+      "outcome": "server function via Lovable AI Gateway (Gemini model), grounded on Cloud data",
+      "status": "verified",
+      "next_action": "none — live query answered with sources"
+    },
+    {
+      "capability": "maps",
+      "source": "Leaflet + OpenStreetMap",
+      "outcome": "preserve Leaflet + OSM",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "/api/catalog, /api/products, /api/search, /api/vendor (only used by own frontend)",
+      "outcome": "replaced by server functions / direct Cloud reads",
+      "status": "accepted",
+      "next_action": "old /api/* only served the old frontend"
+    },
+    {
+      "capability": "secrets",
+      "source": "APPWRITE_*, GEMINI_API_KEY, FRONTEND_ORIGINS",
+      "outcome": "not needed after migration",
+      "status": "accepted",
+      "next_action": "none"
+    },
+    {
+      "capability": "cutover",
+      "source": "locapp-ruby.vercel.app",
+      "outcome": "publish Lovable app; optionally connect domain",
+      "status": "pending",
+      "next_action": "owner publishes and optionally connects domain"
+    },
+    {
+      "capability": "verification",
+      "source": "-",
+      "outcome": "build, routes, auth flow, CRUD, AI search",
+      "status": "verified",
+      "next_action": "build, tests, pages, dashboard CRUD with image, AI search checked"
+    }
+  ]
+}

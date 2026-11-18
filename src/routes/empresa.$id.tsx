@@ -1,0 +1,160 @@
+import type { ReactNode } from "react";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
+import { vendorQuery } from "@/lib/queries";
+import { directionsUrl, formatDate, hasCoords, mediaUrl, whatsappUrl } from "@/lib/locapp";
+import { MapView } from "@/components/map/MapView";
+import { ProductCard } from "@/components/catalog/ProductCard";
+import { CategoryIcon } from "@/components/catalog/CategoryIcon";
+import { EmptyState } from "@/components/catalog/SectionHeading";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+export const Route = createFileRoute("/empresa/$id")({
+  loader: async ({ context, params }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(params.id)) throw notFound();
+    const data = await context.queryClient.ensureQueryData(vendorQuery(params.id));
+    if (!data) throw notFound();
+    return { name: data.vendor.business_name, municipality: data.vendor.municipality };
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: `${loaderData?.name ?? "Empresa"} | Locapp` },
+      {
+        name: "description",
+        content: `Produtos, preços e localização de ${loaderData?.name ?? "esta empresa"}${loaderData?.municipality ? ` em ${loaderData.municipality}` : ""}, na Locapp.`,
+      },
+      { property: "og:title", content: `${loaderData?.name ?? "Empresa"} — Locapp` },
+      { property: "og:description", content: "Consulte os produtos publicados, preços e localização no mapa." },
+    ],
+  }),
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-xl px-4 py-24">
+      <EmptyState title="Empresa não encontrada">
+        Esta empresa não existe ou foi removida.{" "}
+        <Link to="/farmacias" className="text-highlight">
+          Ver farmácias
+        </Link>
+      </EmptyState>
+    </div>
+  ),
+  component: CompanyPage,
+});
+
+function CompanyPage() {
+  const { id } = Route.useParams();
+  const { data } = useSuspenseQuery(vendorQuery(id));
+  if (!data) return null;
+  const { vendor, products } = data;
+  const img = mediaUrl(vendor.image_url);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <Link to="/farmacias" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-highlight">
+        <ArrowLeft className="h-4 w-4" /> Voltar
+      </Link>
+
+      <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="bg-panel shadow-card rounded-[2rem] border border-border p-6 sm:p-8">
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-3xl border border-highlight/30 bg-accent/60 text-highlight">
+              {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <CategoryIcon category={vendor.category} className="h-9 w-9" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap gap-1.5">
+                {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
+                {vendor.verification_status === "verified" && (
+                  <Badge variant="success">
+                    <ShieldCheck className="h-3 w-3" /> Verificada
+                  </Badge>
+                )}
+                {vendor.open_24h && (
+                  <Badge variant="success">
+                    <Clock3 className="h-3 w-3" /> Aberta 24/24
+                  </Badge>
+                )}
+              </div>
+              <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">{vendor.business_name}</h1>
+              {vendor.business_type && <p className="mt-1 text-highlight">{vendor.business_type}</p>}
+            </div>
+          </div>
+          {vendor.description && <p className="mt-6 max-w-2xl text-foreground/80">{vendor.description}</p>}
+          <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+            <Info icon={<MapPin className="h-4 w-4" />} label="Morada" value={[vendor.address, vendor.municipality, vendor.province].filter(Boolean).join(", ") || "Não indicada"} />
+            <Info icon={<Package className="h-4 w-4" />} label="Produtos publicados" value={String(products.length)} />
+            {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
+            {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
+          </dl>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {vendor.phone && (
+              <Button variant="hero" asChild>
+                <a href={`tel:${vendor.phone}`}>
+                  <Phone /> Ligar
+                </a>
+              </Button>
+            )}
+            {vendor.whatsapp && (
+              <Button variant="glass" asChild>
+                <a href={whatsappUrl(vendor.whatsapp)} target="_blank" rel="noreferrer">
+                  <MessageCircle /> WhatsApp
+                </a>
+              </Button>
+            )}
+            {hasCoords(vendor) && (
+              <Button variant="glass" asChild>
+                <a href={directionsUrl(vendor.latitude, vendor.longitude)} target="_blank" rel="noreferrer">
+                  <Navigation /> Rota
+                </a>
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="min-h-[320px] overflow-hidden rounded-[2rem] border border-border">
+          {hasCoords(vendor) ? (
+            <MapView
+              className="h-full min-h-[320px] w-full"
+              center={[vendor.latitude, vendor.longitude]}
+              zoom={15}
+              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address }]}
+              selectedId={vendor.id}
+            />
+          ) : (
+            <div className="grid-lines grid h-full place-items-center bg-surface p-8 text-center text-sm text-muted-foreground">
+              Localização no mapa ainda não indicada pela empresa.
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <div className="mb-5 flex items-end justify-between">
+          <h2 className="font-display text-2xl font-bold">Produtos publicados</h2>
+          <span className="text-sm text-muted-foreground">{products.length} itens</span>
+        </div>
+        {products.length ? (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={<Package className="h-6 w-6" />} title="Esta empresa ainda não publicou produtos" />
+        )}
+        <p className="mt-6 text-sm text-muted-foreground">Confirme sempre o preço e a disponibilidade diretamente com a empresa.</p>
+      </section>
+    </div>
+  );
+}
+
+function Info({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-border bg-background/40 p-3.5">
+      <span className="mt-0.5 text-highlight">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="text-sm font-medium text-foreground">{value}</dd>
+      </div>
+    </div>
+  );
+}

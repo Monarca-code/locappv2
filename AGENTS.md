@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (Locapp)
+
+- Public catalog reads go through `src/lib/catalog.functions.ts` server functions with the publishable-key client (RLS as anon); owner writes happen in the browser client under RLS. Why: SSR loaders need public data without a session, and RLS is the single ownership check.
+- Product/vendor images live in the private `locapp-media` bucket under `{userId}/…`; the DB stores storage paths and readers get signed URLs (server returns `/storage/v1/...` relative paths resolved by `mediaUrl`). Why: the workspace blocks public buckets.
+- AI search runs server-side in `src/lib/ai-search.server.ts` via the Lovable AI Gateway, grounded only on Cloud records (vendors, products, contents). Why: no invented prices/stock; keys stay on the server.
+- Leaflet is imported only inside `src/components/map/LeafletMap.tsx`, loaded lazily behind `<ClientOnly>` via `MapView`. Why: Leaflet touches `window` at import time and breaks SSR.
+- Demo rows are flagged with `is_demo` and must always render a demo badge. Why: fictional data must never look real.

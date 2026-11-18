@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795019080777,
+      "tag": "0000_locapp_core_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795019104246,
+      "tag": "0001_locapp_media_policies",
+      "breakpoints": true
+    }
+  ]
+}

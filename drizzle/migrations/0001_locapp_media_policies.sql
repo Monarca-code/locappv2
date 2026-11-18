@@ -1,0 +1,4 @@
+CREATE POLICY "Locapp media readable" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'locapp-media');
+CREATE POLICY "Locapp media upload own folder" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'locapp-media' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Locapp media update own folder" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'locapp-media' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Locapp media delete own folder" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'locapp-media' AND (storage.foldername(name))[1] = auth.uid()::text);

@@ -1,0 +1,225 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow } from "@/lib/locapp";
+import { uploadImage, useSignedUrls } from "@/lib/media";
+import { MapView } from "@/components/map/MapView";
+import { useGeolocation } from "@/hooks/use-geolocation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const TYPES = [
+  { value: "farmacia", label: "Farmácia / saúde" },
+  { value: "restaurante", label: "Restaurante" },
+  { value: "outros", label: "Outro negócio" },
+];
+
+export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: () => void }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({
+    business_name: vendor?.business_name ?? "",
+    category: vendor?.category ?? "farmacia",
+    business_type: vendor?.business_type ?? "",
+    description: vendor?.description ?? "",
+    phone: vendor?.phone ?? "",
+    whatsapp: vendor?.whatsapp ?? "",
+    address: vendor?.address ?? "",
+    municipality: vendor?.municipality ?? "Luanda",
+    province: vendor?.province ?? "Luanda",
+    open_24h: vendor?.open_24h ?? false,
+  });
+  const [coords, setCoords] = useState<[number, number] | null>(
+    vendor?.latitude != null && vendor?.longitude != null ? [vendor.latitude, vendor.longitude] : null,
+  );
+  const [imagePath, setImagePath] = useState<string | null>(vendor?.image_url ?? null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const geo = useGeolocation();
+  const signed = useSignedUrls(imagePath ? [imagePath] : []);
+
+  useEffect(() => {
+    if (geo.position) setCoords(geo.position);
+  }, [geo.position]);
+
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        ...form,
+        business_name: form.business_name.trim(),
+        business_type: form.business_type.trim() || null,
+        description: form.description.trim() || null,
+        phone: form.phone.trim() || null,
+        whatsapp: form.whatsapp.trim() || null,
+        address: form.address.trim() || null,
+        latitude: coords?.[0] ?? null,
+        longitude: coords?.[1] ?? null,
+        image_url: imagePath,
+      };
+      if (vendor) {
+        const { error } = await supabase.from("vendors").update(payload).eq("id", vendor.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("vendors").insert({ ...payload, owner_id: userId });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success(vendor ? "Perfil atualizado" : "Empresa registada! Já pode publicar produtos.");
+      qc.invalidateQueries({ queryKey: ["my-vendor"] });
+      qc.invalidateQueries({ queryKey: ["vendors"] });
+      onSaved?.();
+    },
+    onError: () => toast.error("Não foi possível guardar o perfil. Verifique os campos."),
+  });
+
+  async function onFile(file?: File) {
+    if (!file) return;
+    setUploading(true);
+    try {
+      setImagePath(await uploadImage(userId, file, "empresa"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao carregar imagem");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (form.business_name.trim().length < 2) {
+      toast.error("Indique o nome comercial.");
+      return;
+    }
+    save.mutate();
+  }
+
+  const preview = imagePath ? signed.data?.[imagePath] : null;
+
+  return (
+    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-highlight/50 bg-accent/40 text-highlight transition hover:bg-accent/70"
+            aria-label="Carregar logótipo"
+          >
+            {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
+          </button>
+          <div className="text-sm">
+            <p className="font-semibold">Logótipo ou fotografia</p>
+            <p className="text-muted-foreground">Da galeria ou câmara. Máx. 5 MB.</p>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        </div>
+        <Field label="Nome comercial *" id="bn">
+          <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Ex.: Farmácia Central" />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Tipo de negócio" id="cat">
+            <Select value={form.category} onValueChange={(v) => set("category", v)}>
+              <SelectTrigger id="cat">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TYPES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Especialidade" id="bt">
+            <Input id="bt" maxLength={120} value={form.business_type} onChange={(e) => set("business_type", e.target.value)} placeholder="Ex.: Farmácia comunitária" />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Telefone" id="ph">
+            <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+244 9XX XXX XXX" />
+          </Field>
+          <Field label="WhatsApp" id="wa">
+            <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+244 9XX XXX XXX" />
+          </Field>
+        </div>
+        <Field label="Descrição" id="ds">
+          <Textarea id="ds" rows={3} maxLength={1000} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="O que oferece, horários, serviços…" />
+        </Field>
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+          Aberto 24 horas
+          <Switch checked={form.open_24h} onCheckedChange={(v) => set("open_24h", v)} />
+        </label>
+      </div>
+
+      <div className="space-y-4">
+        <Field label="Morada" id="ad">
+          <Input id="ad" maxLength={200} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Rua, número, bairro" />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Município" id="mu">
+            <Select value={form.municipality} onValueChange={(v) => set("municipality", v)}>
+              <SelectTrigger id="mu">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MUNICIPALITIES.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Província" id="pr">
+            <Input id="pr" maxLength={100} value={form.province} onChange={(e) => set("province", e.target.value)} />
+          </Field>
+        </div>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <Label>Localização no mapa</Label>
+            <Button type="button" variant="ghost" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
+              {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />} Usar a minha localização
+            </Button>
+          </div>
+          <div className="h-64 overflow-hidden rounded-2xl border border-border">
+            <MapView
+              className="h-full w-full"
+              center={coords ?? LUANDA_CENTER}
+              zoom={coords ? 15 : 12}
+              markers={coords ? [{ id: "me", lat: coords[0], lng: coords[1], title: form.business_name || "A sua empresa" }] : []}
+              selectedId={coords ? "me" : null}
+              onMapClick={(lat, lng) => setCoords([lat, lng])}
+            />
+          </div>
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 text-highlight" />
+            {coords ? `${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} — toque no mapa para ajustar` : "Toque no mapa para marcar o local da empresa."}
+          </p>
+          {geo.message && <p className="mt-1 text-xs text-warning">{geo.message}</p>}
+        </div>
+        <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
+          {save.isPending && <Loader2 className="animate-spin" />}
+          {vendor ? "Guardar perfil" : "Registar empresa"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  );
+}

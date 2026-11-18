@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { distanceKm, formatPrice, whatsappUrl } from "@/lib/locapp";
+
+describe("Locapp rules", () => {
+  it("shows 'Preço sob consulta' when a product has no price (never invents one)", () => {
+    expect(formatPrice(null)).toBe("Preço sob consulta");
+    expect(formatPrice(undefined)).toBe("Preço sob consulta");
+  });
+
+  it("formats prices in Kz", () => {
+    expect(formatPrice(1250)).toMatch(/^1\s?250 Kz$/);
+  });
+
+  it("measures distance between two points in Luanda", () => {
+    // Aviação to Talatona is roughly 9 km
+    const d = distanceKm([-8.8383, 13.2344], [-8.9147, 13.183]);
+    expect(d).toBeGreaterThan(8);
+    expect(d).toBeLessThan(11);
+  });
+
+  it("builds WhatsApp links with the Angola +244 prefix", () => {
+    expect(whatsappUrl("923 000 000")).toBe("https://wa.me/244923000000");
+    expect(whatsappUrl("+244 923 000 000")).toBe("https://wa.me/244923000000");
+  });
+});

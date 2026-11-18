@@ -1,0 +1,126 @@
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import type { LeafletMapProps } from "./map-types";
+import { LUANDA_CENTER } from "@/lib/locapp";
+
+const pinIcon = (active: boolean) =>
+  L.divIcon({
+    className: "locapp-pin",
+    html: `<span class="locapp-pin-ring"${active ? "" : ' style="display:none"'}></span><span class="locapp-pin-dot"></span>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
+
+const meIcon = () =>
+  L.divIcon({ className: "", html: '<span class="locapp-me-dot"></span>', iconSize: [16, 16], iconAnchor: [8, 8] });
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+export default function LeafletMap({
+  markers = [],
+  center = LUANDA_CENTER,
+  zoom = 12,
+  interactive = true,
+  selectedId,
+  onMarkerClick,
+  userLocation,
+  fitToMarkers = false,
+  onMapClick,
+  className,
+}: LeafletMapProps) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const meLayer = useRef<L.LayerGroup | null>(null);
+  const clickRef = useRef(onMarkerClick);
+  clickRef.current = onMarkerClick;
+  const mapClickRef = useRef(onMapClick);
+  mapClickRef.current = onMapClick;
+  const boundsRef = useRef<L.LatLngBounds | null>(null);
+  const userMoved = useRef(false);
+
+  useEffect(() => {
+    if (!el.current || map.current) return;
+    const m = L.map(el.current, {
+      center,
+      zoom,
+      zoomControl: interactive,
+      dragging: interactive,
+      scrollWheelZoom: interactive,
+      doubleClickZoom: interactive,
+      touchZoom: interactive,
+      keyboard: interactive,
+      attributionControl: true,
+    });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      className: "locapp-tiles",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(m);
+    m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
+    layer.current = L.layerGroup().addTo(m);
+    meLayer.current = L.layerGroup().addTo(m);
+    map.current = m;
+    m.on("dragstart", () => (userMoved.current = true));
+    el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
+    const ro = new ResizeObserver(() => {
+      m.invalidateSize();
+      if (boundsRef.current && !userMoved.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
+    });
+    ro.observe(el.current);
+    return () => {
+      ro.disconnect();
+      m.remove();
+      map.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const m = map.current;
+    const g = layer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    const pts: L.LatLngExpression[] = [];
+    for (const mk of markers) {
+      const active = mk.id === selectedId;
+      const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(active || markers.length <= 6), zIndexOffset: active ? 1000 : 0 });
+      marker.bindTooltip(
+        `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}`,
+        { direction: "top", offset: [0, -10] },
+      );
+      marker.on("click", () => clickRef.current?.(mk.id));
+      marker.addTo(g);
+      pts.push([mk.lat, mk.lng]);
+    }
+    boundsRef.current = fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
+    if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
+  }, [markers, selectedId, fitToMarkers]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !selectedId) return;
+    const mk = markers.find((x) => x.id === selectedId);
+    if (mk) {
+      userMoved.current = true;
+      m.flyTo([mk.lat, mk.lng], Math.max(m.getZoom(), 14), { duration: 0.8 });
+    }
+  }, [selectedId, markers]);
+
+  useEffect(() => {
+    const m = map.current;
+    const g = meLayer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    if (userLocation) {
+      userMoved.current = true;
+      L.marker(userLocation, { icon: meIcon() }).bindTooltip("Está aqui").addTo(g);
+      m.flyTo(userLocation, 15, { duration: 0.9 });
+    }
+  }, [userLocation]);
+
+  return <div ref={el} className={["isolate", className].filter(Boolean).join(" ")} />;
+}

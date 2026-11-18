@@ -1,0 +1,372 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Boxes,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Package,
+  Pencil,
+  Pill,
+  Search,
+  Settings,
+  Store,
+  Trash2,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { formatDate, formatPrice, type ProductRow, type VendorRow } from "@/lib/locapp";
+import { useSignedUrls } from "@/lib/media";
+import { VendorForm } from "@/components/painel/VendorForm";
+import { ProductForm } from "@/components/painel/ProductForm";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/painel")({
+  head: () => ({
+    meta: [
+      { title: "Painel da empresa | Locapp" },
+      { name: "description", content: "Gerir o perfil da empresa, produtos, preços e stock na Locapp." },
+      { property: "og:title", content: "Painel da empresa — Locapp" },
+      { property: "og:description", content: "Área reservada para empresas registadas na Locapp." },
+    ],
+  }),
+  component: Dashboard,
+});
+
+type View = "dashboard" | "produtos" | "stock" | "perfil";
+
+function Dashboard() {
+  const { user } = Route.useRouteContext();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [view, setView] = useState<View>("dashboard");
+  const [editing, setEditing] = useState<ProductRow | null>(null);
+  const [toDelete, setToDelete] = useState<ProductRow | null>(null);
+  const [term, setTerm] = useState("");
+  const [filter, setFilter] = useState<"all" | "published" | "draft">("all");
+
+  const vendorQ = useQuery({
+    queryKey: ["my-vendor", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vendors").select("*").eq("owner_id", user.id).maybeSingle();
+      if (error) throw error;
+      return data as VendorRow | null;
+    },
+  });
+  const vendor = vendorQ.data ?? null;
+
+  const productsQ = useQuery({
+    queryKey: ["my-products", user.id],
+    enabled: !!vendor,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("*").eq("owner_id", user.id).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as ProductRow[];
+    },
+  });
+  const products = productsQ.data ?? [];
+  const thumbs = useSignedUrls(products.map((p) => p.image_urls?.[0] ?? "").filter(Boolean));
+
+  const filtered = useMemo(() => {
+    const t = term.toLocaleLowerCase("pt");
+    return products.filter(
+      (p) =>
+        `${p.name} ${p.category ?? ""}`.toLocaleLowerCase("pt").includes(t) &&
+        (filter === "all" || (filter === "published" ? p.status === "published" : p.status !== "published")),
+    );
+  }, [products, term, filter]);
+
+  const toggle = useMutation({
+    mutationFn: async (p: ProductRow) => {
+      const { error } = await supabase.from("products").update({ status: p.status === "published" ? "draft" : "published" }).eq("id", p.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-products"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      toast.success("Estado atualizado");
+    },
+    onError: () => toast.error("Não foi possível atualizar."),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (p: ProductRow) => {
+      const { error } = await supabase.from("products").delete().eq("id", p.id);
+      if (error) throw error;
+      const own = (p.image_urls ?? []).filter((x) => x.startsWith(`${user.id}/`));
+      if (own.length) await supabase.storage.from("locapp-media").remove(own);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-products"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      toast.success("Produto eliminado");
+    },
+    onError: () => toast.error("Não foi possível eliminar."),
+  });
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  if (vendorQ.isLoading) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center">
+        <Loader2 className="h-8 w-8 animate-spin text-highlight" />
+      </div>
+    );
+  }
+
+  if (!vendor) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+        <p className="eyebrow">Bem-vindo à Locapp</p>
+        <h1 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">Registe o seu estabelecimento</h1>
+        <p className="mt-2 text-muted-foreground">Estes dados aparecem no perfil público, no mapa e em todos os seus produtos.</p>
+        <div className="bg-panel shadow-card mt-8 rounded-[2rem] border border-border p-6 sm:p-8">
+          <VendorForm userId={user.id} vendor={null} />
+        </div>
+        <button type="button" onClick={signOut} className="mt-6 text-sm text-muted-foreground hover:text-foreground">
+          Sair da conta
+        </button>
+      </div>
+    );
+  }
+
+  const published = products.filter((p) => p.status === "published").length;
+  const stockTotal = products.reduce((s, p) => s + (p.stock_quantity ?? 0), 0);
+
+  const NAV: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
+    { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { key: "produtos", label: "Meus produtos", icon: Package },
+    { key: "stock", label: "Stock", icon: Boxes },
+    { key: "perfil", label: "Perfil da empresa", icon: Settings },
+  ];
+
+  const list = (
+    <div className="space-y-2.5">
+      {filtered.length ? (
+        filtered.map((p) => {
+          const thumb = p.image_urls?.[0] ? thumbs.data?.[p.image_urls[0]] : null;
+          return (
+            <article key={p.id} className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 p-3">
+              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/50 text-highlight">
+                {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : <Pill className="h-5 w-5" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{p.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {p.category} · {p.stock_quantity ?? 0} un. · {formatDate(p.updated_at)}
+                </p>
+                <p className="text-sm font-semibold text-highlight">{formatPrice(p.price, p.currency)}</p>
+              </div>
+              <Badge variant={p.status === "published" ? "success" : "soon"} className="hidden sm:inline-flex">
+                {p.status === "published" ? "Publicado" : "Rascunho"}
+              </Badge>
+              <div className="flex shrink-0 gap-1">
+                <IconAction label="Editar" onClick={() => { setEditing(p); setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                  <Pencil className="h-4 w-4" />
+                </IconAction>
+                <IconAction label={p.status === "published" ? "Pausar" : "Publicar"} onClick={() => toggle.mutate(p)}>
+                  {p.status === "published" ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </IconAction>
+                <IconAction label="Eliminar" danger onClick={() => setToDelete(p)}>
+                  <Trash2 className="h-4 w-4" />
+                </IconAction>
+              </div>
+            </article>
+          );
+        })
+      ) : (
+        <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          {products.length ? "Nenhum produto corresponde à pesquisa." : "Ainda não publicou produtos. Use o formulário para começar."}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[250px_1fr]">
+      <aside className="bg-panel h-fit rounded-3xl border border-border p-4 lg:sticky lg:top-24">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <span className="bg-brand grid h-11 w-11 place-items-center rounded-xl text-primary-foreground">
+            <Store className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display font-semibold">{vendor.business_name}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+        <nav className="scrollbar-none mt-3 flex gap-1 overflow-x-auto lg:flex-col">
+          {NAV.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              className={cn(
+                "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                view === key ? "bg-accent/70 text-foreground" : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-3 space-y-1 border-t border-border pt-3">
+          <Link to="/empresa/$id" params={{ id: vendor.id }} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-highlight">
+            <ExternalLink className="h-4 w-4" /> Ver perfil público
+          </Link>
+          <button type="button" onClick={signOut} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-destructive">
+            <LogOut className="h-4 w-4" /> Sair
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Área comercial</p>
+            <h1 className="mt-2 font-display text-3xl font-extrabold">{NAV.find((n) => n.key === view)?.label}</h1>
+          </div>
+          <Badge variant={vendor.verification_status === "verified" ? "success" : "soon"}>
+            {vendor.verification_status === "verified" ? "Empresa verificada" : "Verificação pendente"}
+          </Badge>
+        </div>
+
+        {view === "dashboard" && (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              <StatCard label="Produtos" value={products.length} />
+              <StatCard label="Publicados" value={published} />
+              <StatCard label="Rascunhos" value={products.length - published} />
+            </div>
+            <div className="mt-6 grid gap-6 xl:grid-cols-2">
+              <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+                <h2 className="mb-4 font-display text-lg font-semibold">{editing ? `Editar: ${editing.name}` : "Publicar novo produto"}</h2>
+                <ProductForm userId={user.id} vendor={vendor} editing={editing} onDone={() => setEditing(null)} />
+              </section>
+              <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+                <h2 className="font-display text-lg font-semibold">Produtos recentes</h2>
+                <p className="mb-4 text-sm text-muted-foreground">Stock total registado: {stockTotal} un.</p>
+                {productsQ.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-highlight" /> : list}
+              </section>
+            </div>
+          </>
+        )}
+
+        {view === "produtos" && (
+          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background/60 px-3">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Pesquisar produtos…" className="h-11 w-full bg-transparent text-sm focus:outline-none" />
+              </div>
+              <div className="flex rounded-xl border border-border bg-background/50 p-1">
+                {(
+                  [
+                    ["all", "Todos"],
+                    ["published", "Publicados"],
+                    ["draft", "Rascunhos"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setFilter(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", filter === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {list}
+          </section>
+        )}
+
+        {view === "stock" && (
+          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+            <p className="mb-4 text-sm text-muted-foreground">Quantidades registadas nos seus produtos. Total: {stockTotal} un.</p>
+            <div className="divide-y divide-border">
+              {products.map((p) => (
+                <div key={p.id} className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="font-medium">{p.name}</p>
+                    <p className="text-xs text-muted-foreground">{p.category}</p>
+                  </div>
+                  <span className={cn("font-display text-lg font-bold", (p.stock_quantity ?? 0) === 0 ? "text-destructive" : (p.stock_quantity ?? 0) < 5 ? "text-warning" : "text-foreground")}>
+                    {p.stock_quantity ?? 0}
+                  </span>
+                </div>
+              ))}
+              {!products.length && <p className="py-6 text-center text-sm text-muted-foreground">Sem registos de stock.</p>}
+            </div>
+          </section>
+        )}
+
+        {view === "perfil" && (
+          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-8">
+            <VendorForm userId={user.id} vendor={vendor} />
+          </section>
+        )}
+      </div>
+
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+        <AlertDialogContent className="rounded-3xl border-border bg-popover">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminar produto?</AlertDialogTitle>
+            <AlertDialogDescription>“{toDelete?.name}” será eliminado permanentemente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (toDelete) remove.mutate(toDelete);
+                setToDelete(null);
+              }}
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-panel rounded-2xl border border-border p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-3xl font-bold">{value}</p>
+    </div>
+  );
+}
+
+function IconAction({ label, danger, children, onClick }: { label: string; danger?: boolean; children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={cn("grid h-9 w-9 place-items-center rounded-lg border border-border transition", danger ? "hover:border-destructive/60 hover:text-destructive" : "hover:border-highlight/60 hover:text-highlight")}
+    >
+      {children}
+    </button>
+  );
+}

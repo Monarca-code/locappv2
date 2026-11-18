@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ImagePlus, Loader2, Plus, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { PRODUCT_CATEGORIES, type ProductRow, type VendorRow } from "@/lib/locapp";
+import { uploadImage, useSignedUrls } from "@/lib/media";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const empty = { name: "", category: "", price: "", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
+
+export function ProductForm({
+  userId,
+  vendor,
+  editing,
+  onDone,
+}: {
+  userId: string;
+  vendor: VendorRow;
+  editing: ProductRow | null;
+  onDone: () => void;
+}) {
+  const qc = useQueryClient();
+  const restaurant = vendor.category === "restaurante";
+  const categories = PRODUCT_CATEGORIES[restaurant ? "restaurante" : "farmacia"];
+  const defaultCat = categories[0] ?? "Outros";
+  const [f, setF] = useState({ ...empty, category: defaultCat });
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const signed = useSignedUrls(images);
+
+  useEffect(() => {
+    if (editing) {
+      setF({
+        name: editing.name,
+        category: editing.category ?? defaultCat,
+        price: editing.price != null ? String(editing.price) : "",
+        detail: editing.detail ?? "",
+        stock: editing.stock_quantity != null ? String(editing.stock_quantity) : "0",
+        description: editing.description ?? "",
+        brand: editing.brand ?? "",
+        available: editing.available,
+        publish: editing.status === "published",
+      });
+      setImages(editing.image_urls ?? []);
+    } else {
+      setF({ ...empty, category: defaultCat });
+      setImages([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.id]);
+
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const price = Number(f.price);
+      const stock = Number(f.stock);
+      if (!f.name.trim()) throw new Error("Indique o nome do produto.");
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Indique um preço válido em Kz.");
+      const payload = {
+        name: f.name.trim(),
+        category: f.category,
+        price,
+        detail: f.detail.trim() || null,
+        brand: f.brand.trim() || null,
+        description: f.description.trim() || null,
+        stock_quantity: f.available && Number.isFinite(stock) ? Math.max(0, Math.round(stock)) : 0,
+        available: f.available,
+        status: f.publish ? "published" : "draft",
+        image_urls: images,
+      };
+      if (editing) {
+        const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("products").insert({ ...payload, vendor_id: vendor.id, owner_id: userId });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success(editing ? "Produto atualizado" : f.publish ? "Produto publicado" : "Rascunho guardado");
+      qc.invalidateQueries({ queryKey: ["my-products"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["vendors"] });
+      setF({ ...empty, category: defaultCat });
+      setImages([]);
+      onDone();
+    },
+    onError: (e) => toast.error(e instanceof Error && !("code" in e) ? e.message : "Não foi possível guardar o produto."),
+  });
+
+  async function onFiles(list: FileList | null) {
+    if (!list?.length) return;
+    const files = Array.from(list).slice(0, 5 - images.length);
+    if (!files.length) {
+      toast.error("Máximo de 5 imagens por produto.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const paths: string[] = [];
+      for (const file of files) paths.push(await uploadImage(userId, file, "produtos"));
+      setImages((cur) => [...cur, ...paths].slice(0, 5));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao carregar imagem");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    save.mutate();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Nome do produto *" id="pn">
+        <Input id="pn" required maxLength={160} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={restaurant ? "Ex.: Muamba de galinha" : "Ex.: Paracetamol 500 mg"} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Categoria" id="pc">
+          <Select value={f.category} onValueChange={(v) => set("category", v)}>
+            <SelectTrigger id="pc">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Preço em Kz *" id="pp">
+          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={restaurant ? "Tempo de preparação" : "Dosagem / apresentação"} id="pd">
+          <Input id="pd" maxLength={160} value={f.detail} onChange={(e) => set("detail", e.target.value)} placeholder={restaurant ? "Ex.: 30 min" : "Ex.: Caixa de 20 comprimidos"} />
+        </Field>
+        <Field label={restaurant ? "Quantidade disponível" : "Quantidade em stock"} id="ps">
+          <Input id="ps" type="number" min={0} value={f.stock} onChange={(e) => set("stock", e.target.value)} disabled={!f.available} />
+        </Field>
+      </div>
+      <Field label="Marca" id="pb">
+        <Input id="pb" maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Opcional" />
+      </Field>
+      <Field label={restaurant ? "Descrição / ingredientes" : "Descrição"} id="pdesc">
+        <Textarea id="pdesc" rows={3} maxLength={1000} value={f.description} onChange={(e) => set("description", e.target.value)} />
+      </Field>
+
+      <div>
+        <Label>Fotografias ({images.length}/5)</Label>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {images.map((p) => (
+            <div key={p} className="relative h-20 w-20 overflow-hidden rounded-xl border border-border bg-surface">
+              {signed.data?.[p] && <img src={signed.data[p]} alt="" className="h-full w-full object-cover" />}
+              <button
+                type="button"
+                onClick={() => setImages((cur) => cur.filter((x) => x !== p))}
+                className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-background/80 text-foreground"
+                aria-label="Remover imagem"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+          {images.length < 5 && (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-highlight/50 bg-accent/30 text-highlight transition hover:bg-accent/60"
+              aria-label="Adicionar fotografias"
+            >
+              {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+            </button>
+          )}
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">Escolha da galeria ou tire uma fotografia. Máx. 5 MB cada.</p>
+        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+          Disponível
+          <Switch checked={f.available} onCheckedChange={(v) => set("available", v)} />
+        </label>
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+          Publicar no catálogo
+          <Switch checked={f.publish} onCheckedChange={(v) => set("publish", v)} />
+        </label>
+      </div>
+
+      <div className="flex gap-2">
+        {editing && (
+          <Button type="button" variant="glass" size="lg" onClick={onDone}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" variant="hero" size="lg" className="flex-1" disabled={save.isPending || uploading}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+          {editing ? "Guardar alterações" : f.publish ? "Publicar produto" : "Guardar rascunho"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  );
+}
