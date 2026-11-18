@@ -19,15 +19,15 @@
       "capability": "records",
       "source": "Appwrite rows (no export attached)",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "request CSV/JSON export of vendors, products, contents from Appwrite"
+      "status": "verified",
+      "next_action": "none — 4 vendors, 103 products, 2 contents imported and checked in the site and AI search"
     },
     {
       "capability": "auth identities",
       "source": "Appwrite email/password accounts (no export)",
       "outcome": "migrate to Lovable Cloud auth; users re-verify email and set new password",
       "status": "pending",
-      "next_action": "request Appwrite users export (emails + original IDs); users then reset password on first login"
+      "next_action": "request Appwrite users export (emails + IDs); link imported vendors via legacy_records.legacy_owner_id after verified email sign-in"
     },
     {
       "capability": "authorization",

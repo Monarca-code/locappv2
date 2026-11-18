@@ -36,3 +36,4 @@ use the editor.
 - AI search runs server-side in `src/lib/ai-search.server.ts` via the Lovable AI Gateway, grounded only on Cloud records (vendors, products, contents). Why: no invented prices/stock; keys stay on the server.
 - Leaflet is imported only inside `src/components/map/LeafletMap.tsx`, loaded lazily behind `<ClientOnly>` via `MapView`. Why: Leaflet touches `window` at import time and breaks SSR.
 - Demo rows are flagged with `is_demo` and must always render a demo badge. Why: fictional data must never look real.
+- Appwrite-imported rows keep their old IDs only in the private `legacy_records` table (service-role only, keyed by source table + legacy ID, with the old owner ID for vendors). Why: lets owners be re-linked after user import without exposing old IDs.

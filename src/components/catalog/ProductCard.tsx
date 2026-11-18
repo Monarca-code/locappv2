@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Pill } from "lucide-react";
+import { MapPin, Package, Pill, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatPrice, mediaUrl, type PublicProduct } from "@/lib/locapp";
+import { PRODUCT_CATEGORIES, formatDate, formatPrice, mediaUrl, type PublicProduct } from "@/lib/locapp";
 import { cn } from "@/lib/utils";
 
 export function ProductCard({ product, cheapest, className }: { product: PublicProduct; cheapest?: boolean | undefined; className?: string | undefined }) {
   const img = mediaUrl(product.image_urls?.[0]);
+  const cat = product.category ?? "";
+  const Icon = PRODUCT_CATEGORIES.restaurante.includes(cat) && cat !== "Outros" ? UtensilsCrossed : PRODUCT_CATEGORIES.farmacia.includes(cat) ? Pill : Package;
   return (
     <article
       className={cn(
@@ -19,7 +21,7 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
         ) : (
           <div className="grid h-full place-items-center">
             <div className="grid h-16 w-16 place-items-center rounded-2xl border border-highlight/30 bg-accent/60 text-highlight">
-              <Pill className="h-7 w-7" />
+              <Icon className="h-7 w-7" />
             </div>
           </div>
         )}

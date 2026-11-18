@@ -3,7 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
-import { directionsUrl, formatDate, hasCoords, mediaUrl, whatsappUrl } from "@/lib/locapp";
+import { directionsUrl, formatDate, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
 import { MapView } from "@/components/map/MapView";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
@@ -76,7 +76,7 @@ function CompanyPage() {
                 )}
               </div>
               <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">{vendor.business_name}</h1>
-              {vendor.business_type && <p className="mt-1 text-highlight">{vendor.business_type}</p>}
+              {vendor.business_type && <p className="mt-1 text-highlight">{businessTypeLabel(vendor.business_type)}</p>}
             </div>
           </div>
           {vendor.description && <p className="mt-6 max-w-2xl text-foreground/80">{vendor.description}</p>}

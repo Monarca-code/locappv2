@@ -23,3 +23,12 @@ describe("Locapp rules", () => {
     expect(whatsappUrl("+244 923 000 000")).toBe("https://wa.me/244923000000");
   });
 });
+
+describe("business type labels", () => {
+  it("turns imported raw keys into readable labels and keeps free text", async () => {
+    const { businessTypeLabel } = await import("@/lib/locapp");
+    expect(businessTypeLabel("restaurante")).toBe("Restaurante");
+    expect(businessTypeLabel("farmacia")).toBe("Farmácia");
+    expect(businessTypeLabel("Comércio Geral")).toBe("Comércio Geral");
+  });
+});

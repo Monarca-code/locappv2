@@ -62,6 +62,30 @@ export type Database = {
         }
         Relationships: []
       }
+      legacy_records: {
+        Row: {
+          imported_at: string
+          legacy_id: string
+          legacy_owner_id: string | null
+          new_id: string
+          source_table: string
+        }
+        Insert: {
+          imported_at?: string
+          legacy_id: string
+          legacy_owner_id?: string | null
+          new_id: string
+          source_table: string
+        }
+        Update: {
+          imported_at?: string
+          legacy_id?: string
+          legacy_owner_id?: string | null
+          new_id?: string
+          source_table?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           available: boolean

@@ -149,3 +149,18 @@ export type AiSource = {
   updatedAt: string | null;
   isDemo: boolean;
 };
+
+const BUSINESS_TYPE_LABELS: Record<string, string> = {
+  farmacia: "Farmácia",
+  restaurante: "Restaurante",
+  reboque: "Reboque",
+  hotel: "Hotel",
+  hospital: "Hospital",
+  atm: "Multicaixa",
+};
+
+/** Human label for a vendor's business type (older records stored the raw category key). */
+export function businessTypeLabel(value: string | null | undefined) {
+  if (!value) return null;
+  return BUSINESS_TYPE_LABELS[value.trim().toLowerCase()] ?? value;
+}

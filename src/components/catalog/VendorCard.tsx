@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, MapPin, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon } from "./CategoryIcon";
-import { mediaUrl, type PublicVendor } from "@/lib/locapp";
+import { mediaUrl, type PublicVendor, businessTypeLabel } from "@/lib/locapp";
 import { cn } from "@/lib/utils";
 
 export function VendorCard({
@@ -38,7 +38,7 @@ export function VendorCard({
             )}
           </div>
           <h3 className="mt-1.5 truncate font-display text-lg font-semibold text-foreground">{vendor.business_name}</h3>
-          {vendor.business_type && <p className="truncate text-sm text-highlight/90">{vendor.business_type}</p>}
+          {vendor.business_type && <p className="truncate text-sm text-highlight/90">{businessTypeLabel(vendor.business_type)}</p>}
         </div>
         {distance != null && (
           <span className="shrink-0 rounded-full border border-border bg-background/50 px-2.5 py-1 text-xs font-semibold text-foreground">
