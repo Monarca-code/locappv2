@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { statsQuery } from "@/lib/queries";
-import { CATEGORIES } from "@/lib/locapp";
+import { CATEGORIES, MUNICIPALITIES, formatDate } from "@/lib/locapp";
+import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Logo } from "./Logo";
@@ -84,30 +85,8 @@ export function SiteHeader() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-sm text-foreground sm:inline-flex">
-              <MapPin className="h-4 w-4 text-highlight" />
-              Luanda
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-            </span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface/70 transition hover:border-highlight/60"
-                  aria-label="Ver notificações"
-                >
-                  <Bell className="h-[18px] w-[18px]" />
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 rounded-2xl border-border bg-popover p-4">
-                <p className="font-display text-sm font-semibold">Notificações</p>
-                <div className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
-                  <Sparkles className="mb-1 h-4 w-4 text-highlight" />
-                  Novos estabelecimentos e alertas de preços vão aparecer aqui.
-                </div>
-              </PopoverContent>
-            </Popover>
+            <AreaPicker />
+            <Notifications />
             <Link
               to={user ? "/painel" : "/auth"}
               className="grid h-10 w-10 place-items-center rounded-full bg-brand text-primary-foreground shadow-glow ring-2 ring-background transition hover:brightness-110"
@@ -209,6 +188,23 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
           })}
         </MenuGroup>
 
+        <MenuGroup title="Zonas de Luanda">
+          <div className="flex flex-wrap gap-1.5 px-3 pt-1">
+            {MUNICIPALITIES.filter((m) => m !== "Luanda").map((m) => (
+              <Link
+                key={m}
+                to="/estabelecimentos"
+                search={{ q: m }}
+                tabIndex={tab}
+                onClick={onNavigate}
+                className="rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-highlight/50 hover:text-foreground"
+              >
+                {m}
+              </Link>
+            ))}
+          </div>
+        </MenuGroup>
+
         <MenuGroup title="Para empresas">
           <Link to={user ? "/painel" : "/auth"} className={itemClass} tabIndex={tab} onClick={onNavigate}>
             <LayoutDashboard className="h-[18px] w-[18px] shrink-0 text-highlight" />
@@ -252,5 +248,142 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
         )}
       </div>
     </>
+  );
+}
+
+function AreaPicker() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="hidden items-center gap-1.5 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60 sm:inline-flex"
+          aria-label="Escolher zona de Luanda"
+        >
+          <MapPin className="h-4 w-4 text-highlight" />
+          Luanda
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 rounded-2xl border-border bg-popover p-2">
+        <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-highlight/80">Explorar por zona</p>
+        <Link
+          to="/estabelecimentos"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition hover:bg-accent/60"
+        >
+          <Map className="h-4 w-4 text-highlight" /> Toda a província de Luanda
+        </Link>
+        <div className="my-1 h-px bg-border" />
+        <div className="grid grid-cols-2 gap-0.5">
+          {MUNICIPALITIES.filter((m) => m !== "Luanda").map((m) => (
+            <Link
+              key={m}
+              to="/estabelecimentos"
+              search={{ q: m }}
+              onClick={() => setOpen(false)}
+              className="truncate rounded-xl px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-accent/60 hover:text-foreground"
+            >
+              {m}
+            </Link>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const SEEN_KEY = "locapp:novidades-vistas";
+
+function Notifications() {
+  const hydrated = useHydrated();
+  const [open, setOpen] = useState(false);
+  const [seenAt, setSeenAt] = useState<number | null>(null);
+  const products = useQuery({ ...productsQuery({ limit: 4 }), enabled: hydrated });
+  const vendors = useQuery({ ...vendorsQuery({ limit: 3 }), enabled: hydrated });
+
+  useEffect(() => {
+    setSeenAt(Number(localStorage.getItem(SEEN_KEY) ?? 0));
+  }, []);
+
+  const items = [
+    ...(vendors.data ?? []).map((v) => ({
+      key: `v-${v.id}`,
+      at: v.created_at,
+      title: v.business_name,
+      text: "Novo estabelecimento na Locapp",
+      to: { to: "/empresa/$id" as const, params: { id: v.id } },
+      demo: v.is_demo,
+    })),
+    ...(products.data ?? []).map((p) => ({
+      key: `p-${p.id}`,
+      at: p.updated_at,
+      title: p.name,
+      text: p.vendor ? `Atualizado em ${p.vendor.business_name}` : "Produto atualizado",
+      to: { to: "/produto/$id" as const, params: { id: p.id } },
+      demo: p.is_demo,
+    })),
+  ]
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .slice(0, 6);
+
+  const hasNew = seenAt !== null && items.some((i) => new Date(i.at).getTime() > seenAt);
+
+  function onOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) {
+      const now = Date.now();
+      localStorage.setItem(SEEN_KEY, String(now));
+      setSeenAt(now);
+    }
+  }
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface/70 transition hover:border-highlight/60"
+          aria-label={hasNew ? "Ver novidades (há novidades)" : "Ver novidades"}
+        >
+          <Bell className="h-[18px] w-[18px]" />
+          {hasNew && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 rounded-2xl border-border bg-popover p-2">
+        <p className="px-2.5 pb-1 pt-2 font-display text-sm font-semibold">Novidades</p>
+        {items.length ? (
+          <ul className="max-h-80 overflow-y-auto">
+            {items.map((i) => (
+              <li key={i.key}>
+                <Link
+                  {...i.to}
+                  onClick={() => setOpen(false)}
+                  className="flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-accent/60"
+                >
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-highlight/70" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {i.title}
+                      {i.demo && <span className="ml-1.5 text-[11px] font-semibold text-warning">Demo</span>}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {i.text}
+                      {formatDate(i.at) ? ` · ${formatDate(i.at)}` : ""}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="m-1 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+            <Sparkles className="mb-1 h-4 w-4 text-highlight" />
+            Novos estabelecimentos e produtos vão aparecer aqui.
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

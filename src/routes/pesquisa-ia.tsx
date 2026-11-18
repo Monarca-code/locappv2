@@ -342,10 +342,16 @@ function SourceCard({ source, onMap }: { source: AiSource; onMap: () => void }) 
               <MapPin className="h-3.5 w-3.5" /> Mapa
             </button>
           )}
-          {source.vendorId && (
-            <Link to="/empresa/$id" params={{ id: source.vendorId }} className="font-semibold text-highlight hover:underline">
-              Ver empresa →
+          {source.kind === "produto" ? (
+            <Link to="/produto/$id" params={{ id: source.id }} className="font-semibold text-highlight hover:underline">
+              Ver produto →
             </Link>
+          ) : (
+            source.vendorId && (
+              <Link to="/empresa/$id" params={{ id: source.vendorId }} className="font-semibold text-highlight hover:underline">
+                Ver empresa →
+              </Link>
+            )
           )}
         </span>
       </div>

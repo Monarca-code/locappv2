@@ -1,13 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Package, Pill, UtensilsCrossed } from "lucide-react";
+import { MapPin } from "lucide-react";
+import { ProductIcon } from "./CategoryIcon";
 import { Badge } from "@/components/ui/badge";
-import { PRODUCT_CATEGORIES, formatDate, formatPrice, mediaUrl, type PublicProduct } from "@/lib/locapp";
+import { formatDate, formatPrice, mediaUrl, type PublicProduct } from "@/lib/locapp";
 import { cn } from "@/lib/utils";
 
 export function ProductCard({ product, cheapest, className }: { product: PublicProduct; cheapest?: boolean | undefined; className?: string | undefined }) {
   const img = mediaUrl(product.image_urls?.[0]);
-  const cat = product.category ?? "";
-  const Icon = PRODUCT_CATEGORIES.restaurante.includes(cat) && cat !== "Outros" ? UtensilsCrossed : PRODUCT_CATEGORIES.farmacia.includes(cat) ? Pill : Package;
   return (
     <article
       className={cn(
@@ -15,13 +14,13 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
         className,
       )}
     >
-      <div className="grid-lines relative aspect-[4/3] overflow-hidden bg-surface">
+      <Link to="/produto/$id" params={{ id: product.id }} className="grid-lines relative block aspect-[4/3] overflow-hidden bg-surface" tabIndex={-1}>
         {img ? (
           <img src={img} alt={product.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
         ) : (
           <div className="grid h-full place-items-center">
             <div className="grid h-16 w-16 place-items-center rounded-2xl border border-highlight/30 bg-accent/60 text-highlight">
-              <Icon className="h-7 w-7" />
+              <ProductIcon category={product.category} className="h-7 w-7" />
             </div>
           </div>
         )}
@@ -30,10 +29,14 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
           {cheapest && <Badge variant="success">Melhor preço</Badge>}
           {!product.available && <Badge variant="soon">Indisponível</Badge>}
         </div>
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col p-4">
         {product.category && <p className="text-xs font-semibold uppercase tracking-wider text-highlight/90">{product.category}</p>}
-        <h3 className="mt-1 line-clamp-2 font-display text-base font-semibold text-foreground">{product.name}</h3>
+        <h3 className="mt-1 line-clamp-2 font-display text-base font-semibold text-foreground">
+          <Link to="/produto/$id" params={{ id: product.id }} className="transition hover:text-highlight">
+            {product.name}
+          </Link>
+        </h3>
         {product.brand && <p className="text-sm text-muted-foreground">{product.brand}</p>}
         <p className="mt-3 font-display text-xl font-bold text-foreground">{formatPrice(product.price, product.currency)}</p>
         {product.vendor && (

@@ -131,3 +131,35 @@ export const getStats = createServerFn({ method: "GET" }).handler(async () => {
   for (const row of v.data ?? []) categories[row.category] = (categories[row.category] ?? 0) + 1;
   return { vendors: v.data?.length ?? 0, products: p.count ?? 0, categories };
 });
+
+export const getProduct = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const client = createPublicClient();
+    const { data: row } = await client.from("products").select(PRODUCT_COLS).eq("id", data.id).maybeSingle();
+    if (!row) return null;
+    const product = (await withSignedProducts(client, [row as unknown as PublicProduct]))[0]!;
+    const { data: vendorRow } = await client.from("vendors").select(VENDOR_COLS).eq("id", product.vendor_id).maybeSingle();
+    const vendor = vendorRow ? (await withSignedVendors(client, [vendorRow as PublicVendor]))[0]! : null;
+
+    // Same product at other establishments, for price comparison (matched by name).
+    const term = sanitizeTerm(product.name);
+    const [{ data: similar }, { data: sameVendor }] = await Promise.all([
+      term
+        ? client.from("products").select(PRODUCT_COLS).ilike("name", term).neq("id", product.id).neq("vendor_id", product.vendor_id).limit(12)
+        : Promise.resolve({ data: [] as unknown[] }),
+      client
+        .from("products")
+        .select(PRODUCT_COLS)
+        .eq("vendor_id", product.vendor_id)
+        .neq("id", product.id)
+        .order("updated_at", { ascending: false })
+        .limit(8),
+    ]);
+    return {
+      product,
+      vendor,
+      similar: await withSignedProducts(client, (similar ?? []) as unknown as PublicProduct[]),
+      moreFromVendor: await withSignedProducts(client, (sameVendor ?? []) as unknown as PublicProduct[]),
+    };
+  });

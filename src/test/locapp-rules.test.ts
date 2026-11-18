@@ -32,3 +32,12 @@ describe("business type labels", () => {
     expect(businessTypeLabel("Comércio Geral")).toBe("Comércio Geral");
   });
 });
+
+describe("WhatsApp messages", () => {
+  it("pre-fills an encoded message when contacting about a product", async () => {
+    const { whatsappUrl } = await import("@/lib/locapp");
+    expect(whatsappUrl("923000000", 'Olá! Vi "Paracetamol" na Locapp.')).toBe(
+      "https://wa.me/244923000000?text=Ol%C3%A1!%20Vi%20%22Paracetamol%22%20na%20Locapp.",
+    );
+  });
+});

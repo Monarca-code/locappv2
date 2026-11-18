@@ -136,10 +136,10 @@ export function directionsUrl(lat: number, lng: number) {
   return `https://www.openstreetmap.org/directions?to=${lat}%2C${lng}`;
 }
 
-export function whatsappUrl(phone: string) {
+export function whatsappUrl(phone: string, message?: string) {
   const digits = phone.replace(/[^\d]/g, "");
   const full = digits.startsWith("244") ? digits : `244${digits}`;
-  return `https://wa.me/${full}`;
+  return `https://wa.me/${full}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
 /** Resolves media URLs returned by the server (relative storage paths) for the browser. */

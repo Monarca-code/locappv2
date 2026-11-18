@@ -9,3 +9,5 @@
 - [x] Richer side menu and an area for every type of establishment
 - [ ] Real contact details for the About page — waiting on the owner
 - [ ] Real businesses after launch — owner will announce
+- [x] Product detail page (photos, contact via WhatsApp, price comparison, share)
+- [x] Zone picker (municipalities) and real "Novidades" in the bell

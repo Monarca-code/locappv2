@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
+import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
 import { directionsUrl, formatDate, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
 import { MapView } from "@/components/map/MapView";
@@ -9,6 +9,8 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { EmptyState } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/site/BackLink";
+import { ShareButton } from "@/components/site/ShareButton";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/empresa/$id")({
@@ -51,9 +53,7 @@ function CompanyPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <Link to="/farmacias" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-highlight">
-        <ArrowLeft className="h-4 w-4" /> Voltar
-      </Link>
+      <BackLink />
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="bg-panel shadow-card rounded-[2rem] border border-border p-6 sm:p-8">
@@ -96,7 +96,7 @@ function CompanyPage() {
             )}
             {vendor.whatsapp && (
               <Button variant="glass" asChild>
-                <a href={whatsappUrl(vendor.whatsapp)} target="_blank" rel="noreferrer">
+                <a href={whatsappUrl(vendor.whatsapp, `Olá! Encontrei ${vendor.business_name} na Locapp.`)} target="_blank" rel="noreferrer">
                   <MessageCircle /> WhatsApp
                 </a>
               </Button>
@@ -108,6 +108,7 @@ function CompanyPage() {
                 </a>
               </Button>
             )}
+            <ShareButton title={vendor.business_name} text={`${vendor.business_name} na Locapp`} />
           </div>
         </div>
         <div className="min-h-[320px] overflow-hidden rounded-[2rem] border border-border">

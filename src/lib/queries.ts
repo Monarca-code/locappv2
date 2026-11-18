@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getStats, getVendor, listProductCategories, listProducts, listVendors } from "./catalog.functions";
+import { getProduct, getStats, getVendor, listProductCategories, listProducts, listVendors } from "./catalog.functions";
 
-export type VendorFilters = { category?: string | undefined; q?: string | undefined; open24?: boolean | undefined };
+export type VendorFilters = { category?: string | undefined; q?: string | undefined; open24?: boolean | undefined; limit?: number | undefined };
 export type ProductFilters = {
   q?: string | undefined;
   category?: string | undefined;
@@ -23,3 +23,6 @@ export const vendorQuery = (id: string) =>
   queryOptions({ queryKey: ["vendor", id], queryFn: () => getVendor({ data: { id } }), staleTime: 30_000 });
 
 export const statsQuery = () => queryOptions({ queryKey: ["stats"], queryFn: () => getStats(), staleTime: 60_000 });
+
+export const productQuery = (id: string) =>
+  queryOptions({ queryKey: ["product", id], queryFn: () => getProduct({ data: { id } }), staleTime: 30_000 });
