@@ -31,6 +31,7 @@ export const listVendors = createServerFn({ method: "GET" })
     z
       .object({
         category: z.string().max(20).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
         q: z.string().max(120).optional(),
         open24: z.boolean().optional(),
       })
@@ -38,7 +39,7 @@ export const listVendors = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const client = createPublicClient();
-    let query = client.from("vendors").select(VENDOR_COLS).order("created_at", { ascending: false }).limit(200);
+    let query = client.from("vendors").select(VENDOR_COLS).order("created_at", { ascending: false }).limit(data.limit ?? 200);
     if (data.category) query = query.eq("category", data.category);
     if (data.open24) query = query.eq("open_24h", true);
     if (data.q) {
@@ -123,8 +124,10 @@ export const getVendor = createServerFn({ method: "GET" })
 export const getStats = createServerFn({ method: "GET" }).handler(async () => {
   const client = createPublicClient();
   const [v, p] = await Promise.all([
-    client.from("vendors").select("id", { count: "exact", head: true }),
+    client.from("vendors").select("category").limit(5000),
     client.from("products").select("id", { count: "exact", head: true }),
   ]);
-  return { vendors: v.count ?? 0, products: p.count ?? 0 };
+  const categories: Record<string, number> = {};
+  for (const row of v.data ?? []) categories[row.category] = (categories[row.category] ?? 0) + 1;
+  return { vendors: v.data?.length ?? 0, products: p.count ?? 0, categories };
 });

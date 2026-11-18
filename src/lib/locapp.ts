@@ -45,17 +45,35 @@ export type PublicProduct = Pick<
 
 export const LUANDA_CENTER: [number, number] = [-8.8383, 13.2344];
 
-export type CategoryKey = "farmacia" | "restaurante" | "reboque" | "hotel" | "hospital" | "atm" | "outros";
+export type CategoryKey =
+  | "farmacia"
+  | "restaurante"
+  | "supermercado"
+  | "loja"
+  | "hotel"
+  | "hospital"
+  | "reboque"
+  | "atm"
+  | "outros";
 
-export const CATEGORIES: { key: CategoryKey; label: string; available: boolean; hint: string }[] = [
-  { key: "farmacia", label: "Farmácias", available: true, hint: "Medicamentos e saúde" },
-  { key: "restaurante", label: "Restaurantes", available: false, hint: "Refeições e preços" },
-  { key: "reboque", label: "Reboques", available: false, hint: "Assistência rodoviária" },
-  { key: "hotel", label: "Hotéis", available: false, hint: "Alojamento" },
-  { key: "hospital", label: "Hospitais", available: false, hint: "Clínicas e urgências" },
-  { key: "atm", label: "Multicaixa", available: false, hint: "Dinheiro e papel" },
-  { key: "outros", label: "Outros serviços", available: false, hint: "Mais por vir" },
+export type CategoryInfo = { key: CategoryKey; label: string; singular: string; hint: string };
+
+/** All establishment areas Locapp lists. Whether one shows as "Disponível" depends on registered establishments. */
+export const CATEGORIES: CategoryInfo[] = [
+  { key: "farmacia", label: "Farmácias", singular: "Farmácia", hint: "Medicamentos e saúde" },
+  { key: "restaurante", label: "Restaurantes", singular: "Restaurante", hint: "Refeições e pratos" },
+  { key: "supermercado", label: "Supermercados", singular: "Supermercado", hint: "Mercearia e casa" },
+  { key: "loja", label: "Lojas e comércio", singular: "Loja", hint: "Eletrónica, moda e mais" },
+  { key: "hotel", label: "Hotéis", singular: "Hotel", hint: "Alojamento" },
+  { key: "hospital", label: "Hospitais e clínicas", singular: "Hospital / clínica", hint: "Consultas e urgências" },
+  { key: "reboque", label: "Reboques", singular: "Reboque", hint: "Assistência rodoviária" },
+  { key: "atm", label: "Multicaixa", singular: "Multicaixa", hint: "Dinheiro e papel" },
+  { key: "outros", label: "Outros serviços", singular: "Outro negócio", hint: "Serviços diversos" },
 ];
+
+export function categoryInfo(key: string | null | undefined): CategoryInfo {
+  return CATEGORIES.find((c) => c.key === key) ?? CATEGORIES[CATEGORIES.length - 1]!;
+}
 
 export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = {
   farmacia: [
@@ -150,14 +168,9 @@ export type AiSource = {
   isDemo: boolean;
 };
 
-const BUSINESS_TYPE_LABELS: Record<string, string> = {
-  farmacia: "Farmácia",
-  restaurante: "Restaurante",
-  reboque: "Reboque",
-  hotel: "Hotel",
-  hospital: "Hospital",
-  atm: "Multicaixa",
-};
+const BUSINESS_TYPE_LABELS: Record<string, string> = Object.fromEntries(
+  CATEGORIES.filter((c) => c.key !== "outros").map((c) => [c.key, c.singular]),
+);
 
 /** Human label for a vendor's business type (older records stored the raw category key). */
 export function businessTypeLabel(value: string | null | undefined) {

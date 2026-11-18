@@ -26,8 +26,8 @@
       "capability": "auth identities",
       "source": "Appwrite email/password accounts (no export)",
       "outcome": "migrate to Lovable Cloud auth; users re-verify email and set new password",
-      "status": "pending",
-      "next_action": "request Appwrite users export (emails + IDs); link imported vendors via legacy_records.legacy_owner_id after verified email sign-in"
+      "status": "accepted",
+      "next_action": "owner confirmed all Appwrite accounts were fictitious test accounts; imported companies flagged demo, no user import"
     },
     {
       "capability": "authorization",
@@ -40,8 +40,8 @@
       "capability": "uploaded file bytes",
       "source": "Appwrite storage product/business images",
       "outcome": "Lovable Cloud storage bucket",
-      "status": "pending",
-      "next_action": "new uploads verified in Cloud storage; old Appwrite images need export"
+      "status": "accepted",
+      "next_action": "test accounts only; new uploads verified in Cloud storage"
     },
     {
       "capability": "AI search",

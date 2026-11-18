@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Compass, Database, Lock, MapPinned, ShieldCheck, Sparkles } from "lucide-react";
 import { CATEGORIES } from "@/lib/locapp";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
-import { Badge } from "@/components/ui/badge";
+import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/sobre")({
@@ -52,14 +52,20 @@ function About() {
 
       <section className="mt-16">
         <h2 className="font-display text-2xl font-bold sm:text-3xl">Expansão por fases</h2>
-        <p className="mt-2 text-muted-foreground">Começamos pelas farmácias e produtos de saúde. As próximas categorias já estão planeadas.</p>
+        <p className="mt-2 text-muted-foreground">Começamos pelas farmácias e pela saúde, e abrimos cada nova área à medida que as empresas se registam.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {CATEGORIES.map((c) => (
-            <div key={c.key} className="flex items-center gap-3 rounded-2xl border border-border bg-surface/50 p-4">
+            <CategoryLink
+              key={c.key}
+              category={c.key}
+              className="flex items-center gap-3 rounded-2xl border border-border bg-surface/50 p-4 transition hover:border-highlight/50"
+            >
               <CategoryIcon category={c.key} className="h-5 w-5 text-highlight" />
-              <span className="flex-1 font-medium">{c.label}</span>
-              <Badge variant={c.available ? "available" : "soon"}>{c.available ? "Disponível" : "Em breve"}</Badge>
-            </div>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{c.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{c.hint}</span>
+              </span>
+            </CategoryLink>
           ))}
         </div>
       </section>

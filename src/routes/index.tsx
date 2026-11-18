@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import {
   ArrowRight,
   BadgeCheck,
@@ -18,7 +17,8 @@ import {
   Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
-import { CATEGORIES, hasCoords } from "@/lib/locapp";
+import { hasCoords } from "@/lib/locapp";
+import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { VendorCard } from "@/components/catalog/VendorCard";
@@ -203,38 +203,8 @@ function Home() {
 
       {/* CATEGORIES */}
       <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="cat-title">
-        <SectionHeading eyebrow="Categorias" title={<span id="cat-title">Explore por categoria</span>} description="Começamos pela saúde. Mais serviços serão adicionados por fases." />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => (c.available ? navigate({ to: "/farmacias" }) : toast(`${c.label} chega em breve à Locapp.`))}
-              className={cn(
-                "group bg-panel relative flex items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left transition duration-300 hover:-translate-y-0.5",
-                c.available ? "border-highlight/50 shadow-ring" : "border-border hover:border-highlight/40",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid h-11 w-11 shrink-0 place-items-center rounded-xl",
-                  c.available ? "bg-brand text-primary-foreground" : "bg-accent/50 text-highlight/80",
-                )}
-              >
-                <CategoryIcon category={c.key} className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className={cn("block truncate font-display font-semibold", c.available ? "text-foreground" : "text-foreground/80")}>
-                  {c.label}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground">{c.hint}</span>
-              </span>
-              <Badge variant={c.available ? "available" : "soon"} className="hidden sm:inline-flex">
-                {c.available ? "Disponível" : "Em breve"}
-              </Badge>
-            </button>
-          ))}
-        </div>
+        <SectionHeading eyebrow="Categorias" title={<span id="cat-title">Explore por categoria</span>} description="Saúde, alimentação, comércio, alojamento e serviços. Novas áreas abrem à medida que as empresas se registam." />
+        <CategoryGrid counts={stats.categories} />
       </section>
 
       {/* NEARBY */}

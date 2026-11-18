@@ -98,6 +98,7 @@ export default function LeafletMap({
     }
     boundsRef.current = fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
     if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
+    else if (fitToMarkers && !selectedId) m.setView(pts[0] ?? center, pts.length ? 15 : zoom);
   }, [markers, selectedId, fitToMarkers]);
 
   useEffect(() => {

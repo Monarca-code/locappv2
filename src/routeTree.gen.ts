@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EstabelecimentosRouteImport } from './routes/estabelecimentos'
 import { Route as FarmaciasRouteImport } from './routes/farmacias'
 import { Route as ParaNegociosRouteImport } from './routes/para-negocios'
 import { Route as PesquisaIaRouteImport } from './routes/pesquisa-ia'
@@ -33,6 +34,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstabelecimentosRoute = EstabelecimentosRouteImport.update({
+  id: '/estabelecimentos',
+  path: '/estabelecimentos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FarmaciasRoute = FarmaciasRouteImport.update({
@@ -79,6 +85,7 @@ const EmpresaIdRoute = EmpresaIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/estabelecimentos': typeof EstabelecimentosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/estabelecimentos': typeof EstabelecimentosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/estabelecimentos': typeof EstabelecimentosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/estabelecimentos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/estabelecimentos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/estabelecimentos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
@@ -158,6 +170,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  EstabelecimentosRoute: typeof EstabelecimentosRoute
   FarmaciasRoute: typeof FarmaciasRoute
   ParaNegociosRoute: typeof ParaNegociosRoute
   PesquisaIaRoute: typeof PesquisaIaRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estabelecimentos': {
+      id: '/estabelecimentos'
+      path: '/estabelecimentos'
+      fullPath: '/estabelecimentos'
+      preLoaderRoute: typeof EstabelecimentosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/farmacias': {
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  EstabelecimentosRoute: EstabelecimentosRoute,
   FarmaciasRoute: FarmaciasRoute,
   ParaNegociosRoute: ParaNegociosRoute,
   PesquisaIaRoute: PesquisaIaRoute,

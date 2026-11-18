@@ -5,6 +5,7 @@ const GROUPS = [
   {
     title: "Explorar",
     links: [
+      { to: "/estabelecimentos", label: "Estabelecimentos" },
       { to: "/farmacias", label: "Farmácias" },
       { to: "/produtos", label: "Produtos e preços" },
       { to: "/pesquisa-ia", label: "Pesquisa IA" },

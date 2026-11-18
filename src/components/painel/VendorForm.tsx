@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow } from "@/lib/locapp";
+import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
 import { uploadImage, useSignedUrls } from "@/lib/media";
 import { MapView } from "@/components/map/MapView";
 import { useGeolocation } from "@/hooks/use-geolocation";
@@ -14,11 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const TYPES = [
-  { value: "farmacia", label: "Farmácia / saúde" },
-  { value: "restaurante", label: "Restaurante" },
-  { value: "outros", label: "Outro negócio" },
-];
+const TYPES = CATEGORIES.map((c) => ({ value: c.key, label: c.singular }));
 
 export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: () => void }) {
   const qc = useQueryClient();

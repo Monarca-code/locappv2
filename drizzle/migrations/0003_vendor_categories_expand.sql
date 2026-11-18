@@ -1,0 +1,2 @@
+ALTER TABLE public.vendors DROP CONSTRAINT vendors_category_chk;
+ALTER TABLE public.vendors ADD CONSTRAINT vendors_category_chk CHECK (category IN ('farmacia','restaurante','supermercado','loja','hotel','hospital','reboque','atm','outros'));

@@ -5,6 +5,7 @@
 - [x] Business dashboard (profile, products, stock, photos)
 - [x] AI search grounded on Locapp data
 - [x] Interactive Luanda map (Leaflet + OpenStreetMap)
-- [x] Import existing Appwrite records (vendors, products, contents)
-- [ ] Import existing Appwrite users and give the 3 imported companies back to their owners — waiting on users export
+- [x] Import Appwrite records (test accounts, flagged as demo)
+- [x] Richer side menu and an area for every type of establishment
 - [ ] Real contact details for the About page — waiting on the owner
+- [ ] Real businesses after launch — owner will announce
