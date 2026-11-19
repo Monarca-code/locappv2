@@ -56,10 +56,10 @@ function CompanyPage() {
       <BackLink />
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="bg-panel shadow-card rounded-[2rem] border border-border p-6 sm:p-8">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-3xl border border-highlight/30 bg-accent/60 text-highlight">
-              {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <CategoryIcon category={vendor.category} className="h-9 w-9" />}
+        <div className="bg-panel shadow-card min-w-0 rounded-[2rem] border border-border p-5 sm:p-8">
+          <div className="flex items-start gap-4 sm:gap-5">
+            <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-3xl border border-highlight/30 bg-accent/60 text-highlight">
+              {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <CategoryIcon category={vendor.category} className="h-7 w-7 sm:h-9 sm:w-9" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap gap-1.5">
@@ -75,8 +75,8 @@ function CompanyPage() {
                   </Badge>
                 )}
               </div>
-              <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">{vendor.business_name}</h1>
-              {vendor.business_type && <p className="mt-1 text-highlight">{businessTypeLabel(vendor.business_type)}</p>}
+              <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">{vendor.business_name}</h1>
+              {vendor.business_type && <p className="mt-1 text-sm text-highlight sm:text-base">{businessTypeLabel(vendor.business_type)}</p>}
             </div>
           </div>
           {vendor.description && <p className="mt-6 max-w-2xl text-foreground/80">{vendor.description}</p>}
@@ -86,7 +86,7 @@ function CompanyPage() {
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
           </dl>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {vendor.phone && (
               <Button variant="hero" asChild>
                 <a href={`tel:${vendor.phone}`}>
@@ -108,13 +108,13 @@ function CompanyPage() {
                 </a>
               </Button>
             )}
-            <ShareButton title={vendor.business_name} text={`${vendor.business_name} na Locapp`} />
+            <ShareButton title={vendor.business_name} text={`${vendor.business_name} na Locapp`} className="last:odd:col-span-2" />
           </div>
         </div>
-        <div className="min-h-[320px] overflow-hidden rounded-[2rem] border border-border">
+        <div className="min-h-[260px] overflow-hidden rounded-[2rem] border border-border sm:min-h-[320px]">
           {hasCoords(vendor) ? (
             <MapView
-              className="h-full min-h-[320px] w-full"
+              className="h-full min-h-[260px] w-full sm:min-h-[320px]"
               center={[vendor.latitude, vendor.longitude]}
               zoom={15}
               markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address }]}
@@ -130,11 +130,11 @@ function CompanyPage() {
 
       <section className="mt-12">
         <div className="mb-5 flex items-end justify-between">
-          <h2 className="font-display text-2xl font-bold">Produtos publicados</h2>
+          <h2 className="font-display text-xl font-bold sm:text-2xl">Produtos publicados</h2>
           <span className="text-sm text-muted-foreground">{products.length} itens</span>
         </div>
         {products.length ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

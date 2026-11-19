@@ -29,7 +29,7 @@ function About() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <section className="max-w-3xl">
         <p className="eyebrow">Sobre nós</p>
-        <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight sm:text-6xl">
+        <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-6xl">
           Tudo o que Luanda oferece, <span className="text-gradient">num só lugar.</span>
         </h1>
         <p className="mt-5 text-lg text-foreground/80">

@@ -30,20 +30,20 @@ function ForBusiness() {
       <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <p className="eyebrow">Para farmácias e negócios</p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight sm:text-6xl">
+          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-6xl">
             Coloque o seu negócio <span className="text-gradient">no mapa de Luanda.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-foreground/80">
             Quem procura um produto na Locapp encontra a sua empresa, o preço e o caminho até si. Gratuito para começar.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button variant="hero" size="xl" asChild>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button variant="hero" size="xl" className="w-full sm:w-auto" asChild>
               <Link to={target}>
                 {user ? "Abrir o meu painel" : "Criar conta empresarial"} <ArrowRight />
               </Link>
             </Button>
             {!user && (
-              <Button variant="glass" size="xl" asChild>
+              <Button variant="glass" size="xl" className="w-full sm:w-auto" asChild>
                 <Link to="/auth">Já tenho conta</Link>
               </Button>
             )}

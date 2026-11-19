@@ -103,21 +103,21 @@ function Home() {
       <section className="relative isolate overflow-hidden border-b border-border/60" aria-labelledby="home-title">
         <MapView className="absolute inset-0 -z-20 opacity-90" markers={markers} interactive={false} zoom={11} />
         <div className="bg-hero-shade absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:pb-24">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-14 pt-10 sm:gap-10 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:pb-24">
           <div className="animate-fade-up">
-            <span className="glass inline-flex items-center gap-2 rounded-full border border-highlight/30 px-4 py-2">
-              <span className="relative flex h-2 w-2">
+            <span className="glass inline-flex max-w-full items-center gap-2 rounded-full border border-highlight/30 px-3 py-1.5 sm:px-4 sm:py-2">
+              <span className="relative flex h-2 w-2 shrink-0">
                 <span className="absolute inset-0 animate-ping rounded-full bg-highlight opacity-70" />
                 <span className="relative h-2 w-2 rounded-full bg-highlight" />
               </span>
-              <span className="eyebrow">Informação local. Decisões melhores.</span>
+              <span className="eyebrow text-[0.6rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Informação local. Decisões melhores.</span>
             </span>
-            <h1 id="home-title" className="mt-6 font-display text-[2.6rem] font-extrabold leading-[1.02] text-foreground sm:text-6xl lg:text-7xl">
+            <h1 id="home-title" className="mt-5 font-display text-[2.1rem] font-extrabold leading-[1.05] text-foreground min-[400px]:text-[2.5rem] sm:mt-6 sm:text-6xl lg:text-7xl">
               Encontre o que precisa.
               <br />
               <span className="text-gradient">Mais perto de si.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-foreground/80">
+            <p className="mt-5 max-w-xl text-base text-foreground/80 sm:mt-6 sm:text-lg">
               Descubra farmácias, compare preços publicados pelas empresas e pergunte à IA. Respostas claras, com fontes para
               confirmar os detalhes.
             </p>
@@ -141,11 +141,11 @@ function Home() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Procure farmácias, medicamentos, locais…"
-                  className="h-14 w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  className="h-12 w-full min-w-0 bg-transparent text-base sm:h-14 text-foreground placeholder:text-muted-foreground focus:outline-none"
                   required
                 />
               </div>
-              <Button type="submit" variant="hero" size="xl">
+              <Button type="submit" variant="hero" size="xl" className="h-12 sm:h-14">
                 <Sparkles /> Pesquisar com IA <ArrowRight />
               </Button>
             </form>
@@ -156,18 +156,18 @@ function Home() {
                   key={s}
                   type="button"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground backdrop-blur transition hover:border-highlight/50 hover:text-foreground"
+                  className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-xs text-muted-foreground sm:text-sm backdrop-blur transition hover:border-highlight/50 hover:text-foreground"
                 >
                   {s}
                 </button>
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button variant="glass" size="lg" onClick={() => openMap()}>
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+              <Button variant="glass" size="lg" className="px-3 sm:px-6" onClick={() => openMap()}>
                 <Compass /> Explorar mapa
               </Button>
-              <Button variant="glass" size="lg" asChild>
+              <Button variant="glass" size="lg" className="px-3 sm:px-6" asChild>
                 <Link to="/farmacias">
                   Ver farmácias <ArrowRight />
                 </Link>
@@ -175,7 +175,7 @@ function Home() {
             </div>
           </div>
 
-          <aside className="bg-panel shadow-card animate-fade-up rounded-[2rem] border border-border p-6 [animation-delay:150ms]">
+          <aside className="bg-panel shadow-card animate-fade-up rounded-[2rem] border border-border p-5 sm:p-6 [animation-delay:150ms]">
             <div className="flex items-center justify-between">
               <span className="eyebrow">Agora na Locapp</span>
               <Badge variant="success">
@@ -202,13 +202,13 @@ function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="cat-title">
+      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="cat-title">
         <SectionHeading eyebrow="Categorias" title={<span id="cat-title">Explore por categoria</span>} description="Saúde, alimentação, comércio, alojamento e serviços. Novas áreas abrem à medida que as empresas se registam." />
         <CategoryGrid counts={stats.categories} />
       </section>
 
       {/* NEARBY */}
-      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="nearby-title">
+      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="nearby-title">
         <SectionHeading
           eyebrow="Perto de si"
           title={<span id="nearby-title">Estabelecimentos em Luanda</span>}
@@ -229,7 +229,7 @@ function Home() {
                     aria-pressed={order === k}
                     onClick={() => setOrder(k)}
                     className={cn(
-                      "rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                      "whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:px-3",
                       order === k ? "bg-brand text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -249,7 +249,7 @@ function Home() {
         {ordered.length ? (
           <div ref={rail} className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
             {ordered.map((v) => (
-              <VendorCard key={v.id} vendor={v} className="w-[85%] shrink-0 snap-start sm:w-[22rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
+              <VendorCard key={v.id} vendor={v} className="w-[86%] max-w-[22rem] shrink-0 snap-start sm:w-[22rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
             ))}
           </div>
         ) : (
@@ -260,11 +260,11 @@ function Home() {
       </section>
 
       {/* FEATURES */}
-      <section className="mx-auto grid max-w-7xl gap-5 px-4 pt-20 sm:px-6 lg:grid-cols-2" aria-label="Funcionalidades da Locapp">
-        <article className="bg-panel shadow-card relative overflow-hidden rounded-[2rem] border border-border p-8">
+      <section className="mx-auto grid max-w-7xl gap-5 px-4 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2" aria-label="Funcionalidades da Locapp">
+        <article className="bg-panel shadow-card relative overflow-hidden rounded-[2rem] border border-border p-6 sm:p-8">
           <div className="grid-lines pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(circle_at_100%_0%,black,transparent_60%)]" />
           <p className="eyebrow">Serviço disponível</p>
-          <h2 className="mt-3 font-display text-3xl font-bold">Farmácias ao seu alcance</h2>
+          <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">Farmácias ao seu alcance</h2>
           <p className="mt-3 max-w-md text-muted-foreground">Encontre farmácias, consulte preços registados e veja quando a informação foi atualizada.</p>
           <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
             {["Localização no mapa", "Filtro 24/24", "Preços submetidos pelas farmácias", "Disponibilidade declarada"].map((t) => (
@@ -279,13 +279,13 @@ function Home() {
             </Link>
           </Button>
         </article>
-        <article className="relative overflow-hidden rounded-[2rem] border border-highlight/30 bg-accent/30 p-8">
+        <article className="relative overflow-hidden rounded-[2rem] border border-highlight/30 bg-accent/30 p-6 sm:p-8">
           <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/30 blur-3xl" />
           <div className="relative">
             <span className="bg-brand inline-grid h-12 w-12 place-items-center rounded-2xl text-primary-foreground shadow-glow">
               <Sparkles className="h-6 w-6" />
             </span>
-            <h2 className="mt-5 font-display text-3xl font-bold">Pesquisa inteligente</h2>
+            <h2 className="mt-5 font-display text-2xl font-bold sm:text-3xl">Pesquisa inteligente</h2>
             <p className="mt-3 max-w-md text-foreground/80">
               Pergunte como falaria com alguém: a IA procura nos produtos e empresas da Locapp, compara preços e indica as fontes.
             </p>
@@ -305,7 +305,7 @@ function Home() {
       </section>
 
       {/* PRODUCTS */}
-      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="products-title">
+      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="products-title">
         <SectionHeading
           eyebrow="Catálogo"
           title={<span id="products-title">Produtos publicados</span>}
@@ -319,7 +319,7 @@ function Home() {
           }
         />
         {products.length ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -330,13 +330,13 @@ function Home() {
       </section>
 
       {/* MAP CTA */}
-      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
         <div className="relative isolate overflow-hidden rounded-[2rem] border border-border">
           <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/85 to-background/20" />
-          <div className="max-w-xl p-8 sm:p-12">
+          <div className="max-w-xl p-6 sm:p-12">
             <MapPinned className="h-8 w-8 text-highlight" />
-            <h2 className="mt-4 font-display text-3xl font-bold">Veja Luanda no mapa</h2>
+            <h2 className="mt-4 font-display text-2xl font-bold sm:text-3xl">Veja Luanda no mapa</h2>
             <p className="mt-3 text-muted-foreground">Navegue pelas ruas, encontre estabelecimentos e calcule a distância a partir da sua localização.</p>
             <Button variant="hero" size="lg" className="mt-6" onClick={() => openMap()}>
               <Compass /> Abrir mapa

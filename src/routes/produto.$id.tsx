@@ -120,13 +120,13 @@ function ProductPage() {
         </div>
 
         {/* Details */}
-        <div className="bg-panel shadow-card flex flex-col rounded-[2rem] border border-border p-6 sm:p-8">
+        <div className="bg-panel shadow-card flex min-w-0 flex-col rounded-[2rem] border border-border p-5 sm:p-8">
           {product.category && <p className="eyebrow">{product.category}</p>}
-          <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{product.name}</h1>
+          <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">{product.name}</h1>
           {product.brand && <p className="mt-1 text-muted-foreground">{product.brand}</p>}
 
           <div className="mt-6 flex flex-wrap items-end gap-3">
-            <p className="font-display text-4xl font-extrabold text-foreground">{formatPrice(product.price, product.currency)}</p>
+            <p className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">{formatPrice(product.price, product.currency)}</p>
             {product.available ? (
               <Badge variant="available" className="mb-1.5">
                 <BadgeCheck className="h-3 w-3" /> Disponível
@@ -154,9 +154,9 @@ function ProductPage() {
 
           {product.description && <p className="mt-6 whitespace-pre-line text-foreground/80">{product.description}</p>}
 
-          <div className="mt-auto flex flex-wrap gap-2 pt-8">
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-8 sm:flex sm:flex-wrap">
             {vendor?.whatsapp && (
-              <Button variant="hero" asChild>
+              <Button variant="hero" className="col-span-2 sm:col-span-1" asChild>
                 <a href={whatsappUrl(vendor.whatsapp, message)} target="_blank" rel="noreferrer">
                   <MessageCircle /> Perguntar no WhatsApp
                 </a>
@@ -176,7 +176,7 @@ function ProductPage() {
                 </a>
               </Button>
             )}
-            <ShareButton title={product.name} text={`${product.name} na Locapp`} />
+            <ShareButton title={product.name} text={`${product.name} na Locapp`} className="last:odd:col-span-2" />
           </div>
           <p className="mt-4 text-xs text-muted-foreground">Preço e stock declarados pela empresa. Confirme antes de se deslocar.</p>
         </div>
@@ -185,18 +185,18 @@ function ProductPage() {
       {/* Price comparison */}
       <section className="mt-12" aria-labelledby="compare-title">
         <div className="mb-5 flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/60 text-highlight">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/60 text-highlight">
             <Scale className="h-5 w-5" />
           </span>
           <div>
-            <h2 id="compare-title" className="font-display text-2xl font-bold">
+            <h2 id="compare-title" className="font-display text-xl font-bold sm:text-2xl">
               Compare preços
             </h2>
             <p className="text-sm text-muted-foreground">O mesmo produto noutros estabelecimentos de Luanda.</p>
           </div>
         </div>
         {similar.length ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {similar.map((p) => (
               <ProductCard key={p.id} product={p} cheapest={cheapest?.id === p.id} />
             ))}
@@ -255,7 +255,7 @@ function ProductPage() {
       {moreFromVendor.length > 0 && (
         <section className="mt-12">
           <h2 className="mb-5 font-display text-2xl font-bold">Mais de {vendor?.business_name ?? "esta empresa"}</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {moreFromVendor.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

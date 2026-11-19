@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 /** Shares the current page with the phone's share sheet, or copies the link. */
-export function ShareButton({ title, text }: { title: string; text?: string }) {
+export function ShareButton({ title, text, className }: { title: string; text?: string; className?: string }) {
   async function share() {
     const url = window.location.href;
     if (navigator.share) {
@@ -22,7 +22,7 @@ export function ShareButton({ title, text }: { title: string; text?: string }) {
     }
   }
   return (
-    <Button type="button" variant="glass" onClick={share}>
+    <Button type="button" variant="glass" onClick={share} className={className}>
       <Share2 /> Partilhar
     </Button>
   );

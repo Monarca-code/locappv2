@@ -73,10 +73,10 @@ function Establishments() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
       <div className="max-w-2xl">
         <p className="eyebrow">Locapp / Estabelecimentos</p>
-        <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-5xl">{active ? active.label : "Todos os estabelecimentos"}</h1>
+        <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-5xl">{active ? active.label : "Todos os estabelecimentos"}</h1>
         <p className="mt-3 text-muted-foreground">
           {active
             ? `${active.hint} em Luanda. Contactos, localização e produtos publicados pelas próprias empresas.`
@@ -85,7 +85,7 @@ function Establishments() {
       </div>
 
       {/* Category chips */}
-      <div className="-mx-4 mt-8 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrar por área">
+      <div className="scrollbar-none rail-fade -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-8 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrar por área">
         <Chip active={!search.categoria} onClick={() => navigate({ search: (s) => ({ ...s, categoria: undefined }) })}>
           Todos <span className="text-xs opacity-70">{stats.vendors}</span>
         </Chip>

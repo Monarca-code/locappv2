@@ -20,12 +20,12 @@ export function VendorCard({
   return (
     <article
       className={cn(
-        "group bg-panel shadow-card relative flex flex-col overflow-hidden rounded-3xl border border-border p-5 transition duration-300 hover:-translate-y-1 hover:border-highlight/50",
+        "group bg-panel shadow-card relative flex flex-col overflow-hidden rounded-3xl border border-border p-4 transition sm:p-5 duration-300 hover:-translate-y-1 hover:border-highlight/50",
         className,
       )}
     >
-      <div className="flex items-start gap-4">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-highlight/30 bg-accent/60 text-highlight">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-highlight/30 bg-accent/60 text-highlight">
           {img ? <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" /> : <CategoryIcon category={vendor.category} className="h-6 w-6" />}
         </div>
         <div className="min-w-0 flex-1">
@@ -37,7 +37,7 @@ export function VendorCard({
               </Badge>
             )}
           </div>
-          <h3 className="mt-1.5 truncate font-display text-lg font-semibold text-foreground">{vendor.business_name}</h3>
+          <h3 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug sm:text-lg text-foreground">{vendor.business_name}</h3>
           {vendor.business_type && <p className="truncate text-sm text-highlight/90">{businessTypeLabel(vendor.business_type)}</p>}
         </div>
         {distance != null && (
@@ -60,12 +60,12 @@ export function VendorCard({
         </p>
       </div>
 
-      <div className="mt-5 flex gap-2">
+      <div className="mt-4 flex gap-2 sm:mt-5">
         {onShowOnMap && (
           <button
             type="button"
             onClick={onShowOnMap}
-            className="flex-1 rounded-xl border border-highlight/40 px-3 py-2.5 text-sm font-semibold text-highlight transition hover:bg-accent/50"
+            className="flex-1 whitespace-nowrap rounded-xl border border-highlight/40 px-2.5 py-2.5 text-sm font-semibold text-highlight transition hover:bg-accent/50"
           >
             Ver no mapa
           </button>
@@ -73,9 +73,9 @@ export function VendorCard({
         <Link
           to="/empresa/$id"
           params={{ id: vendor.id }}
-          className="bg-brand inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+          className="bg-brand inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
         >
-          Ver detalhes <ArrowUpRight className="h-4 w-4" />
+          Ver detalhes <ArrowUpRight className="hidden h-4 w-4 min-[400px]:block" />
         </Link>
       </div>
     </article>

@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { PackageSearch, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, PackageSearch, Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import { productCategoriesQuery, productsQuery } from "@/lib/queries";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EmptyState } from "@/components/catalog/SectionHeading";
@@ -42,6 +42,9 @@ const SORTS = [
   { value: "name", label: "Nome (A–Z)" },
 ] as const;
 
+/** Products shown per step, so long lists stay light on phones. */
+const PAGE_SIZE = 24;
+
 function norm(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
@@ -54,6 +57,8 @@ function Products() {
   );
   const { data: categories } = useSuspenseQuery(productCategoriesQuery());
   const [term, setTerm] = useState(search.q ?? "");
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  useEffect(() => setVisible(PAGE_SIZE), [search.q, search.categoria, search.ordem]);
 
   const cheapest = useMemo(() => {
     const best = new Map<string, { id: string; price: number; count: number }>();
@@ -71,11 +76,11 @@ function Products() {
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
+      <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
         <div className="max-w-2xl">
           <p className="eyebrow">Locapp / Produtos e preços</p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-5xl">Compare antes de sair de casa</h1>
+          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-5xl">Compare antes de sair de casa</h1>
           <p className="mt-3 text-muted-foreground">Preços publicados diretamente pelas empresas, com a data da última atualização.</p>
         </div>
         <Button variant="glass" asChild>
@@ -122,7 +127,7 @@ function Products() {
         </Button>
       </form>
 
-      <div className="scrollbar-none mt-4 flex gap-2 overflow-x-auto pb-1">
+      <div className="scrollbar-none rail-fade -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <Chip active={!search.categoria} onClick={() => set({ categoria: undefined })}>
           Todas
         </Chip>
@@ -139,11 +144,23 @@ function Products() {
       </p>
 
       {products.length ? (
-        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} cheapest={cheapest.has(p.id)} />
-          ))}
-        </div>
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {products.slice(0, visible).map((p) => (
+              <ProductCard key={p.id} product={p} cheapest={cheapest.has(p.id)} />
+            ))}
+          </div>
+          {visible < products.length && (
+            <div className="mt-8 flex flex-col items-center gap-2">
+              <Button variant="glass" size="lg" className="w-full sm:w-auto" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+                <ChevronDown /> Mostrar mais produtos
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                A ver {visible} de {products.length}
+              </p>
+            </div>
+          )}
+        </>
       ) : (
         <div className="mt-4">
           <EmptyState icon={<PackageSearch className="h-6 w-6" />} title="Sem produtos para esta pesquisa">

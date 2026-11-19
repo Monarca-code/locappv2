@@ -96,13 +96,13 @@ function AiSearchPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--primary)_35%,transparent),transparent)]" />
       <div className="mx-auto max-w-4xl px-4 pb-10 pt-10 sm:px-6 sm:pt-14">
         {/* Brand bar */}
-        <div className="glass flex items-center justify-between rounded-3xl border border-border px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl border border-highlight/30 bg-background/70">
-              <LogoMark className="h-8 w-8" />
+        <div className="glass flex items-center justify-between gap-2 rounded-3xl border border-border px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-highlight/30 bg-background/70 sm:h-12 sm:w-12">
+              <LogoMark className="h-7 w-7 sm:h-8 sm:w-8" />
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-display text-xl font-bold">Locapp AI</span>
+              <span className="whitespace-nowrap font-display text-lg font-bold sm:text-xl">Locapp AI</span>
               <span className="rounded-full border border-highlight/60 px-2 py-0.5 text-xs font-bold text-highlight">PRO✦</span>
             </div>
           </div>
@@ -117,16 +117,16 @@ function AiSearchPage() {
         </div>
 
         {/* Intro */}
-        <section className="mt-10 animate-fade-up">
-          <span className="inline-flex rounded-full border border-highlight/40 bg-accent/40 px-4 py-2">
-            <span className="eyebrow">Pesquisa com inteligência artificial</span>
+        <section className="mt-8 animate-fade-up sm:mt-10">
+          <span className="inline-flex rounded-full border border-highlight/40 bg-accent/40 px-3 py-1.5 sm:px-4 sm:py-2">
+            <span className="eyebrow text-[0.62rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Pesquisa com inteligência artificial</span>
           </span>
-          <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.05] sm:text-6xl">
+          <h1 className="mt-6 font-display text-3xl font-extrabold leading-[1.08] min-[400px]:text-4xl sm:text-6xl">
             Encontre informação.
             <br />
             <span className="text-gradient">Compreenda o essencial.</span>
           </h1>
-          <p className="mt-5 max-w-2xl text-lg text-foreground/80">
+          <p className="mt-5 max-w-2xl text-base text-foreground/80 sm:text-lg">
             Pesquise produtos, preços e estabelecimentos publicados na Locapp. As respostas usam apenas os dados da plataforma e indicam as fontes.
           </p>
         </section>

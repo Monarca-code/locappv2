@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /** Grid of every establishment area. Areas with registered establishments are highlighted. */
 export function CategoryGrid({ counts, className }: { counts: Record<string, number>; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3", className)}>
+    <div className={cn("grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3", className)}>
       {CATEGORIES.map((c) => {
         const n = counts[c.key] ?? 0;
         const live = n > 0;
@@ -17,28 +17,28 @@ export function CategoryGrid({ counts, className }: { counts: Record<string, num
             key={c.key}
             category={c.key}
             className={cn(
-              "group bg-panel relative flex items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left transition duration-300 hover:-translate-y-0.5",
+              "group bg-panel relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-left transition duration-300 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3 sm:p-4",
               live ? "border-highlight/50 shadow-ring" : "border-border hover:border-highlight/40",
             )}
           >
             <span
               className={cn(
-                "grid h-11 w-11 shrink-0 place-items-center rounded-xl",
+                "grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11",
                 live ? "bg-brand text-primary-foreground" : "bg-accent/50 text-highlight/80",
               )}
             >
               <CategoryIcon category={c.key} className="h-5 w-5" />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className={cn("block truncate font-display font-semibold", live ? "text-foreground" : "text-foreground/80")}>
+            <span className="w-full min-w-0 flex-1">
+              <span className={cn("block font-display text-[0.95rem] font-semibold leading-snug sm:truncate sm:text-base", live ? "text-foreground" : "text-foreground/80")}>
                 {c.label}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {live ? `${n} ${n === 1 ? "estabelecimento" : "estabelecimentos"}` : c.hint}
               </span>
             </span>
             {live ? (
-              <ArrowUpRight className="hidden h-4 w-4 text-highlight transition group-hover:translate-x-0.5 sm:block" />
+              <ArrowUpRight className="absolute right-3 top-3 h-4 w-4 text-highlight transition group-hover:translate-x-0.5 sm:static" />
             ) : (
               <Badge variant="soon" className="hidden sm:inline-flex">
                 Em breve

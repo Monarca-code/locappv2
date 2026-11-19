@@ -57,10 +57,10 @@ function Pharmacies() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
       <div className="max-w-2xl">
         <p className="eyebrow">Locapp / Farmácias</p>
-        <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-5xl">Encontre uma farmácia</h1>
+        <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-5xl">Encontre uma farmácia</h1>
         <p className="mt-3 text-muted-foreground">Veja as farmácias registadas no mapa. A sua localização só é usada se carregar em “Perto de mim”.</p>
       </div>
 
