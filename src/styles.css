@@ -307,3 +307,68 @@
   border: 1px solid var(--google-dark-border);
   color: var(--google-dark-text);
 }
+
+/* -------------------------------------------------------------------------
+   Locapp visual refinement — restrained, practical commercial interface
+   Keep the existing brand palette; remove decorative effects that compete
+   with products, businesses and useful information.
+   ------------------------------------------------------------------------- */
+
+:root {
+  --radius: 0.625rem;
+  --shadow-soft: 0 1px 2px oklch(0.08 0.03 260 / 24%);
+  --shadow-card: 0 1px 2px oklch(0.08 0.03 260 / 22%);
+  --gradient-hero-shade: none;
+}
+
+/* The homepage hero should present the service, not use a map as wallpaper. */
+section[aria-labelledby="home-title"] {
+  background: var(--background);
+}
+section[aria-labelledby="home-title"] > .absolute {
+  display: none !important;
+}
+
+/* Reduce the oversized, pill-like feel while retaining comfortable controls. */
+.rounded-3xl {
+  border-radius: 1rem !important;
+}
+.rounded-2xl {
+  border-radius: 0.875rem !important;
+}
+
+/* Quiet surfaces: no luminous shadows, glowing rings or decorative glass. */
+.shadow-card {
+  box-shadow: var(--shadow-card) !important;
+}
+.shadow-glow {
+  box-shadow: none !important;
+}
+.shadow-ring {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--border) 70%, transparent) !important;
+}
+.bg-hero-shade {
+  background-image: none !important;
+  background-color: var(--background) !important;
+}
+
+/* Keep hover feedback functional but understated. */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .hover\\:border-highlight\\/40:hover,
+  .hover\\:border-highlight\\/50:hover,
+  .hover\\:border-highlight\\/60:hover {
+    border-color: var(--border) !important;
+  }
+}
+
+/* Avoid animated decorative movement; preserve loading indicators and feedback. */
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover img {
+    transform: none !important;
+  }
+}
