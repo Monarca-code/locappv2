@@ -102,7 +102,6 @@ function AiSearchPage() {
             </span>
             <div className="flex items-center gap-2">
               <span className="whitespace-nowrap font-display text-lg font-bold sm:text-xl">Locapp AI</span>
-              <span className="rounded-full border border-highlight/60 px-2 py-0.5 text-xs font-bold text-highlight">PRO✦</span>
             </div>
           </div>
           <div className="flex items-center gap-1">
