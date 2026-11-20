@@ -11,3 +11,4 @@
 - [ ] Real businesses after launch — owner will announce
 - [x] Product detail page (photos, contact via WhatsApp, price comparison, share)
 - [x] Zone picker (municipalities) and real "Novidades" in the bell
+- [x] Mobile layout polish (titles, category cards, product cards, buttons, footer, "Mostrar mais" on products)
