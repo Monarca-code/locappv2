@@ -26,7 +26,7 @@ export function SectionHeading({
 export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="bg-panel flex flex-col items-center rounded-3xl border border-dashed border-border px-5 py-10 text-center sm:px-6 sm:py-14">
-      {icon && <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent/60 text-highlight">{icon}</div>}
+      {icon && <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-surface-raised text-highlight">{icon}</div>}
       <h3 className="font-display text-lg font-semibold">{title}</h3>
       {children && <div className="mt-2 max-w-md text-sm text-muted-foreground">{children}</div>}
     </div>

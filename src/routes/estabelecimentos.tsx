@@ -105,7 +105,7 @@ function Establishments() {
           navigate({ search: (s) => ({ ...s, q: term.trim() || undefined }) });
         }}
       >
-        <div className="flex flex-1 items-center gap-3 rounded-2xl bg-background/60 px-4">
+        <div className="flex flex-1 items-center gap-3 rounded-2xl bg-background px-4">
           <Search className="h-5 w-5 text-muted-foreground" />
           <input
             value={term}
@@ -181,7 +181,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       className={cn(
         "inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition",
-        active ? "border-transparent bg-brand text-primary-foreground shadow-glow" : "border-border bg-surface/60 text-foreground hover:border-highlight/50",
+        active ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-surface text-foreground hover:border-highlight/50",
       )}
     >
       {children}

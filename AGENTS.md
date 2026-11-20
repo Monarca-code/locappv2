@@ -37,3 +37,4 @@ use the editor.
 - Leaflet is imported only inside `src/components/map/LeafletMap.tsx`, loaded lazily behind `<ClientOnly>` via `MapView`. Why: Leaflet touches `window` at import time and breaks SSR.
 - Demo rows are flagged with `is_demo` and must always render a demo badge. Why: fictional data must never look real.
 - Appwrite-imported rows keep their old IDs only in the private `legacy_records` table (service-role only, keyed by source table + legacy ID, with the old owner ID for vendors). Why: lets owners be re-linked after user import without exposing old IDs.
+- Visual effects (surfaces, shadows, accent text) come only from the shared utilities and tokens in `src/styles.css`; components never hand-write glows, blurs, gradients or looping animations. Why: keeps one sober look that can be tuned in one place.

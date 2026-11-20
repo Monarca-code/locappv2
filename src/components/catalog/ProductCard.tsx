@@ -10,16 +10,16 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
   return (
     <article
       className={cn(
-        "group bg-panel shadow-card flex flex-col overflow-hidden rounded-3xl border border-border transition duration-300 hover:-translate-y-1 hover:border-highlight/50",
+        "group bg-panel shadow-card flex flex-col overflow-hidden rounded-3xl border border-border transition-colors duration-150 hover:border-highlight/40",
         className,
       )}
     >
       <Link to="/produto/$id" params={{ id: product.id }} className="grid-lines relative block aspect-[4/3] overflow-hidden bg-surface" tabIndex={-1}>
         {img ? (
-          <img src={img} alt={product.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+          <img src={img} alt={product.name} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <div className="grid h-full place-items-center">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl sm:h-16 sm:w-16 border border-highlight/30 bg-accent/60 text-highlight">
+            <div className="grid h-14 w-14 place-items-center rounded-2xl border border-border bg-surface-raised text-muted-foreground sm:h-16 sm:w-16">
               <ProductIcon category={product.category} className="h-7 w-7" />
             </div>
           </div>

@@ -49,11 +49,11 @@ function ForBusiness() {
             )}
           </div>
         </div>
-        <div className="bg-panel shadow-card rounded-[2rem] border border-border p-6">
+        <div className="bg-panel shadow-card rounded-3xl border border-border p-6">
           <p className="eyebrow">Pré-visualização</p>
-          <div className="mt-4 rounded-2xl border border-border bg-background/50 p-4">
+          <div className="mt-4 rounded-2xl border border-border bg-background p-4">
             <div className="flex items-center gap-3">
-              <span className="bg-brand grid h-12 w-12 place-items-center rounded-2xl text-primary-foreground">
+              <span className="bg-primary grid h-12 w-12 place-items-center rounded-2xl text-primary-foreground">
                 <Store className="h-5 w-5" />
               </span>
               <div>
@@ -69,7 +69,7 @@ function ForBusiness() {
                 ["Termómetro digital", "8 500 Kz"],
                 ["Gel de mãos 250 ml", "950 Kz"],
               ].map(([n, p]) => (
-                <li key={n} className="flex justify-between rounded-xl bg-surface/70 px-3 py-2">
+                <li key={n} className="flex justify-between rounded-xl bg-surface px-3 py-2">
                   <span>{n}</span>
                   <span className="font-semibold text-highlight">{p}</span>
                 </li>
@@ -94,7 +94,7 @@ function ForBusiness() {
         </ol>
       </section>
 
-      <section className="mt-16 rounded-[2rem] border border-highlight/30 bg-accent/30 p-8">
+      <section className="mt-16 rounded-3xl border border-border bg-card p-8">
         <h2 className="font-display text-2xl font-bold">Regras simples e transparentes</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {[

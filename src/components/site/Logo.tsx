@@ -19,7 +19,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark className="h-9 w-9 drop-shadow-[0_6px_14px_var(--primary)]" />
+      <LogoMark className="h-9 w-9" />
       <span className="flex flex-col leading-none">
         <span className="font-display text-xl font-bold tracking-tight text-foreground">
           Locapp<span className="text-highlight">.</span>

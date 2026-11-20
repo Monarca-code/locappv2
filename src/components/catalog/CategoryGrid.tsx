@@ -17,14 +17,14 @@ export function CategoryGrid({ counts, className }: { counts: Record<string, num
             key={c.key}
             category={c.key}
             className={cn(
-              "group bg-panel relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-left transition duration-300 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3 sm:p-4",
-              live ? "border-highlight/50 shadow-ring" : "border-border hover:border-highlight/40",
+              "group bg-panel relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-left transition-colors duration-150 sm:flex-row sm:items-center sm:gap-3 sm:p-4",
+              live ? "border-highlight/35 hover:border-highlight/60" : "border-border hover:border-highlight/40",
             )}
           >
             <span
               className={cn(
                 "grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11",
-                live ? "bg-brand text-primary-foreground" : "bg-accent/50 text-highlight/80",
+                live ? "bg-primary text-primary-foreground" : "bg-surface-raised text-muted-foreground",
               )}
             >
               <CategoryIcon category={c.key} className="h-5 w-5" />

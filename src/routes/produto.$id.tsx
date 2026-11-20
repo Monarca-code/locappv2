@@ -83,12 +83,12 @@ function ProductPage() {
       <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
         {/* Gallery */}
         <div>
-          <div className="grid-lines relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-border bg-surface">
+          <div className="grid-lines relative aspect-[4/3] overflow-hidden rounded-3xl border border-border bg-surface">
             {images.length ? (
               <img src={images[active]} alt={product.name} className="h-full w-full object-cover" />
             ) : (
               <div className="grid h-full place-items-center">
-                <div className="grid h-24 w-24 place-items-center rounded-3xl border border-highlight/30 bg-accent/60 text-highlight">
+                <div className="grid h-24 w-24 place-items-center rounded-3xl border border-border bg-surface-raised text-highlight">
                   <ProductIcon category={product.category} className="h-10 w-10" />
                 </div>
               </div>
@@ -120,7 +120,7 @@ function ProductPage() {
         </div>
 
         {/* Details */}
-        <div className="bg-panel shadow-card flex min-w-0 flex-col rounded-[2rem] border border-border p-5 sm:p-8">
+        <div className="bg-panel shadow-card flex min-w-0 flex-col rounded-3xl border border-border p-5 sm:p-8">
           {product.category && <p className="eyebrow">{product.category}</p>}
           <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">{product.name}</h1>
           {product.brand && <p className="mt-1 text-muted-foreground">{product.brand}</p>}
@@ -185,7 +185,7 @@ function ProductPage() {
       {/* Price comparison */}
       <section className="mt-12" aria-labelledby="compare-title">
         <div className="mb-5 flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/60 text-highlight">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-raised text-highlight">
             <Scale className="h-5 w-5" />
           </span>
           <div>
@@ -211,9 +211,9 @@ function ProductPage() {
       {/* Vendor */}
       {vendor && (
         <section className="mt-12 grid gap-6 lg:grid-cols-[1fr_1fr]" aria-label="Estabelecimento">
-          <div className="bg-panel rounded-[2rem] border border-border p-6">
+          <div className="bg-panel rounded-3xl border border-border p-6">
             <div className="flex items-center gap-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-highlight/30 bg-accent/60 text-highlight">
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border bg-surface-raised text-highlight">
                 {mediaUrl(vendor.image_url) ? (
                   <img src={mediaUrl(vendor.image_url)!} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -234,7 +234,7 @@ function ProductPage() {
               </Link>
             </Button>
           </div>
-          <div className="min-h-[260px] overflow-hidden rounded-[2rem] border border-border">
+          <div className="min-h-[260px] overflow-hidden rounded-3xl border border-border">
             {hasCoords(vendor) ? (
               <MapView
                 className="h-full min-h-[260px] w-full"
@@ -268,7 +268,7 @@ function ProductPage() {
 
 function Info({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-border bg-background/40 p-3.5">
+    <div className="flex items-start gap-3 rounded-2xl border border-border bg-background p-3.5">
       <span className="mt-0.5 text-highlight">{icon}</span>
       <div className="min-w-0">
         <dt className="text-xs text-muted-foreground">{label}</dt>

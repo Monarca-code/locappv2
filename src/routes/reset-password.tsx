@@ -39,7 +39,7 @@ function ResetPassword() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-20">
-      <form onSubmit={submit} className="bg-panel shadow-card space-y-5 rounded-[2rem] border border-border p-8">
+      <form onSubmit={submit} className="bg-panel shadow-card space-y-5 rounded-3xl border border-border p-8">
         <KeyRound className="h-8 w-8 text-highlight" />
         <h1 className="font-display text-2xl font-bold">Definir nova palavra-passe</h1>
         <div className="space-y-1.5">

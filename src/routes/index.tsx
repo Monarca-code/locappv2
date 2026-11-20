@@ -104,12 +104,9 @@ function Home() {
         <MapView className="absolute inset-0 -z-20 opacity-90" markers={markers} interactive={false} zoom={11} />
         <div className="bg-hero-shade absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-14 pt-10 sm:gap-10 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:pb-24">
-          <div className="animate-fade-up">
-            <span className="glass inline-flex max-w-full items-center gap-2 rounded-full border border-highlight/30 px-3 py-1.5 sm:px-4 sm:py-2">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inset-0 animate-ping rounded-full bg-highlight opacity-70" />
-                <span className="relative h-2 w-2 rounded-full bg-highlight" />
-              </span>
+          <div>
+            <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 sm:px-4 sm:py-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-highlight" />
               <span className="eyebrow text-[0.6rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Informação local. Decisões melhores.</span>
             </span>
             <h1 id="home-title" className="mt-5 font-display text-[2.1rem] font-extrabold leading-[1.05] text-foreground min-[400px]:text-[2.5rem] sm:mt-6 sm:text-6xl lg:text-7xl">
@@ -123,7 +120,7 @@ function Home() {
             </p>
 
             <form
-              className="glass shadow-card mt-8 flex max-w-2xl flex-col gap-2 rounded-3xl border border-border p-2 sm:flex-row"
+              className="shadow-card mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-surface p-2 sm:flex-row"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit(query);
@@ -133,7 +130,7 @@ function Home() {
               <label htmlFor="home-query" className="sr-only">
                 O que pretende encontrar?
               </label>
-              <div className="flex flex-1 items-center gap-3 rounded-2xl bg-background/60 px-4">
+              <div className="flex flex-1 items-center gap-3 rounded-xl border border-input bg-background px-4 focus-within:border-highlight/60">
                 <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <input
                   id="home-query"
@@ -156,7 +153,7 @@ function Home() {
                   key={s}
                   type="button"
                   onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-xs text-muted-foreground sm:text-sm backdrop-blur transition hover:border-highlight/50 hover:text-foreground"
+                  className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-highlight/50 hover:text-foreground sm:text-sm"
                 >
                   {s}
                 </button>
@@ -175,7 +172,7 @@ function Home() {
             </div>
           </div>
 
-          <aside className="bg-panel shadow-card animate-fade-up rounded-[2rem] border border-border p-5 sm:p-6 [animation-delay:150ms]">
+          <aside className="bg-panel shadow-card rounded-3xl border border-border p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <span className="eyebrow">Agora na Locapp</span>
               <Badge variant="success">
@@ -193,7 +190,7 @@ function Home() {
             </ul>
             <Link
               to="/para-negocios"
-              className="mt-6 flex items-center justify-between rounded-2xl border border-highlight/30 bg-accent/40 px-4 py-3 text-sm font-semibold text-highlight transition hover:bg-accent/70"
+              className="mt-6 flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-highlight transition-colors hover:border-highlight/50"
             >
               Publicar o meu negócio <ArrowRight className="h-4 w-4" />
             </Link>
@@ -215,7 +212,7 @@ function Home() {
           description="Empresas com produtos publicados na Locapp. Deslize para ver mais."
           action={
             <div className="flex items-center gap-2">
-              <div className="flex rounded-xl border border-border bg-surface/60 p-1" role="group" aria-label="Ordenar estabelecimentos">
+              <div className="flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Ordenar estabelecimentos">
                 {(
                   [
                     ["recent", "Recentes"],
@@ -230,17 +227,17 @@ function Home() {
                     onClick={() => setOrder(k)}
                     className={cn(
                       "whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:px-3",
-                      order === k ? "bg-brand text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                      order === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => scroll(-1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface/60 hover:border-highlight/60 sm:grid" aria-label="Ver anteriores">
+              <button type="button" onClick={() => scroll(-1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition-colors hover:border-highlight/50 sm:grid" aria-label="Ver anteriores">
                 <ChevronLeft className="h-5 w-5" />
               </button>
-              <button type="button" onClick={() => scroll(1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface/60 hover:border-highlight/60 sm:grid" aria-label="Ver seguintes">
+              <button type="button" onClick={() => scroll(1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition-colors hover:border-highlight/50 sm:grid" aria-label="Ver seguintes">
                 <ChevronRight className="h-5 w-5" />
               </button>
             </div>
@@ -261,8 +258,7 @@ function Home() {
 
       {/* FEATURES */}
       <section className="mx-auto grid max-w-7xl gap-5 px-4 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2" aria-label="Funcionalidades da Locapp">
-        <article className="bg-panel shadow-card relative overflow-hidden rounded-[2rem] border border-border p-6 sm:p-8">
-          <div className="grid-lines pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(circle_at_100%_0%,black,transparent_60%)]" />
+        <article className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-border p-6 sm:p-8">
           <p className="eyebrow">Serviço disponível</p>
           <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">Farmácias ao seu alcance</h2>
           <p className="mt-3 max-w-md text-muted-foreground">Encontre farmácias, consulte preços registados e veja quando a informação foi atualizada.</p>
@@ -279,17 +275,16 @@ function Home() {
             </Link>
           </Button>
         </article>
-        <article className="relative overflow-hidden rounded-[2rem] border border-highlight/30 bg-accent/30 p-6 sm:p-8">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/30 blur-3xl" />
+        <article className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-border p-6 sm:p-8">
           <div className="relative">
-            <span className="bg-brand inline-grid h-12 w-12 place-items-center rounded-2xl text-primary-foreground shadow-glow">
+            <span className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
               <Sparkles className="h-6 w-6" />
             </span>
             <h2 className="mt-5 font-display text-2xl font-bold sm:text-3xl">Pesquisa inteligente</h2>
             <p className="mt-3 max-w-md text-foreground/80">
               Pergunte como falaria com alguém: a IA procura nos produtos e empresas da Locapp, compara preços e indica as fontes.
             </p>
-            <div className="mt-6 rounded-2xl border border-border bg-background/50 p-4 text-sm">
+            <div className="mt-6 rounded-2xl border border-border bg-background p-4 text-sm">
               <p className="text-muted-foreground">“Onde encontro um termómetro digital mais barato?”</p>
               <p className="mt-2 text-foreground">
                 → Compara os preços publicados e mostra a empresa, o local e a data de atualização.
@@ -331,9 +326,9 @@ function Home() {
 
       {/* MAP CTA */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
-        <div className="relative isolate overflow-hidden rounded-[2rem] border border-border">
+        <div className="relative isolate overflow-hidden rounded-3xl border border-border">
           <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/85 to-background/20" />
+          <div className="absolute inset-0 -z-10 bg-background/85 sm:bg-transparent sm:[background:linear-gradient(90deg,var(--background)_45%,color-mix(in_oklab,var(--background)_70%,transparent))]" />
           <div className="max-w-xl p-6 sm:p-12">
             <MapPinned className="h-8 w-8 text-highlight" />
             <h2 className="mt-4 font-display text-2xl font-bold sm:text-3xl">Veja Luanda no mapa</h2>
@@ -352,7 +347,7 @@ function Home() {
 
 function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-background/40 p-4">
+    <div className="rounded-2xl border border-border bg-background p-4">
       <span className="text-highlight">{icon}</span>
       <p className="mt-2 font-display text-3xl font-bold">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -363,7 +358,7 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: s
 function TrustLine({ icon, text }: { icon: ReactNode; text: string }) {
   return (
     <li className="flex items-center gap-3 text-foreground/85">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/60 text-highlight">{icon}</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-raised text-highlight">{icon}</span>
       {text}
     </li>
   );

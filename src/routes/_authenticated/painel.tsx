@@ -141,7 +141,7 @@ function Dashboard() {
         <p className="eyebrow">Bem-vindo à Locapp</p>
         <h1 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">Registe o seu estabelecimento</h1>
         <p className="mt-2 text-muted-foreground">Estes dados aparecem no perfil público, no mapa e em todos os seus produtos.</p>
-        <div className="bg-panel shadow-card mt-8 rounded-[2rem] border border-border p-6 sm:p-8">
+        <div className="bg-panel shadow-card mt-8 rounded-3xl border border-border p-6 sm:p-8">
           <VendorForm userId={user.id} vendor={null} />
         </div>
         <button type="button" onClick={signOut} className="mt-6 text-sm text-muted-foreground hover:text-foreground">
@@ -167,8 +167,8 @@ function Dashboard() {
         filtered.map((p) => {
           const thumb = p.image_urls?.[0] ? thumbs.data?.[p.image_urls[0]] : null;
           return (
-            <article key={p.id} className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 p-3">
-              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/50 text-highlight">
+            <article key={p.id} className="flex items-center gap-3 rounded-2xl border border-border bg-background p-3">
+              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-raised text-highlight">
                 {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : <Pill className="h-5 w-5" />}
               </div>
               <div className="min-w-0 flex-1">
@@ -207,7 +207,7 @@ function Dashboard() {
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[250px_1fr]">
       <aside className="bg-panel h-fit rounded-3xl border border-border p-4 lg:sticky lg:top-24">
         <div className="flex items-center gap-3 border-b border-border pb-4">
-          <span className="bg-brand grid h-11 w-11 place-items-center rounded-xl text-primary-foreground">
+          <span className="bg-primary grid h-11 w-11 place-items-center rounded-xl text-primary-foreground">
             <Store className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -223,7 +223,7 @@ function Dashboard() {
               onClick={() => setView(key)}
               className={cn(
                 "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                view === key ? "bg-accent/70 text-foreground" : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+                view === key ? "bg-surface-raised text-foreground" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground",
               )}
             >
               <Icon className="h-4 w-4" /> {label}
@@ -275,11 +275,11 @@ function Dashboard() {
         {view === "produtos" && (
           <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-              <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background/60 px-3">
+              <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3">
                 <Search className="h-4 w-4 text-muted-foreground" />
                 <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Pesquisar produtos…" className="h-11 w-full bg-transparent text-sm focus:outline-none" />
               </div>
-              <div className="flex rounded-xl border border-border bg-background/50 p-1">
+              <div className="flex rounded-xl border border-border bg-background p-1">
                 {(
                   [
                     ["all", "Todos"],
@@ -287,7 +287,7 @@ function Dashboard() {
                     ["draft", "Rascunhos"],
                   ] as const
                 ).map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setFilter(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", filter === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+                  <button key={k} type="button" onClick={() => setFilter(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", filter === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
                     {l}
                   </button>
                 ))}

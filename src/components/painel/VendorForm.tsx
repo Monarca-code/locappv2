@@ -106,7 +106,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-highlight/50 bg-accent/40 text-highlight transition hover:bg-accent/70"
+            className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-highlight/50 bg-surface-raised text-highlight transition hover:bg-surface-raised"
             aria-label="Carregar logótipo"
           >
             {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
@@ -150,7 +150,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         <Field label="Descrição" id="ds">
           <Textarea id="ds" rows={3} maxLength={1000} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="O que oferece, horários, serviços…" />
         </Field>
-        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium">
           Aberto 24 horas
           <Switch checked={form.open_24h} onCheckedChange={(v) => set("open_24h", v)} />
         </label>

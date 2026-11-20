@@ -55,7 +55,7 @@ export function FullscreenMap({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-background animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label="Mapa em ecrã inteiro">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa em ecrã inteiro">
       <header className="glass flex h-16 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <Logo compact />
@@ -78,7 +78,7 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col items-center gap-3 p-4 sm:items-start">
           {vendor && (
-            <aside className="bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-3xl border border-border p-5 animate-in slide-in-from-bottom-4">
+            <aside className="bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-3xl border border-border p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}

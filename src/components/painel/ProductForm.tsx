@@ -180,7 +180,7 @@ export function ProductForm({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-highlight/50 bg-accent/30 text-highlight transition hover:bg-accent/60"
+              className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-highlight/50 bg-surface-raised text-highlight transition hover:bg-surface-raised"
               aria-label="Adicionar fotografias"
             >
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
@@ -192,11 +192,11 @@ export function ProductForm({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium">
           Disponível
           <Switch checked={f.available} onCheckedChange={(v) => set("available", v)} />
         </label>
-        <label className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium">
+        <label className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium">
           Publicar no catálogo
           <Switch checked={f.publish} onCheckedChange={(v) => set("publish", v)} />
         </label>

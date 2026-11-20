@@ -9,8 +9,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Locapp design system — "Luanda à noite"
- * Deep navy surfaces, warm beige text, electric blue + cyan highlights.
+ * Locapp design system — sober commercial look.
+ * Solid navy surfaces, warm beige text, light-blue highlights and a solid strong blue for actions.
+ * No glows, glass, decorative gradients or looping animations.
  */
 @theme inline {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -20,9 +21,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 14px);
-  --radius-4xl: calc(var(--radius) + 20px);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 6px);
+  --radius-4xl: calc(var(--radius) + 10px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -64,14 +65,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-  --animate-fade-up: fade-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-shimmer: shimmer 2.2s linear infinite;
 }
 
 :root {
-  --radius: 0.9rem;
+  --radius: 0.75rem;
 
   /* Surfaces */
   --background: oklch(0.165 0.042 256);
@@ -84,10 +81,10 @@
   --popover-foreground: oklch(0.94 0.028 82);
 
   /* Brand */
-  --primary: oklch(0.64 0.19 254);
-  --primary-glow: oklch(0.82 0.13 215);
+  --primary: oklch(0.6 0.165 254);
+  --primary-glow: oklch(0.8 0.1 225);
   --primary-foreground: oklch(0.99 0.005 250);
-  --highlight: oklch(0.84 0.12 210);
+  --highlight: oklch(0.82 0.095 222);
 
   --secondary: oklch(0.265 0.05 256);
   --secondary-foreground: oklch(0.94 0.028 82);
@@ -101,11 +98,11 @@
   --destructive: oklch(0.66 0.2 25);
   --destructive-foreground: oklch(0.98 0.01 25);
 
-  --border: oklch(0.42 0.06 252 / 38%);
-  --input: oklch(0.42 0.06 252 / 50%);
-  --ring: oklch(0.72 0.15 230);
+  --border: oklch(0.34 0.045 254);
+  --input: oklch(0.38 0.05 254);
+  --ring: oklch(0.72 0.12 235);
 
-  --chart-1: oklch(0.64 0.19 254);
+  --chart-1: oklch(0.6 0.165 254);
   --chart-2: oklch(0.82 0.13 215);
   --chart-3: oklch(0.78 0.16 155);
   --chart-4: oklch(0.82 0.14 80);
@@ -113,23 +110,17 @@
 
   --sidebar: oklch(0.18 0.045 256);
   --sidebar-foreground: oklch(0.94 0.028 82);
-  --sidebar-primary: oklch(0.64 0.19 254);
+  --sidebar-primary: oklch(0.6 0.165 254);
   --sidebar-primary-foreground: oklch(0.99 0.005 250);
   --sidebar-accent: oklch(0.26 0.055 254);
   --sidebar-accent-foreground: oklch(0.94 0.028 82);
-  --sidebar-border: oklch(0.42 0.06 252 / 35%);
+  --sidebar-border: oklch(0.34 0.045 254);
   --sidebar-ring: oklch(0.72 0.15 230);
 
-  /* Effects */
-  --gradient-brand: linear-gradient(120deg, var(--primary-glow), var(--primary));
-  --gradient-text: linear-gradient(100deg, oklch(0.86 0.13 210) 0%, oklch(0.72 0.17 240) 55%, oklch(0.68 0.16 270) 100%);
-  --gradient-panel: linear-gradient(160deg, oklch(0.24 0.055 256 / 92%), oklch(0.185 0.045 258 / 92%));
-  --gradient-page: radial-gradient(1100px 600px at 85% -10%, oklch(0.36 0.12 250 / 45%), transparent 60%),
-    radial-gradient(900px 500px at -10% 30%, oklch(0.3 0.09 230 / 30%), transparent 60%);
-  --gradient-hero-shade: linear-gradient(180deg, oklch(0.165 0.042 256 / 55%) 0%, oklch(0.165 0.042 256 / 78%) 55%, var(--background) 100%);
-  --shadow-glow: 0 18px 50px -18px color-mix(in oklab, var(--primary) 70%, transparent);
-  --shadow-card: 0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 24px 48px -28px oklch(0.05 0.03 260 / 80%);
-  --shadow-ring: 0 0 0 1px color-mix(in oklab, var(--highlight) 45%, transparent), 0 0 32px -6px color-mix(in oklab, var(--highlight) 45%, transparent);
+  /* Effects — kept deliberately quiet */
+  --gradient-hero-shade: linear-gradient(180deg, oklch(0.165 0.042 256 / 82%) 0%, oklch(0.165 0.042 256 / 92%) 60%, var(--background) 100%);
+  --shadow-soft: 0 1px 2px oklch(0.08 0.03 260 / 40%);
+  --shadow-card: 0 1px 2px oklch(0.08 0.03 260 / 35%), 0 6px 16px -10px oklch(0.08 0.03 260 / 60%);
 }
 
 @layer base {
@@ -148,8 +139,6 @@
   }
   body {
     background-color: var(--color-background);
-    background-image: var(--gradient-page);
-    background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -168,54 +157,63 @@
   ::selection {
     background: color-mix(in oklab, var(--primary) 55%, transparent);
   }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
+/* Accent text: solid light blue (no gradient text) */
 @utility text-gradient {
-  background-image: var(--gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--highlight);
 }
 
+/* Primary action surface: solid strong blue */
 @utility bg-brand {
-  background-image: var(--gradient-brand);
+  background-color: var(--primary);
 }
 
+/* Cards and panels: solid, consistent surface */
 @utility bg-panel {
-  background-image: var(--gradient-panel);
+  background-color: var(--card);
 }
 
 @utility bg-hero-shade {
   background-image: var(--gradient-hero-shade);
 }
 
+/* Former glow: now a small natural shadow */
 @utility shadow-glow {
-  box-shadow: var(--shadow-glow);
+  box-shadow: var(--shadow-soft);
 }
 
 @utility shadow-card {
   box-shadow: var(--shadow-card);
 }
 
+/* Former glow ring: now a discreet outline */
 @utility shadow-ring {
-  box-shadow: var(--shadow-ring);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--highlight) 22%, transparent);
 }
 
+/* Former glassmorphism: now an opaque surface */
 @utility glass {
-  background-color: color-mix(in oklab, var(--surface) 72%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background-color: var(--surface);
 }
 
 @utility eyebrow {
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--highlight);
   @media (width >= 40rem) {
     font-size: 0.72rem;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.14em;
   }
 }
 
@@ -227,11 +225,9 @@
   }
 }
 
+/* Placeholder surface (formerly a decorative grid) */
 @utility grid-lines {
-  background-image:
-    linear-gradient(color-mix(in oklab, var(--highlight) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--highlight) 7%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
+  background-color: var(--surface);
 }
 
 @utility scrollbar-none {
@@ -239,23 +235,6 @@
   &::-webkit-scrollbar {
     display: none;
   }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-@keyframes pulse-ring {
-  0% { transform: scale(0.6); opacity: 0.8; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes shimmer {
-  from { background-position: -200% 0; }
-  to { background-position: 200% 0; }
 }
 
 /* Leaflet theming */
@@ -298,24 +277,23 @@
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  background: var(--gradient-brand);
-  border: 3px solid var(--background);
-  box-shadow: 0 0 0 2px var(--highlight), 0 6px 18px -4px var(--primary);
+  background: var(--primary);
+  border: 3px solid var(--foreground);
+  box-shadow: 0 2px 6px oklch(0.05 0.02 260 / 60%);
 }
 .locapp-pin-ring {
   position: absolute;
-  inset: 0;
+  inset: -5px;
   border-radius: 9999px;
   border: 2px solid var(--highlight);
-  animation: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 .locapp-me-dot {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
   background: var(--success);
-  border: 3px solid var(--background);
-  box-shadow: 0 0 0 6px color-mix(in oklab, var(--success) 25%, transparent);
+  border: 3px solid var(--foreground);
+  box-shadow: 0 2px 6px oklch(0.05 0.02 260 / 60%);
 }
 
 /* Google sign-in button (Google brand guidelines, dark theme) */

@@ -71,7 +71,7 @@ function Pharmacies() {
           setApplied(term.trim());
         }}
       >
-        <div className="flex flex-1 items-center gap-3 rounded-2xl bg-background/60 px-4">
+        <div className="flex flex-1 items-center gap-3 rounded-2xl bg-background px-4">
           <Search className="h-5 w-5 text-muted-foreground" />
           <input
             value={term}

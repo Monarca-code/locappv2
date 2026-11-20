@@ -93,12 +93,11 @@ function AiSearchPage() {
 
   return (
     <div className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--primary)_35%,transparent),transparent)]" />
       <div className="mx-auto max-w-4xl px-4 pb-10 pt-10 sm:px-6 sm:pt-14">
         {/* Brand bar */}
         <div className="glass flex items-center justify-between gap-2 rounded-3xl border border-border px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-highlight/30 bg-background/70 sm:h-12 sm:w-12">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-highlight/30 bg-background sm:h-12 sm:w-12">
               <LogoMark className="h-7 w-7 sm:h-8 sm:w-8" />
             </span>
             <div className="flex items-center gap-2">
@@ -117,8 +116,8 @@ function AiSearchPage() {
         </div>
 
         {/* Intro */}
-        <section className="mt-8 animate-fade-up sm:mt-10">
-          <span className="inline-flex rounded-full border border-highlight/40 bg-accent/40 px-3 py-1.5 sm:px-4 sm:py-2">
+        <section className="mt-8 sm:mt-10">
+          <span className="inline-flex rounded-full border border-border bg-surface-raised px-3 py-1.5 sm:px-4 sm:py-2">
             <span className="eyebrow text-[0.62rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Pesquisa com inteligência artificial</span>
           </span>
           <h1 className="mt-6 font-display text-3xl font-extrabold leading-[1.08] min-[400px]:text-4xl sm:text-6xl">
@@ -143,7 +142,7 @@ function AiSearchPage() {
                 type="button"
                 onClick={() => ask(s)}
                 disabled={mutation.isPending}
-                className="bg-panel flex items-center gap-3 rounded-2xl border border-border p-4 text-left text-sm font-semibold transition hover:-translate-y-0.5 hover:border-highlight/50 disabled:opacity-60"
+                className="bg-panel flex items-center gap-3 rounded-2xl border border-border p-4 text-left text-sm font-semibold transition-colors hover:border-highlight/50 disabled:opacity-60"
               >
                 <Icon className="h-6 w-6 shrink-0 text-highlight" />
                 {s}
@@ -176,7 +175,7 @@ function AiSearchPage() {
             rows={3}
             maxLength={1000}
             placeholder="Ex.: Que farmácias estão abertas 24 horas em Luanda?"
-            className="mt-3 w-full resize-none rounded-2xl border border-input bg-background/70 px-4 py-3.5 text-base text-foreground placeholder:text-muted-foreground focus:border-highlight/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="mt-3 w-full resize-none rounded-2xl border border-input bg-background px-4 py-3.5 text-base text-foreground placeholder:text-muted-foreground focus:border-highlight/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
           <div className="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-muted-foreground">{text.length}/1000 · Enter para pesquisar</span>
@@ -191,7 +190,7 @@ function AiSearchPage() {
         <div ref={resultsRef} className="scroll-mt-24 pt-8" aria-live="polite">
           {!turns.length ? (
             <div className="rounded-3xl border border-dashed border-border p-10 text-center">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-highlight/40 bg-accent/40 text-highlight">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-border bg-surface-raised text-highlight">
                 <Sparkles className="h-6 w-6" />
               </div>
               <h2 className="mt-4 font-display text-xl font-semibold">Resultado da pesquisa</h2>
@@ -212,7 +211,7 @@ function AiSearchPage() {
       </div>
 
       {mapSource && mapSource.latitude != null && mapSource.longitude != null && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-background animate-in fade-in" role="dialog" aria-modal="true" aria-label="Mapa do resultado">
+        <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa do resultado">
           <div className="glass flex h-16 items-center justify-between border-b border-border px-4">
             <div className="min-w-0">
               <p className="truncate font-display font-semibold">{mapSource.vendorName ?? mapSource.title}</p>
@@ -237,7 +236,7 @@ function AiSearchPage() {
 
 function IconBtn({ label, children, ...props }: { label: string; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" aria-label={label} title={label} className="grid h-10 w-10 place-items-center rounded-xl text-foreground/80 transition hover:bg-accent/60 hover:text-foreground disabled:opacity-40" {...props}>
+    <button type="button" aria-label={label} title={label} className="grid h-10 w-10 place-items-center rounded-xl text-foreground/80 transition hover:bg-surface-raised hover:text-foreground disabled:opacity-40" {...props}>
       {children}
     </button>
   );
@@ -246,10 +245,9 @@ function IconBtn({ label, children, ...props }: { label: string; children: React
 function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (s: AiSource) => void; onRetry: () => void }) {
   const loading = !turn.answer && !turn.error;
   return (
-    <article className="animate-fade-up">
-      <p className="mb-3 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm font-medium text-primary-foreground">{turn.question}</p>
+    <article>
+      <p className="mb-3 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">{turn.question}</p>
       <div className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-highlight/30 p-5 sm:p-7">
-        <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-highlight to-transparent" />
         <div className="flex flex-wrap items-center gap-3 border-b border-border pb-4">
           <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-highlight/60 text-highlight shadow-ring">
             <Sparkles className="h-5 w-5" />
@@ -286,7 +284,7 @@ function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (s: AiSource) =
             </div>
           )}
           {turn.answer && (
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-background/50 p-4 text-sm text-muted-foreground">
+            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-background p-4 text-sm text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
               Preços e stock são declarados pelas empresas. Novos conteúdos aparecem aqui assim que forem publicados.
             </div>
@@ -316,7 +314,7 @@ function SourceCard({ source, onMap }: { source: AiSource; onMap: () => void }) 
   return (
     <div className="bg-panel flex flex-col rounded-2xl border border-border p-4">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-highlight/30 bg-accent/60 text-highlight">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-raised text-highlight">
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">

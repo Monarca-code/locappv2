@@ -41,7 +41,7 @@ function About() {
       <section className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PRINCIPLES.map(({ icon: Icon, title, text }) => (
           <div key={title} className="bg-panel rounded-3xl border border-border p-6">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/60 text-highlight">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface-raised text-highlight">
               <Icon className="h-5 w-5" />
             </span>
             <h2 className="mt-4 font-display text-lg font-semibold">{title}</h2>

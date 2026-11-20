@@ -60,7 +60,7 @@ export function SiteHeader() {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface/70 text-foreground transition hover:border-highlight/60 lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 lg:hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
           >
@@ -77,7 +77,7 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: item.to === "/" }}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-accent/60 data-[status=active]:text-foreground"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground"
               >
                 {item.label}
               </Link>
@@ -89,7 +89,7 @@ export function SiteHeader() {
             <Notifications />
             <Link
               to={user ? "/painel" : "/auth"}
-              className="grid h-10 w-10 place-items-center rounded-full bg-brand text-primary-foreground shadow-glow ring-2 ring-background transition hover:brightness-110"
+              className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
               aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
               title={user ? "O meu painel" : "Entrar"}
             >
@@ -102,7 +102,7 @@ export function SiteHeader() {
       {/* Mobile side menu — sits below the header, never covers it */}
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 top-16 z-40 bg-background/70 backdrop-blur-sm transition-opacity lg:hidden",
+          "fixed inset-x-0 bottom-0 top-16 z-40 bg-background/80 transition-opacity lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onClick={() => setOpen(false)}
@@ -130,7 +130,7 @@ const EXPLORE = [
 ] as const;
 
 const itemClass =
-  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition hover:bg-accent/50 hover:text-foreground data-[status=active]:bg-accent/70 data-[status=active]:text-foreground";
+  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition hover:bg-surface-raised hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground";
 
 function MenuGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -179,7 +179,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
                 <CategoryIcon category={c.key} className="h-[18px] w-[18px] shrink-0 text-highlight" />
                 <span className="flex-1 truncate">{c.label}</span>
                 {!counts ? null : n > 0 ? (
-                  <span className="rounded-full bg-accent/70 px-2 py-0.5 text-xs font-semibold text-foreground">{n}</span>
+                  <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs font-semibold text-foreground">{n}</span>
                 ) : (
                   <span className="text-[11px] text-muted-foreground/80">Em breve</span>
                 )}
@@ -197,7 +197,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
                 search={{ q: m }}
                 tabIndex={tab}
                 onClick={onNavigate}
-                className="rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-highlight/50 hover:text-foreground"
+                className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-highlight/50 hover:text-foreground"
               >
                 {m}
               </Link>
@@ -228,7 +228,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
         </MenuGroup>
       </nav>
 
-      <div className="mt-6 rounded-2xl border border-border bg-surface/70 p-4">
+      <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
         {user ? (
           <>
             <p className="text-xs text-muted-foreground">Sessão iniciada como</p>
@@ -258,7 +258,7 @@ function AreaPicker() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="hidden items-center gap-1.5 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60 sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60 sm:inline-flex"
           aria-label="Escolher zona de Luanda"
         >
           <MapPin className="h-4 w-4 text-highlight" />
@@ -271,7 +271,7 @@ function AreaPicker() {
         <Link
           to="/estabelecimentos"
           onClick={() => setOpen(false)}
-          className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition hover:bg-accent/60"
+          className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition hover:bg-surface-raised"
         >
           <Map className="h-4 w-4 text-highlight" /> Toda a província de Luanda
         </Link>
@@ -283,7 +283,7 @@ function AreaPicker() {
               to="/estabelecimentos"
               search={{ q: m }}
               onClick={() => setOpen(false)}
-              className="truncate rounded-xl px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-accent/60 hover:text-foreground"
+              className="truncate rounded-xl px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-surface-raised hover:text-foreground"
             >
               {m}
             </Link>
@@ -344,7 +344,7 @@ function Notifications() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface/70 transition hover:border-highlight/60"
+          className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60"
           aria-label={hasNew ? "Ver novidades (há novidades)" : "Ver novidades"}
         >
           <Bell className="h-[18px] w-[18px]" />
@@ -360,7 +360,7 @@ function Notifications() {
                 <Link
                   {...i.to}
                   onClick={() => setOpen(false)}
-                  className="flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-accent/60"
+                  className="flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-surface-raised"
                 >
                   <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-highlight/70" />
                   <span className="min-w-0 flex-1">

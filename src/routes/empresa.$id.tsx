@@ -56,9 +56,9 @@ function CompanyPage() {
       <BackLink />
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="bg-panel shadow-card min-w-0 rounded-[2rem] border border-border p-5 sm:p-8">
+        <div className="bg-panel shadow-card min-w-0 rounded-3xl border border-border p-5 sm:p-8">
           <div className="flex items-start gap-4 sm:gap-5">
-            <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-3xl border border-highlight/30 bg-accent/60 text-highlight">
+            <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-3xl border border-border bg-surface-raised text-highlight">
               {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <CategoryIcon category={vendor.category} className="h-7 w-7 sm:h-9 sm:w-9" />}
             </div>
             <div className="min-w-0 flex-1">
@@ -111,7 +111,7 @@ function CompanyPage() {
             <ShareButton title={vendor.business_name} text={`${vendor.business_name} na Locapp`} className="last:odd:col-span-2" />
           </div>
         </div>
-        <div className="min-h-[260px] overflow-hidden rounded-[2rem] border border-border sm:min-h-[320px]">
+        <div className="min-h-[260px] overflow-hidden rounded-3xl border border-border sm:min-h-[320px]">
           {hasCoords(vendor) ? (
             <MapView
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
@@ -150,7 +150,7 @@ function CompanyPage() {
 
 function Info({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-border bg-background/40 p-3.5">
+    <div className="flex items-start gap-3 rounded-2xl border border-border bg-background p-3.5">
       <span className="mt-0.5 text-highlight">{icon}</span>
       <div className="min-w-0">
         <dt className="text-xs text-muted-foreground">{label}</dt>
