@@ -1,6 +1,6 @@
 import type { PublicProduct, PublicVendor } from "./locapp";
 
-type AppwriteRow = { $id: string; data: Record<string, unknown> };
+type AppwriteRow = { $id: string; data?: Record<string, unknown>; [key: string]: unknown };
 type AppwriteList = { total: number; rows: AppwriteRow[] };
 
 const ENDPOINT = () => (process.env.APPWRITE_ENDPOINT ?? "").replace(/\\/+$/, "");
