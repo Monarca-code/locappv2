@@ -1,165 +1,101 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { PublicProduct, PublicVendor } from "./locapp";
-import { createPublicClient, signMediaPaths } from "./catalog.server";
+import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, mapProduct, mapVendor, rowData } from "./catalog.server";
 
-const VENDOR_COLS =
-  "id,business_name,category,business_type,description,phone,whatsapp,address,municipality,province,latitude,longitude,open_24h,image_url,verification_status,is_demo,updated_at,created_at";
-const PRODUCT_COLS =
-  "id,vendor_id,name,brand,category,detail,description,price,currency,stock_quantity,available,image_urls,is_demo,updated_at,vendor:vendors(id,business_name,municipality,address,latitude,longitude,is_demo)";
+const vendorInput = z.object({
+  category: z.string().max(40).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+  q: z.string().max(120).optional(),
+  open24: z.boolean().optional(),
+});
+const productInput = z.object({
+  q: z.string().max(120).optional(),
+  category: z.string().max(60).optional(),
+  vendorId: z.string().max(64).optional(),
+  sort: z.enum(["recent", "price_asc", "price_desc", "name"]).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+const normalize = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+const matches = (value: unknown, term: string) => normalize(String(value ?? "")).includes(normalize(term));
 
-function sanitizeTerm(q: string) {
-  return q.replace(/[%,()*\\]/g, " ").trim().slice(0, 80);
-}
-
-async function withSignedProducts(client: ReturnType<typeof createPublicClient>, rows: PublicProduct[]) {
-  const paths = rows.flatMap((r) => r.image_urls ?? []);
-  const signed = await signMediaPaths(client, paths);
-  return rows.map((r) => ({ ...r, image_urls: (r.image_urls ?? []).map((p) => signed.get(p) ?? p) }));
-}
-
-async function withSignedVendors(client: ReturnType<typeof createPublicClient>, rows: PublicVendor[]) {
-  const signed = await signMediaPaths(
-    client,
-    rows.map((r) => r.image_url ?? "").filter(Boolean),
-  );
-  return rows.map((r) => ({ ...r, image_url: r.image_url ? (signed.get(r.image_url) ?? r.image_url) : null }));
+async function catalog() {
+  const [vendorRows, productRows] = await Promise.all([listRows("vendors"), listRows("products")]);
+  const vendors = vendorRows.filter(isApprovedVendor).map(mapVendor);
+  const vendorById = new Map(vendors.map((v) => [v.id, v]));
+  const products = productRows
+    .filter(isPublishedProduct)
+    .map((row) => {
+      const vendor = vendorById.get(String(rowData(row).vendor_id ?? ""));
+      return vendor ? mapProduct(row, vendor) : null;
+    })
+    .filter((p): p is PublicProduct => p !== null);
+  const counts = new Map<string, number>();
+  for (const product of products) counts.set(product.vendor_id, (counts.get(product.vendor_id) ?? 0) + 1);
+  return { vendors: vendors.map((v) => ({ ...v, product_count: counts.get(v.id) ?? 0 })), products };
 }
 
 export const listVendors = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        category: z.string().max(20).optional(),
-        limit: z.number().int().min(1).max(200).optional(),
-        q: z.string().max(120).optional(),
-        open24: z.boolean().optional(),
-      })
-      .parse(input ?? {}),
-  )
+  .inputValidator((input: unknown) => vendorInput.parse(input ?? {}))
   .handler(async ({ data }) => {
-    const client = createPublicClient();
-    let query = client.from("vendors").select(VENDOR_COLS).order("created_at", { ascending: false }).limit(data.limit ?? 200);
-    if (data.category) query = query.eq("category", data.category);
-    if (data.open24) query = query.eq("open_24h", true);
-    if (data.q) {
-      const t = sanitizeTerm(data.q);
-      if (t) query = query.or(`business_name.ilike.%${t}%,municipality.ilike.%${t}%,address.ilike.%${t}%,business_type.ilike.%${t}%`);
-    }
-    const { data: vendors, error } = await query;
-    if (error) throw new Error("Não foi possível carregar os estabelecimentos.");
-    const ids = (vendors ?? []).map((v) => v.id);
-    const counts = new Map<string, number>();
-    if (ids.length) {
-      const { data: prods } = await client.from("products").select("vendor_id").in("vendor_id", ids).limit(5000);
-      for (const p of prods ?? []) counts.set(p.vendor_id, (counts.get(p.vendor_id) ?? 0) + 1);
-    }
-    const rows: PublicVendor[] = (vendors ?? []).map((v) => ({ ...v, product_count: counts.get(v.id) ?? 0 }));
-    return withSignedVendors(client, rows);
+    const { vendors } = await catalog();
+    let rows = vendors as PublicVendor[];
+    if (data.category) rows = rows.filter((v) => v.category === data.category);
+    if (data.open24) rows = rows.filter((v) => v.open_24h);
+    if (data.q) rows = rows.filter((v) => [v.business_name, v.municipality, v.address, v.business_type].some((v) => matches(v, data.q!)));
+    return rows.slice(0, data.limit ?? 200);
   });
 
 export const listProducts = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        q: z.string().max(120).optional(),
-        category: z.string().max(60).optional(),
-        vendorId: z.string().uuid().optional(),
-        sort: z.enum(["recent", "price_asc", "price_desc", "name"]).optional(),
-        limit: z.number().int().min(1).max(200).optional(),
-      })
-      .parse(input ?? {}),
-  )
+  .inputValidator((input: unknown) => productInput.parse(input ?? {}))
   .handler(async ({ data }) => {
-    const client = createPublicClient();
-    let query = client.from("products").select(PRODUCT_COLS).limit(data.limit ?? 60);
-    if (data.vendorId) query = query.eq("vendor_id", data.vendorId);
-    if (data.category) query = query.eq("category", data.category);
-    if (data.q) {
-      const t = sanitizeTerm(data.q);
-      if (t) query = query.or(`name.ilike.%${t}%,brand.ilike.%${t}%,category.ilike.%${t}%,description.ilike.%${t}%`);
-    }
+    let rows = (await catalog()).products;
+    if (data.vendorId) rows = rows.filter((p) => p.vendor_id === data.vendorId);
+    if (data.category) rows = rows.filter((p) => p.category === data.category);
+    if (data.q) rows = rows.filter((p) => [p.name, p.brand, p.category, p.description].some((v) => matches(v, data.q!)));
     switch (data.sort) {
-      case "price_asc":
-        query = query.order("price", { ascending: true, nullsFirst: false });
-        break;
-      case "price_desc":
-        query = query.order("price", { ascending: false, nullsFirst: false });
-        break;
-      case "name":
-        query = query.order("name", { ascending: true });
-        break;
-      default:
-        query = query.order("updated_at", { ascending: false });
+      case "price_asc": rows.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)); break;
+      case "price_desc": rows.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity)); break;
+      case "name": rows.sort((a, b) => a.name.localeCompare(b.name, "pt")); break;
+      default: rows.sort((a, b) => (Date.parse(b.updated_at ?? "") || 0) - (Date.parse(a.updated_at ?? "") || 0));
     }
-    const { data: rows, error } = await query;
-    if (error) throw new Error("Não foi possível carregar os produtos.");
-    return withSignedProducts(client, (rows ?? []) as unknown as PublicProduct[]);
+    return rows.slice(0, data.limit ?? 60);
   });
 
 export const listProductCategories = createServerFn({ method: "GET" }).handler(async () => {
-  const client = createPublicClient();
-  const { data } = await client.from("products").select("category").limit(5000);
   const counts = new Map<string, number>();
-  for (const r of data ?? []) if (r.category) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+  for (const product of (await catalog()).products) {
+    if (product.category) counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
+  }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
 });
 
 export const getVendor = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().min(1).max(64) }).parse(input))
   .handler(async ({ data }) => {
-    const client = createPublicClient();
-    const { data: vendor } = await client.from("vendors").select(VENDOR_COLS).eq("id", data.id).maybeSingle();
+    const { vendors, products } = await catalog();
+    const vendor = vendors.find((v) => v.id === data.id);
     if (!vendor) return null;
-    const { data: products } = await client
-      .from("products")
-      .select(PRODUCT_COLS)
-      .eq("vendor_id", data.id)
-      .order("updated_at", { ascending: false })
-      .limit(200);
-    const v = (await withSignedVendors(client, [{ ...vendor, product_count: products?.length ?? 0 }]))[0]!;
-    return { vendor: v, products: await withSignedProducts(client, (products ?? []) as unknown as PublicProduct[]) };
+    const ownProducts = products.filter((p) => p.vendor_id === data.id);
+    return { vendor: { ...vendor, product_count: ownProducts.length }, products: ownProducts.slice(0, 200) };
   });
 
 export const getStats = createServerFn({ method: "GET" }).handler(async () => {
-  const client = createPublicClient();
-  const [v, p] = await Promise.all([
-    client.from("vendors").select("category").limit(5000),
-    client.from("products").select("id", { count: "exact", head: true }),
-  ]);
+  const { vendors, products } = await catalog();
   const categories: Record<string, number> = {};
-  for (const row of v.data ?? []) categories[row.category] = (categories[row.category] ?? 0) + 1;
-  return { vendors: v.data?.length ?? 0, products: p.count ?? 0, categories };
+  for (const vendor of vendors) categories[vendor.category] = (categories[vendor.category] ?? 0) + 1;
+  return { vendors: vendors.length, products: products.length, categories };
 });
 
 export const getProduct = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().min(1).max(64) }).parse(input))
   .handler(async ({ data }) => {
-    const client = createPublicClient();
-    const { data: row } = await client.from("products").select(PRODUCT_COLS).eq("id", data.id).maybeSingle();
-    if (!row) return null;
-    const product = (await withSignedProducts(client, [row as unknown as PublicProduct]))[0]!;
-    const { data: vendorRow } = await client.from("vendors").select(VENDOR_COLS).eq("id", product.vendor_id).maybeSingle();
-    const vendor = vendorRow ? (await withSignedVendors(client, [vendorRow as PublicVendor]))[0]! : null;
-
-    // Same product at other establishments, for price comparison (matched by name).
-    const term = sanitizeTerm(product.name);
-    const [{ data: similar }, { data: sameVendor }] = await Promise.all([
-      term
-        ? client.from("products").select(PRODUCT_COLS).ilike("name", term).neq("id", product.id).neq("vendor_id", product.vendor_id).limit(12)
-        : Promise.resolve({ data: [] as unknown[] }),
-      client
-        .from("products")
-        .select(PRODUCT_COLS)
-        .eq("vendor_id", product.vendor_id)
-        .neq("id", product.id)
-        .order("updated_at", { ascending: false })
-        .limit(8),
-    ]);
-    return {
-      product,
-      vendor,
-      similar: await withSignedProducts(client, (similar ?? []) as unknown as PublicProduct[]),
-      moreFromVendor: await withSignedProducts(client, (sameVendor ?? []) as unknown as PublicProduct[]),
-    };
+    const { vendors, products } = await catalog();
+    const product = products.find((p) => p.id === data.id);
+    if (!product) return null;
+    const vendor = vendors.find((v) => v.id === product.vendor_id) ?? null;
+    const term = normalize(product.name);
+    const similar = products.filter((p) => p.id !== product.id && p.vendor_id !== product.vendor_id && normalize(p.name) === term).slice(0, 12);
+    const moreFromVendor = products.filter((p) => p.vendor_id === product.vendor_id && p.id !== product.id).slice(0, 8);
+    return { product, vendor, similar, moreFromVendor };
   });
