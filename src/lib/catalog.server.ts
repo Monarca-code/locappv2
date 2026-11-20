@@ -3,7 +3,7 @@ import type { PublicProduct, PublicVendor } from "./locapp";
 type AppwriteRow = { $id: string; data?: Record<string, unknown>; [key: string]: unknown };
 type AppwriteList = { total: number; rows: AppwriteRow[] };
 
-const ENDPOINT = () => (process.env.APPWRITE_ENDPOINT ?? "").replace(/\\/+$/, "");
+const ENDPOINT = () => (process.env.APPWRITE_ENDPOINT ?? "").replace(/\/+$/, "");
 const PROJECT_ID = () => process.env.APPWRITE_PROJECT_ID ?? "";
 const DATABASE_ID = () => process.env.APPWRITE_DATABASE_ID ?? "";
 const API_KEY = () => process.env.APPWRITE_API_KEY ?? "";
@@ -19,13 +19,12 @@ function config() {
   return { endpoint, project, database, key };
 }
 
-/** Appwrite TablesDB access. API key is used only in server functions. */
 export async function listRows(tableId: "vendors" | "products") {
   const c = config();
   const all: AppwriteRow[] = [];
   const pageSize = 500;
   for (let offset = 0; offset < 10000; offset += pageSize) {
-    const url = new URL(`${c.endpoint}/tablesdb/${c.database}/tables/${tableId}/rows`);
+    const url = new URL(c.endpoint + "/tablesdb/" + c.database + "/tables/" + tableId + "/rows");
     url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [pageSize] }));
     url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
     const response = await fetch(url, {
@@ -44,8 +43,8 @@ export async function listRows(tableId: "vendors" | "products") {
   return all;
 }
 
-export function rowData(row: AppwriteRow) {
-  return row.data ?? {};
+export function rowData(row: AppwriteRow): Record<string, unknown> {
+  return row.data ?? row;
 }
 
 export function appwriteId(row: AppwriteRow) {
@@ -83,7 +82,7 @@ export function mapVendor(row: AppwriteRow): PublicVendor {
     image_url: d.image_url ? String(d.image_url) : null,
     verification_status: String(d.verification_status ?? ""),
     is_demo: false,
-    updated_at: String(rowData(row).updated_at ?? d.created_at ?? ""),
+    updated_at: String(d.updated_at ?? d.created_at ?? ""),
     created_at: String(d.created_at ?? ""),
     product_count: 0,
   } as PublicVendor;
@@ -107,7 +106,7 @@ export function mapProduct(row: AppwriteRow, vendor: PublicVendor): PublicProduc
     available: d.stock_quantity == null || Number(d.stock_quantity) > 0,
     image_urls: images,
     is_demo: false,
-    updated_at: String(d.created_at ?? ""),
+    updated_at: String(d.updated_at ?? d.created_at ?? ""),
     vendor: {
       id: vendor.id,
       business_name: vendor.business_name,
