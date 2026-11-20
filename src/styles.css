@@ -359,9 +359,9 @@ a,
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
-  .hover\\:border-highlight\\/40:hover,
-  .hover\\:border-highlight\\/50:hover,
-  .hover\\:border-highlight\\/60:hover {
+  [class~="hover:border-highlight/40"]:hover,
+  [class~="hover:border-highlight/50"]:hover,
+  [class~="hover:border-highlight/60"]:hover {
     border-color: var(--border) !important;
   }
 }
