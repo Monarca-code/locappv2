@@ -12,3 +12,11 @@
 - [x] Product detail page (photos, contact via WhatsApp, price comparison, share)
 - [x] Zone picker (municipalities) and real "Novidades" in the bell
 - [x] Mobile layout polish (titles, category cards, product cards, buttons, footer, "Mostrar mais" on products)
+- [ ] Real Locapp logo (orange/blue pin + globe) in header, footer, auth, favicon
+- [ ] Light theme based on logo colours (white background, dark blue text, blue + orange accents)
+- [ ] Restore the map as home hero background
+- [ ] Business dashboard adapted to each establishment type (labels, fields, look)
+- [ ] Header user button shows the account / business photo
+- [ ] Fix dashboard framing on phones (content overflowing to the right)
+- [ ] Several establishments per account, each with its own dashboard (switcher in the dashboard)
+- [x] Catalog stays on Lovable Cloud (owner confirmed); broken Appwrite read path reverted

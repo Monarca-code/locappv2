@@ -29,6 +29,13 @@
       "when": 1795021439618,
       "tag": "0003_vendor_categories_expand",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795233869702,
+      "tag": "0004_allow_multiple_vendors_per_owner",
+      "breakpoints": true
     }
   ]
 }
