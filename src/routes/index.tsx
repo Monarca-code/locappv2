@@ -100,7 +100,9 @@ function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative isolate overflow-hidden border-b border-border/60 bg-background" aria-labelledby="home-title">
+      <section className="relative isolate overflow-hidden border-b border-border" aria-labelledby="home-title">
+        <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
+        <div className="bg-hero-shade absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-14 pt-10 sm:gap-10 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:pb-24">
           <div>
             <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 sm:px-4 sm:py-2">

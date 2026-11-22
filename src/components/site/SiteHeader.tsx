@@ -27,6 +27,8 @@ import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyVendors } from "@/hooks/use-my-vendors";
+import { useSignedUrls } from "@/lib/media";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -87,14 +89,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-2">
             <AreaPicker />
             <Notifications />
-            <Link
-              to={user ? "/painel" : "/auth"}
-              className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-              aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
-              title={user ? "O meu painel" : "Entrar"}
-            >
-              {user ? <LayoutDashboard className="h-[18px] w-[18px]" /> : <UserRound className="h-5 w-5" />}
-            </Link>
+            <AccountButton />
           </div>
         </div>
       </header>
@@ -385,5 +380,43 @@ function Notifications() {
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Shows the account photo (Google profile picture or the photo of the first registered establishment). */
+function AccountButton() {
+  const { user } = useAuth();
+  const vendors = useMyVendors(user?.id);
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const profilePhoto = typeof meta["avatar_url"] === "string" ? (meta["avatar_url"] as string) : typeof meta["picture"] === "string" ? (meta["picture"] as string) : null;
+  const vendorPath = vendors.data?.find((v) => v.image_url)?.image_url ?? null;
+  const signed = useSignedUrls(!profilePhoto && vendorPath ? [vendorPath] : []);
+  const photo = profilePhoto ?? (vendorPath ? signed.data?.[vendorPath] : null) ?? null;
+  const [broken, setBroken] = useState(false);
+  const name = (typeof meta["full_name"] === "string" ? (meta["full_name"] as string) : null) ?? vendors.data?.[0]?.business_name ?? user?.email ?? "";
+  const initial = name.trim().charAt(0).toUpperCase();
+
+  return (
+    <Link
+      to={user ? "/painel" : "/auth"}
+      className={cn(
+        "grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full transition-colors",
+        user && photo && !broken ? "border border-border bg-surface" : "bg-primary text-primary-foreground hover:bg-primary/90",
+      )}
+      aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
+      title={user ? "O meu painel" : "Entrar"}
+    >
+      {user ? (
+        photo && !broken ? (
+          <img src={photo} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+        ) : initial ? (
+          <span className="font-display text-sm font-bold">{initial}</span>
+        ) : (
+          <LayoutDashboard className="h-[18px] w-[18px]" />
+        )
+      ) : (
+        <UserRound className="h-5 w-5" />
+      )}
+    </Link>
   );
 }

@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { PRODUCT_CATEGORIES, type ProductRow, type VendorRow } from "@/lib/locapp";
+import { type ProductRow, type VendorRow } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { uploadImage, useSignedUrls } from "@/lib/media";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,8 +27,8 @@ export function ProductForm({
   onDone: () => void;
 }) {
   const qc = useQueryClient();
-  const restaurant = vendor.category === "restaurante";
-  const categories = PRODUCT_CATEGORIES[restaurant ? "restaurante" : "farmacia"];
+  const profile = businessProfile(vendor.category);
+  const categories = profile.categories;
   const defaultCat = categories[0] ?? "Outros";
   const [f, setF] = useState({ ...empty, category: defaultCat });
   const [images, setImages] = useState<string[]>([]);
@@ -54,24 +55,26 @@ export function ProductForm({
       setImages([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing?.id]);
+  }, [editing?.id, vendor.id]);
 
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const save = useMutation({
     mutationFn: async () => {
-      const price = Number(f.price);
+      const hasPrice = f.price.trim() !== "";
+      const price = hasPrice ? Number(f.price) : null;
       const stock = Number(f.stock);
-      if (!f.name.trim()) throw new Error("Indique o nome do produto.");
-      if (!Number.isFinite(price) || price <= 0) throw new Error("Indique um preço válido em Kz.");
+      if (!f.name.trim()) throw new Error(`Indique o nome do ${profile.item}.`);
+      if (profile.priceRequired && !hasPrice) throw new Error("Indique um preço válido em Kz.");
+      if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error("Indique um preço válido em Kz.");
       const payload = {
         name: f.name.trim(),
         category: f.category,
         price,
         detail: f.detail.trim() || null,
-        brand: f.brand.trim() || null,
+        brand: profile.showBrand ? f.brand.trim() || null : null,
         description: f.description.trim() || null,
-        stock_quantity: f.available && Number.isFinite(stock) ? Math.max(0, Math.round(stock)) : 0,
+        stock_quantity: profile.stockLabel === null ? null : f.available && Number.isFinite(stock) ? Math.max(0, Math.round(stock)) : 0,
         available: f.available,
         status: f.publish ? "published" : "draft",
         image_urls: images,
@@ -85,7 +88,7 @@ export function ProductForm({
       }
     },
     onSuccess: () => {
-      toast.success(editing ? "Produto atualizado" : f.publish ? "Produto publicado" : "Rascunho guardado");
+      toast.success(editing ? "Alterações guardadas" : f.publish ? "Publicado no catálogo" : "Rascunho guardado");
       qc.invalidateQueries({ queryKey: ["my-products"] });
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["vendors"] });
@@ -93,7 +96,7 @@ export function ProductForm({
       setImages([]);
       onDone();
     },
-    onError: (e) => toast.error(e instanceof Error && !("code" in e) ? e.message : "Não foi possível guardar o produto."),
+    onError: (e) => toast.error(e instanceof Error && !("code" in e) ? e.message : "Não foi possível guardar. Tente novamente."),
   });
 
   async function onFiles(list: FileList | null) {
@@ -123,8 +126,8 @@ export function ProductForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label="Nome do produto *" id="pn">
-        <Input id="pn" required maxLength={160} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={restaurant ? "Ex.: Muamba de galinha" : "Ex.: Paracetamol 500 mg"} />
+      <Field label={`Nome do ${profile.item} *`} id="pn">
+        <Input id="pn" required maxLength={160} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={profile.namePlaceholder} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Categoria" id="pc">
@@ -141,22 +144,26 @@ export function ProductForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Preço em Kz *" id="pp">
-          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
+        <Field label={profile.priceRequired ? `${profile.priceLabel} *` : profile.priceLabel} id="pp">
+          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required={profile.priceRequired} value={f.price} onChange={(e) => set("price", e.target.value)} placeholder={profile.priceRequired ? "1200" : "Vazio = sob consulta"} />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={restaurant ? "Tempo de preparação" : "Dosagem / apresentação"} id="pd">
-          <Input id="pd" maxLength={160} value={f.detail} onChange={(e) => set("detail", e.target.value)} placeholder={restaurant ? "Ex.: 30 min" : "Ex.: Caixa de 20 comprimidos"} />
+      <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+        <Field label={profile.detailLabel} id="pd">
+          <Input id="pd" maxLength={160} value={f.detail} onChange={(e) => set("detail", e.target.value)} placeholder={profile.detailPlaceholder} />
         </Field>
-        <Field label={restaurant ? "Quantidade disponível" : "Quantidade em stock"} id="ps">
-          <Input id="ps" type="number" min={0} value={f.stock} onChange={(e) => set("stock", e.target.value)} disabled={!f.available} />
-        </Field>
+        {profile.stockLabel && (
+          <Field label={profile.stockLabel} id="ps">
+            <Input id="ps" type="number" min={0} value={f.stock} onChange={(e) => set("stock", e.target.value)} disabled={!f.available} />
+          </Field>
+        )}
       </div>
-      <Field label="Marca" id="pb">
-        <Input id="pb" maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Opcional" />
-      </Field>
-      <Field label={restaurant ? "Descrição / ingredientes" : "Descrição"} id="pdesc">
+      {profile.showBrand && (
+        <Field label="Marca" id="pb">
+          <Input id="pb" maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Opcional" />
+        </Field>
+      )}
+      <Field label={profile.descriptionLabel} id="pdesc">
         <Textarea id="pdesc" rows={3} maxLength={1000} value={f.description} onChange={(e) => set("description", e.target.value)} />
       </Field>
 
@@ -180,7 +187,7 @@ export function ProductForm({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-highlight/50 bg-surface-raised text-highlight transition hover:bg-surface-raised"
+              className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-type/60 bg-surface text-type transition-colors hover:bg-surface-raised"
               aria-label="Adicionar fotografias"
             >
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
@@ -202,7 +209,7 @@ export function ProductForm({
         </label>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row">
         {editing && (
           <Button type="button" variant="glass" size="lg" onClick={onDone}>
             Cancelar
@@ -210,7 +217,7 @@ export function ProductForm({
         )}
         <Button type="submit" variant="hero" size="lg" className="flex-1" disabled={save.isPending || uploading}>
           {save.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
-          {editing ? "Guardar alterações" : f.publish ? "Publicar produto" : "Guardar rascunho"}
+          {editing ? "Guardar alterações" : f.publish ? `Publicar ${profile.item}` : "Guardar rascunho"}
         </Button>
       </div>
     </form>

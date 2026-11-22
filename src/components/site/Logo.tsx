@@ -1,31 +1,22 @@
+import logo from "@/assets/locapp-logo.png.asset.json";
+import mark from "@/assets/locapp-logo-mark.png.asset.json";
 import { cn } from "@/lib/utils";
 
+/** Pin + globe symbol from the official Locapp logo (no wordmark). */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={cn("h-9 w-9", className)} aria-hidden="true">
-      <defs>
-        <linearGradient id="locapp-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--primary-glow)" />
-          <stop offset="1" stopColor="var(--primary)" />
-        </linearGradient>
-      </defs>
-      <path d="M32 5C19 5 9 15 9 28c0 17 23 31 23 31s23-14 23-31C55 15 45 5 32 5Z" fill="url(#locapp-g)" />
-      <circle cx="32" cy="27" r="9" fill="var(--background)" />
-      <path d="m46 6 2.6 6 6 2.6-6 2.6L46 23l-2.6-5.8-6-2.6 6-2.6z" fill="var(--foreground)" />
-    </svg>
-  );
+  return <img src={mark.url} alt="" aria-hidden="true" className={cn("h-9 w-9 object-contain", className)} />;
 }
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+/** Official Locapp logo; the tagline is shown next to it on wider screens. */
+export function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <LogoMark className="h-9 w-9" />
-      <span className="flex flex-col leading-none">
-        <span className="font-display text-xl font-bold tracking-tight text-foreground">
-          Locapp<span className="text-highlight">.</span>
+    <span className={cn("flex items-center gap-3", className)}>
+      <img src={logo.url} alt="Locapp" width={560} height={399} className="h-11 w-auto shrink-0 object-contain" />
+      {!compact && (
+        <span className="hidden max-w-[9rem] text-[12px] font-medium leading-tight text-brand-orange-text xl:block">
+          Encontre o melhor, mais perto de si
         </span>
-        {!compact && <span className="mt-1 text-[11px] font-medium text-muted-foreground">Descubra perto de si</span>}
-      </span>
+      )}
     </span>
   );
 }

@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const TYPES = CATEGORIES.map((c) => ({ value: c.key, label: c.singular }));
 
-export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: () => void }) {
+export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: (id: string) => void }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({
     business_name: vendor?.business_name ?? "",
@@ -62,16 +62,17 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       if (vendor) {
         const { error } = await supabase.from("vendors").update(payload).eq("id", vendor.id);
         if (error) throw error;
-      } else {
-        const { error } = await supabase.from("vendors").insert({ ...payload, owner_id: userId });
-        if (error) throw error;
+        return vendor.id;
       }
+      const { data, error } = await supabase.from("vendors").insert({ ...payload, owner_id: userId }).select("id").single();
+      if (error) throw error;
+      return data.id as string;
     },
-    onSuccess: () => {
-      toast.success(vendor ? "Perfil atualizado" : "Empresa registada! Já pode publicar produtos.");
-      qc.invalidateQueries({ queryKey: ["my-vendor"] });
+    onSuccess: async (id) => {
+      toast.success(vendor ? "Perfil atualizado" : "Estabelecimento registado! Já pode publicar.");
+      await qc.invalidateQueries({ queryKey: ["my-vendors"] });
       qc.invalidateQueries({ queryKey: ["vendors"] });
-      onSaved?.();
+      onSaved?.(id);
     },
     onError: () => toast.error("Não foi possível guardar o perfil. Verifique os campos."),
   });
@@ -106,7 +107,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-highlight/50 bg-surface-raised text-highlight transition hover:bg-surface-raised"
+            className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-dashed border-primary/50 bg-surface text-primary transition-colors hover:bg-surface-raised"
             aria-label="Carregar logótipo"
           >
             {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}

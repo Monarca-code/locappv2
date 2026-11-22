@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -11,16 +11,20 @@ import {
   Loader2,
   LogOut,
   Package,
+  MapPin,
   Pencil,
-  Pill,
+  Plus,
   Search,
   Settings,
-  Store,
   Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDate, formatPrice, type ProductRow, type VendorRow } from "@/lib/locapp";
+import { categoryInfo, formatDate, formatPrice, type ProductRow } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { useSignedUrls } from "@/lib/media";
+import { useMyVendors } from "@/hooks/use-my-vendors";
+import { CategoryIcon, ProductIcon } from "@/components/catalog/CategoryIcon";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VendorForm } from "@/components/painel/VendorForm";
 import { ProductForm } from "@/components/painel/ProductForm";
 import { Button } from "@/components/ui/button";
@@ -49,7 +53,7 @@ export const Route = createFileRoute("/_authenticated/painel")({
   component: Dashboard,
 });
 
-type View = "dashboard" | "produtos" | "stock" | "perfil";
+type View = "dashboard" | "produtos" | "stock" | "perfil" | "novo";
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
@@ -60,22 +64,35 @@ function Dashboard() {
   const [toDelete, setToDelete] = useState<ProductRow | null>(null);
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState<"all" | "published" | "draft">("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const storageKey = `locapp:vendor:${user.id}`;
 
-  const vendorQ = useQuery({
-    queryKey: ["my-vendor", user.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("vendors").select("*").eq("owner_id", user.id).maybeSingle();
-      if (error) throw error;
-      return data as VendorRow | null;
-    },
-  });
-  const vendor = vendorQ.data ?? null;
+  const vendorQ = useMyVendors(user.id);
+  const vendors = vendorQ.data ?? [];
+  const vendor = vendors.find((v) => v.id === selectedId) ?? vendors[0] ?? null;
+  const profile = businessProfile(vendor?.category);
+  const vendorImg = useSignedUrls(vendor?.image_url ? [vendor.image_url] : []);
+  const vendorImgUrl = vendor?.image_url ? vendorImg.data?.[vendor.image_url] : null;
+
+  // Remember which establishment the owner was managing on this device.
+  useEffect(() => {
+    const saved = window.localStorage.getItem(storageKey);
+    if (saved) setSelectedId(saved);
+  }, [storageKey]);
+
+  function selectVendor(id: string) {
+    setSelectedId(id);
+    setEditing(null);
+    setTerm("");
+    setView("dashboard");
+    window.localStorage.setItem(storageKey, id);
+  }
 
   const productsQ = useQuery({
-    queryKey: ["my-products", user.id],
+    queryKey: ["my-products", vendor?.id],
     enabled: !!vendor,
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("*").eq("owner_id", user.id).order("updated_at", { ascending: false });
+      const { data, error } = await supabase.from("products").select("*").eq("vendor_id", vendor!.id).order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as ProductRow[];
     },
@@ -137,12 +154,12 @@ function Dashboard() {
 
   if (!vendor) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12">
         <p className="eyebrow">Bem-vindo à Locapp</p>
-        <h1 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">Registe o seu estabelecimento</h1>
-        <p className="mt-2 text-muted-foreground">Estes dados aparecem no perfil público, no mapa e em todos os seus produtos.</p>
-        <div className="bg-panel shadow-card mt-8 rounded-3xl border border-border p-6 sm:p-8">
-          <VendorForm userId={user.id} vendor={null} />
+        <h1 className="mt-3 font-display text-2xl font-extrabold sm:text-4xl">Registe o seu estabelecimento</h1>
+        <p className="mt-2 text-muted-foreground">Estes dados aparecem no perfil público, no mapa e em tudo o que publicar.</p>
+        <div className="bg-panel shadow-card mt-8 rounded-3xl border border-border p-4 sm:p-8">
+          <VendorForm userId={user.id} vendor={null} onSaved={selectVendor} />
         </div>
         <button type="button" onClick={signOut} className="mt-6 text-sm text-muted-foreground hover:text-foreground">
           Sair da conta
@@ -155,11 +172,12 @@ function Dashboard() {
   const stockTotal = products.reduce((s, p) => s + (p.stock_quantity ?? 0), 0);
 
   const NAV: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
-    { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { key: "produtos", label: "Meus produtos", icon: Package },
-    { key: "stock", label: "Stock", icon: Boxes },
-    { key: "perfil", label: "Perfil da empresa", icon: Settings },
+    { key: "dashboard", label: "Painel", icon: LayoutDashboard },
+    { key: "produtos", label: profile.itemsNav, icon: Package },
+    ...(profile.stockLabel ? [{ key: "stock" as const, label: "Stock", icon: Boxes }] : []),
+    { key: "perfil", label: "Perfil do estabelecimento", icon: Settings },
   ];
+  const title = view === "novo" ? "Novo estabelecimento" : NAV.find((n) => n.key === view)?.label;
 
   const list = (
     <div className="space-y-2.5">
@@ -168,15 +186,15 @@ function Dashboard() {
           const thumb = p.image_urls?.[0] ? thumbs.data?.[p.image_urls[0]] : null;
           return (
             <article key={p.id} className="flex items-center gap-3 rounded-2xl border border-border bg-background p-3">
-              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-raised text-highlight">
-                {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : <Pill className="h-5 w-5" />}
+              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-raised text-type">
+                {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : <ProductIcon category={p.category} className="h-5 w-5" />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {p.category} · {p.stock_quantity ?? 0} un. · {formatDate(p.updated_at)}
+                  {[p.category, profile.stockLabel ? `${p.stock_quantity ?? 0} un.` : p.detail, formatDate(p.updated_at)].filter(Boolean).join(" · ")}
                 </p>
-                <p className="text-sm font-semibold text-highlight">{formatPrice(p.price, p.currency)}</p>
+                <p className="text-sm font-semibold text-foreground">{formatPrice(p.price, p.currency)}</p>
               </div>
               <Badge variant={p.status === "published" ? "success" : "soon"} className="hidden sm:inline-flex">
                 {p.status === "published" ? "Publicado" : "Rascunho"}
@@ -197,75 +215,123 @@ function Dashboard() {
         })
       ) : (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {products.length ? "Nenhum produto corresponde à pesquisa." : "Ainda não publicou produtos. Use o formulário para começar."}
+          {products.length ? "Nada corresponde à pesquisa." : `Ainda não publicou nenhum ${profile.item}. Use o formulário para começar.`}
         </div>
       )}
     </div>
   );
 
+  const info = categoryInfo(vendor.category);
+
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[250px_1fr]">
-      <aside className="bg-panel h-fit rounded-3xl border border-border p-4 lg:sticky lg:top-24">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <span className="bg-primary grid h-11 w-11 place-items-center rounded-xl text-primary-foreground">
-            <Store className="h-5 w-5" />
+    <div data-business={info.key} className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="bg-panel h-fit min-w-0 rounded-3xl border border-border p-3 sm:p-4 lg:sticky lg:top-24">
+        {vendors.length > 1 ? (
+          <div className="pb-3">
+            <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Estabelecimento</p>
+            <Select value={vendor.id} onValueChange={selectVendor}>
+              <SelectTrigger aria-label="Escolher estabelecimento" className="h-auto min-h-11 w-full py-2 text-left">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {vendors.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.business_name} · {categoryInfo(v.category).singular}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        <div className="flex min-w-0 items-center gap-3 border-b border-border pb-3 sm:pb-4">
+          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-type text-primary-foreground">
+            {vendorImgUrl ? <img src={vendorImgUrl} alt="" className="h-full w-full object-cover" /> : <CategoryIcon category={info.key} className="h-5 w-5" />}
           </span>
           <div className="min-w-0">
             <p className="truncate font-display font-semibold">{vendor.business_name}</p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
         </div>
-        <nav className="scrollbar-none mt-3 flex gap-1 overflow-x-auto lg:flex-col">
+        <nav className="scrollbar-none -mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:mt-3 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Secções do painel">
           {NAV.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               type="button"
               onClick={() => setView(key)}
+              aria-current={view === key ? "page" : undefined}
               className={cn(
-                "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                view === key ? "bg-surface-raised text-foreground" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground",
+                "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                view === key ? "bg-type text-primary-foreground" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground",
               )}
             >
-              <Icon className="h-4 w-4" /> {label}
+              <Icon className="h-4 w-4 shrink-0" /> {label}
             </button>
           ))}
         </nav>
-        <div className="mt-3 space-y-1 border-t border-border pt-3">
-          <Link to="/empresa/$id" params={{ id: vendor.id }} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-highlight">
-            <ExternalLink className="h-4 w-4" /> Ver perfil público
+        <div className="mt-2 grid grid-cols-2 gap-1 border-t border-border pt-2 lg:mt-3 lg:grid-cols-1 lg:pt-3">
+          <button type="button" onClick={() => setView("novo")} className="col-span-2 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-primary hover:bg-surface-raised lg:col-span-1">
+            <Plus className="h-4 w-4 shrink-0" /> Adicionar estabelecimento
+          </button>
+          <Link to="/empresa/$id" params={{ id: vendor.id }} className="flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground">
+            <ExternalLink className="h-4 w-4 shrink-0" /> <span className="truncate">Perfil público</span>
           </Link>
-          <button type="button" onClick={signOut} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-destructive">
-            <LogOut className="h-4 w-4" /> Sair
+          <button type="button" onClick={signOut} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-destructive">
+            <LogOut className="h-4 w-4 shrink-0" /> Sair
           </button>
         </div>
       </aside>
 
       <div className="min-w-0">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow">Área comercial</p>
-            <h1 className="mt-2 font-display text-3xl font-extrabold">{NAV.find((n) => n.key === view)?.label}</h1>
-          </div>
-          <Badge variant={vendor.verification_status === "verified" ? "success" : "soon"}>
-            {vendor.verification_status === "verified" ? "Empresa verificada" : "Verificação pendente"}
-          </Badge>
-        </div>
+        {view !== "novo" && (
+          <section className="mb-5 overflow-hidden rounded-3xl border border-border bg-card sm:mb-6">
+            <div className="h-2 bg-type" />
+            <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border bg-surface text-type">
+                  {vendorImgUrl ? <img src={vendorImgUrl} alt={vendor.business_name} className="h-full w-full object-cover" /> : <CategoryIcon category={info.key} className="h-7 w-7" />}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-type">Painel · {info.singular}</p>
+                  <h1 className="truncate font-display text-xl font-extrabold sm:text-2xl">{vendor.business_name}</h1>
+                  {vendor.municipality && (
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" /> {[vendor.address, vendor.municipality].filter(Boolean).join(" — ")}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Badge variant={vendor.verification_status === "verified" ? "success" : "soon"} className="w-fit shrink-0">
+                {vendor.verification_status === "verified" ? "Verificado" : "Verificação pendente"}
+              </Badge>
+            </div>
+            <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-6">{profile.intro}</p>
+          </section>
+        )}
+
+        <h2 className="mb-4 font-display text-lg font-bold sm:text-xl">{title}</h2>
+
+        {view === "novo" && (
+          <section className="bg-panel rounded-3xl border border-border p-4 sm:p-8">
+            <p className="mb-5 text-sm text-muted-foreground">Cada estabelecimento tem o seu próprio painel, perfil público e catálogo.</p>
+            <VendorForm userId={user.id} vendor={null} onSaved={selectVendor} />
+          </section>
+        )}
 
         {view === "dashboard" && (
           <>
-            <div className="grid grid-cols-3 gap-3">
-              <StatCard label="Produtos" value={products.length} />
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <StatCard label="Total" value={products.length} />
               <StatCard label="Publicados" value={published} />
               <StatCard label="Rascunhos" value={products.length - published} />
             </div>
-            <div className="mt-6 grid gap-6 xl:grid-cols-2">
-              <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
-                <h2 className="mb-4 font-display text-lg font-semibold">{editing ? `Editar: ${editing.name}` : "Publicar novo produto"}</h2>
+            <div className="mt-5 grid grid-cols-1 gap-5 sm:mt-6 sm:gap-6 xl:grid-cols-2">
+              <section className="bg-panel min-w-0 rounded-3xl border border-border p-4 sm:p-6">
+                <h3 className="mb-4 font-display text-lg font-semibold">{editing ? `Editar: ${editing.name}` : `Publicar ${profile.newWord} ${profile.item}`}</h3>
                 <ProductForm userId={user.id} vendor={vendor} editing={editing} onDone={() => setEditing(null)} />
               </section>
-              <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
-                <h2 className="font-display text-lg font-semibold">Produtos recentes</h2>
-                <p className="mb-4 text-sm text-muted-foreground">Stock total registado: {stockTotal} un.</p>
+              <section className="bg-panel min-w-0 rounded-3xl border border-border p-4 sm:p-6">
+                <h3 className="font-display text-lg font-semibold">Publicações recentes</h3>
+                <p className="mb-4 text-sm text-muted-foreground">{profile.stockLabel ? `Stock total registado: ${stockTotal} un.` : `${published} publicados no catálogo.`}</p>
                 {productsQ.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-highlight" /> : list}
               </section>
             </div>
@@ -273,13 +339,13 @@ function Dashboard() {
         )}
 
         {view === "produtos" && (
-          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+          <section className="bg-panel rounded-3xl border border-border p-4 sm:p-6">
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
               <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3">
                 <Search className="h-4 w-4 text-muted-foreground" />
-                <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Pesquisar produtos…" className="h-11 w-full bg-transparent text-sm focus:outline-none" />
+                <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Pesquisar…" className="h-11 w-full bg-transparent text-sm focus:outline-none" />
               </div>
-              <div className="flex rounded-xl border border-border bg-background p-1">
+              <div className="grid grid-cols-3 rounded-xl border border-border bg-background p-1 sm:flex">
                 {(
                   [
                     ["all", "Todos"],
@@ -287,7 +353,7 @@ function Dashboard() {
                     ["draft", "Rascunhos"],
                   ] as const
                 ).map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setFilter(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", filter === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+                  <button key={k} type="button" onClick={() => setFilter(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", filter === k ? "bg-type text-primary-foreground" : "text-muted-foreground")}>
                     {l}
                   </button>
                 ))}
@@ -298,13 +364,13 @@ function Dashboard() {
         )}
 
         {view === "stock" && (
-          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-6">
+          <section className="bg-panel rounded-3xl border border-border p-4 sm:p-6">
             <p className="mb-4 text-sm text-muted-foreground">Quantidades registadas nos seus produtos. Total: {stockTotal} un.</p>
             <div className="divide-y divide-border">
               {products.map((p) => (
-                <div key={p.id} className="flex items-center justify-between py-3">
-                  <div>
-                    <p className="font-medium">{p.name}</p>
+                <div key={p.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{p.name}</p>
                     <p className="text-xs text-muted-foreground">{p.category}</p>
                   </div>
                   <span className={cn("font-display text-lg font-bold", (p.stock_quantity ?? 0) === 0 ? "text-destructive" : (p.stock_quantity ?? 0) < 5 ? "text-warning" : "text-foreground")}>
@@ -318,8 +384,8 @@ function Dashboard() {
         )}
 
         {view === "perfil" && (
-          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-8">
-            <VendorForm userId={user.id} vendor={vendor} />
+          <section className="bg-panel rounded-3xl border border-border p-4 sm:p-8">
+            <VendorForm key={vendor.id} userId={user.id} vendor={vendor} />
           </section>
         )}
       </div>
@@ -350,9 +416,9 @@ function Dashboard() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-panel rounded-2xl border border-border p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-3xl font-bold">{value}</p>
+    <div className="bg-panel min-w-0 rounded-2xl border border-border p-3 sm:p-4">
+      <p className="truncate text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl font-bold text-type sm:text-3xl">{value}</p>
     </div>
   );
 }
@@ -364,7 +430,7 @@ function IconAction({ label, danger, children, onClick }: { label: string; dange
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={cn("grid h-9 w-9 place-items-center rounded-lg border border-border transition", danger ? "hover:border-destructive/60 hover:text-destructive" : "hover:border-highlight/60 hover:text-highlight")}
+      className={cn("grid h-9 w-9 place-items-center rounded-lg border border-border transition", danger ? "hover:border-destructive/60 hover:text-destructive" : "hover:border-type/60 hover:text-type")}
     >
       {children}
     </button>
