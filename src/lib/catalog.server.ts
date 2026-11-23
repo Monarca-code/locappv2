@@ -20,8 +20,10 @@ export function rowData(row: AppwriteRow): Record<string, unknown> {
   return (row.data && typeof row.data === "object" ? row.data : row) as Record<string, unknown>;
 }
 
-export async function listRows(tableId: "vendors" | "products" | "contents"): Promise<AppwriteRow[]> {
+export async function listRows(tableName: "vendors" | "products" | "contents"): Promise<AppwriteRow[]> {
   config();
+  // Appwrite TablesDB URLs require the table ID, not its display name.
+  const tableId = tableName === "contents" ? "6ae0baa4001090ac39cb" : tableName;
   const all: AppwriteRow[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
