@@ -16,6 +16,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -115,9 +116,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt">
+    <html lang="pt" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Applies a saved dark choice before paint (no white flash). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -141,7 +144,7 @@ function RootComponent() {
           </main>
           <SiteFooter />
         </div>
-        <Toaster position="top-center" theme="dark" />
+        <Toaster position="top-center" />
       </AuthProvider>
     </QueryClientProvider>
   );

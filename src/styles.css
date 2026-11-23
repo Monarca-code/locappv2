@@ -10,7 +10,7 @@
 
 /*
  * Locapp design system — sober commercial look.
- * Solid navy surfaces, warm beige text, light-blue highlights and a solid strong blue for actions.
+ * Light (default) and dark themes from the logo colours; solid surfaces and a solid blue for actions.
  * No glows, glass, decorative gradients or looping animations.
  */
 @theme inline {
@@ -146,6 +146,58 @@
   --shadow-card: 0 1px 2px oklch(0.3 0.05 255 / 6%), 0 4px 14px -6px oklch(0.3 0.05 255 / 14%);
 }
 
+/* Dark theme: same logo colours on a deep navy base. Toggled by the .dark class on <html>. */
+.dark {
+  --background: oklch(0.185 0.035 258);
+  --surface: oklch(0.215 0.038 258);
+  --surface-raised: oklch(0.255 0.042 258);
+  --foreground: oklch(0.955 0.01 250);
+  --card: oklch(0.21 0.037 258);
+  --card-foreground: oklch(0.955 0.01 250);
+  --popover: oklch(0.225 0.039 258);
+  --popover-foreground: oklch(0.955 0.01 250);
+
+  --brand-dark: oklch(0.72 0.1 248);
+  --brand-blue: oklch(0.62 0.14 245);
+  --brand-orange-text: oklch(0.76 0.155 52);
+
+  --primary-glow: oklch(0.72 0.12 240);
+  --highlight: oklch(0.74 0.12 242);
+
+  --secondary: oklch(0.255 0.042 258);
+  --secondary-foreground: oklch(0.955 0.01 250);
+  --muted: oklch(0.255 0.042 258);
+  --muted-foreground: oklch(0.74 0.03 252);
+  --accent: oklch(0.28 0.05 252);
+  --accent-foreground: oklch(0.9 0.04 245);
+
+  --success: oklch(0.7 0.14 155);
+  --warning: oklch(0.76 0.14 70);
+  --destructive: oklch(0.64 0.19 25);
+
+  --border: oklch(0.31 0.035 258);
+  --input: oklch(0.36 0.038 258);
+
+  --sidebar: oklch(0.2 0.036 258);
+  --sidebar-foreground: oklch(0.955 0.01 250);
+  --sidebar-accent: oklch(0.28 0.05 252);
+  --sidebar-accent-foreground: oklch(0.9 0.04 245);
+  --sidebar-border: oklch(0.31 0.035 258);
+
+  --type-farmacia: oklch(0.68 0.13 160);
+  --type-supermercado: oklch(0.68 0.13 135);
+  --type-hotel: oklch(0.66 0.12 285);
+  --type-hospital: oklch(0.66 0.17 25);
+  --type-reboque: oklch(0.74 0.14 70);
+  --type-atm: oklch(0.72 0.1 248);
+  --type-outros: oklch(0.7 0.035 255);
+
+  --gradient-hero-shade: linear-gradient(180deg, oklch(0.185 0.035 258 / 80%) 0%, oklch(0.185 0.035 258 / 90%) 65%, var(--background) 100%);
+  --gradient-hero-shade-wide: linear-gradient(90deg, oklch(0.185 0.035 258 / 95%) 0%, oklch(0.185 0.035 258 / 86%) 45%, oklch(0.185 0.035 258 / 45%) 100%);
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 30%);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 25%), 0 4px 14px -6px oklch(0 0 0 / 45%);
+}
+
 [data-business="farmacia"] { --type: var(--type-farmacia); }
 [data-business="restaurante"] { --type: var(--type-restaurante); }
 [data-business="supermercado"] { --type: var(--type-supermercado); }
@@ -162,6 +214,9 @@
   }
   html {
     color-scheme: light;
+    &.dark {
+      color-scheme: dark;
+    }
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
@@ -287,6 +342,10 @@
 /* Calmer rendering of the standard OpenStreetMap tiles */
 .locapp-tiles {
   filter: saturate(0.7) contrast(0.98);
+}
+/* Dark map: inverted standard tiles, kept muted */
+.dark .locapp-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.45);
 }
 .leaflet-control-attribution {
   background: color-mix(in oklab, var(--background) 80%, transparent) !important;
