@@ -26,8 +26,8 @@ export async function listRows(tableId: "vendors" | "products" | "contents"): Pr
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const url = new URL(`${endpoint()}/tablesdb/${databaseId()}/tables/${tableId}/rows`);
-    url.searchParams.append("queries[]", `limit(${pageSize})`);
-    url.searchParams.append("queries[]", `offset(${offset})`);
+    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [pageSize] }));
+    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
     const response = await fetch(url, {
       headers: { "X-Appwrite-Project": projectId(), "X-Appwrite-Key": apiKey(), "Content-Type": "application/json" },
       cache: "no-store",
