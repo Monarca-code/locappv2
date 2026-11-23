@@ -1,42 +1,111 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { PublicProduct, PublicVendor } from "./locapp";
 
-/** Server-side read-only client using the publishable key (RLS applies as anon). */
-export function createPublicClient() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("Backend configuration missing");
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
-      },
-    },
-  });
+type AppwriteRow = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
+const endpoint = () => (process.env.APPWRITE_ENDPOINT ?? "").replace(/\/+$/, "");
+const projectId = () => process.env.APPWRITE_PROJECT_ID ?? "";
+const databaseId = () => process.env.APPWRITE_DATABASE_ID ?? "";
+const apiKey = () => process.env.APPWRITE_API_KEY ?? "";
+
+function config() {
+  if (!endpoint() || !projectId() || !databaseId() || !apiKey()) {
+    throw new Error("Configuração Appwrite incompleta no servidor.");
+  }
 }
 
-export const MEDIA_BUCKET = "locapp-media";
+export function appwriteId(row: AppwriteRow): string {
+  return String(row.$id ?? row.id ?? "");
+}
 
-/** Converts stored storage paths into signed URLs (https URLs pass through). */
-export async function signMediaPaths(
-  client: ReturnType<typeof createPublicClient>,
-  paths: string[],
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const toSign = [...new Set(paths.filter((p) => p && !/^https?:\/\//i.test(p)))];
-  for (const p of paths) if (p && /^https?:\/\//i.test(p)) map.set(p, p);
-  if (!toSign.length) return map;
-  const { data } = await client.storage.from(MEDIA_BUCKET).createSignedUrls(toSign, 60 * 60 * 6);
-  for (const item of data ?? []) {
-    if (item.path && item.signedUrl) {
-      // Return a path relative to the backend origin; the browser prefixes its public URL.
-      const idx = item.signedUrl.indexOf("/storage/v1/");
-      map.set(item.path, idx >= 0 ? item.signedUrl.slice(idx) : item.signedUrl);
+export function rowData(row: AppwriteRow): Record<string, unknown> {
+  return (row.data && typeof row.data === "object" ? row.data : row) as Record<string, unknown>;
+}
+
+export async function listRows(tableId: "vendors" | "products" | "contents"): Promise<AppwriteRow[]> {
+  config();
+  const all: AppwriteRow[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const url = new URL(`${endpoint()}/tablesdb/${databaseId()}/tables/${tableId}/rows`);
+    url.searchParams.append("queries[]", `limit(${pageSize})`);
+    url.searchParams.append("queries[]", `offset(${offset})`);
+    const response = await fetch(url, {
+      headers: { "X-Appwrite-Project": projectId(), "X-Appwrite-Key": apiKey(), "Content-Type": "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("Appwrite TablesDB error", tableId, response.status, detail.slice(0, 500));
+      throw new Error(`Appwrite não conseguiu ler a tabela ${tableId} (HTTP ${response.status}).`);
     }
+    const payload = (await response.json()) as { rows?: AppwriteRow[] };
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
   }
-  return map;
+  return all;
+}
+
+export function isApprovedVendor(row: AppwriteRow): boolean {
+  const status = String(rowData(row).verification_status ?? "").toLowerCase();
+  return status === "approved" || status === "verified";
+}
+
+export function isPublishedProduct(row: AppwriteRow): boolean {
+  return String(rowData(row).status ?? "").toLowerCase() === "published";
+}
+
+const text = (v: unknown, fallback = "") => typeof v === "string" ? v : fallback;
+const nullableText = (v: unknown) => typeof v === "string" && v.trim() ? v : null;
+const numberOrNull = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : null;
+const imageList = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
+  const d = rowData(row);
+  const businessType = text(d.business_type, "outros");
+  return {
+    id: appwriteId(row),
+    business_name: text(d.business_name),
+    category: businessType,
+    business_type: businessType,
+    description: text(d.description),
+    phone: text(d.phone),
+    whatsapp: nullableText(d.whatsapp),
+    address: text(d.address),
+    municipality: text(d.municipality),
+    province: text(d.province),
+    latitude: numberOrNull(d.latitude),
+    longitude: numberOrNull(d.longitude),
+    open_24h: false,
+    image_url: nullableText(d.image_url),
+    verification_status: text(d.verification_status),
+    is_demo: false,
+    updated_at: nullableText(d.updated_at) ?? nullableText(row.$updatedAt) ?? nullableText(d.created_at),
+    created_at: text(d.created_at, text(row.$createdAt)),
+    product_count: productCount,
+  } as PublicVendor;
+}
+
+export function mapProduct(row: AppwriteRow, vendorRow?: AppwriteRow): PublicProduct {
+  const d = rowData(row);
+  const v = vendorRow ? mapVendor(vendorRow) : null;
+  return {
+    id: appwriteId(row),
+    vendor_id: text(d.vendor_id),
+    name: text(d.name),
+    brand: nullableText(d.brand),
+    category: text(d.category),
+    detail: nullableText(d.model),
+    description: text(d.description),
+    price: numberOrNull(d.price),
+    currency: "Kz",
+    stock_quantity: typeof d.stock_quantity === "number" ? d.stock_quantity : null,
+    available: typeof d.stock_quantity === "number" ? d.stock_quantity > 0 : true,
+    image_urls: imageList(d.image_urls),
+    is_demo: false,
+    updated_at: nullableText(d.updated_at) ?? nullableText(row.$updatedAt) ?? nullableText(d.created_at),
+    vendor: v ? {
+      id: v.id, business_name: v.business_name, municipality: v.municipality, address: v.address,
+      latitude: v.latitude, longitude: v.longitude, is_demo: false,
+    } : null,
+  } as PublicProduct;
 }
