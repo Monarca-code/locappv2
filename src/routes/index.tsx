@@ -1,12 +1,10 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeCheck,
   Building2,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Compass,
   MapPinned,
@@ -19,6 +17,7 @@ import {
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { hasCoords } from "@/lib/locapp";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
+import { CardRail } from "@/components/catalog/CardRail";
 import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { VendorCard } from "@/components/catalog/VendorCard";
@@ -47,7 +46,7 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(vendorsQuery()),
-      context.queryClient.ensureQueryData(productsQuery({ limit: 8 })),
+      context.queryClient.ensureQueryData(productsQuery({ limit: 12 })),
       context.queryClient.ensureQueryData(statsQuery()),
     ]),
   component: Home,
@@ -57,14 +56,13 @@ const SUGGESTIONS = ["Farmácias abertas 24 horas", "Preço de termómetro digit
 
 function Home() {
   const { data: vendors } = useSuspenseQuery(vendorsQuery());
-  const { data: products } = useSuspenseQuery(productsQuery({ limit: 8 }));
+  const { data: products } = useSuspenseQuery(productsQuery({ limit: 12 }));
   const { data: stats } = useSuspenseQuery(statsQuery());
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
   const [order, setOrder] = useState<"recent" | "older" | "24h">("recent");
-  const rail = useRef<HTMLDivElement>(null);
 
   const markers = useMemo(
     () =>
@@ -94,8 +92,6 @@ function Home() {
     setMapFocus(id);
     setMapOpen(true);
   }
-
-  const scroll = (dir: 1 | -1) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.8, behavior: "smooth" });
 
   return (
     <>
@@ -234,21 +230,15 @@ function Home() {
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => scroll(-1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition-colors hover:border-highlight/50 sm:grid" aria-label="Ver anteriores">
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button type="button" onClick={() => scroll(1)} className="hidden h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition-colors hover:border-highlight/50 sm:grid" aria-label="Ver seguintes">
-                <ChevronRight className="h-5 w-5" />
-              </button>
             </div>
           }
         />
         {ordered.length ? (
-          <div ref={rail} className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
+          <CardRail>
             {ordered.map((v) => (
               <VendorCard key={v.id} vendor={v} className="w-[86%] max-w-[22rem] shrink-0 snap-start sm:w-[22rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
             ))}
-          </div>
+          </CardRail>
         ) : (
           <EmptyState icon={<Store className="h-6 w-6" />} title="Ainda sem estabelecimentos nesta vista">
             Experimente outra ordenação ou volte mais tarde.
@@ -314,11 +304,11 @@ function Home() {
           }
         />
         {products.length ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <CardRail>
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={p.id} product={p} className="w-[62%] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]" />
             ))}
-          </div>
+          </CardRail>
         ) : (
           <EmptyState icon={<RefreshCw className="h-6 w-6" />} title="Ainda sem produtos publicados" />
         )}
