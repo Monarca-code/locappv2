@@ -140,7 +140,7 @@ export function ProductForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label=`${profile.priceLabel} *` id="pp">
+        <Field label={`${profile.priceLabel} *`} id="pp">
           <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
         </Field>
       </div>
