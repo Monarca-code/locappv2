@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 export const MEDIA_BUCKET = "6af0b2160005f9e0a921";
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 5_000_000;
 const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
 const projectId = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
 
