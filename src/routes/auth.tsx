@@ -62,9 +62,9 @@ function AuthPage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro inesperado";
       toast.error(
-        /invalid login/i.test(msg)
+        /invalid login|invalid credentials|user_invalid_credentials/i.test(msg)
           ? "E-mail ou palavra-passe incorretos."
-          : /already registered/i.test(msg)
+          : /already registered|already exists|user_already_exists/i.test(msg)
             ? "Este e-mail já tem conta. Entre ou recupere a palavra-passe."
             : /email not confirmed/i.test(msg)
               ? "Confirme o seu e-mail antes de entrar."
