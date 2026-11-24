@@ -21,7 +21,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { categoryInfo, formatDate, formatPrice, type ProductRow } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
-import { useSignedUrls } from "@/lib/media";
+import { deleteImages, useSignedUrls } from "@/lib/media";
+import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { useMyVendors } from "@/hooks/use-my-vendors";
 import { CategoryIcon, ProductIcon } from "@/components/catalog/CategoryIcon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -127,7 +128,7 @@ function Dashboard() {
       const { error } = await supabase.from("products").delete().eq("id", p.id);
       if (error) throw error;
       const own = (p.image_urls ?? []).filter((x) => x.startsWith(`${user.id}/`));
-      if (own.length) await supabase.storage.from("locapp-media").remove(own);
+      if (own.length) await deleteImages(own);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-products"] });
@@ -140,7 +141,7 @@ function Dashboard() {
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await appwriteSignOut();
     navigate({ to: "/auth", replace: true });
   }
 
