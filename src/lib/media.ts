@@ -9,10 +9,14 @@ function appwriteHeaders(): HeadersInit {
   return { "X-Appwrite-Project": projectId };
 }
 
-export async function uploadImage(_userId: string, file: File, _folder: "produtos" | "empresa") {
+export async function uploadImage(_userId: string, file: File, folder: "produtos" | "empresa") {
   if (!file.type.startsWith("image/")) throw new Error(`"${file.name}" não é uma imagem.`);
   if (file.size > MAX_IMAGE_BYTES) throw new Error(`"${file.name}" tem mais de 5 MB.`);
-  const id = crypto.randomUUID();
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  if (!extension || !["jpg", "jpeg", "png", "webp", "gif"].includes(extension)) {
+    throw new Error("Formato não suportado. Use JPG, PNG, WEBP ou GIF.");
+  }
+  const id = `${folder === "produtos" ? "p" : "e"}${crypto.randomUUID().replaceAll("-", "").slice(0, 35)}`;
   const form = new FormData();
   form.append("fileId", id);
   form.append("file", file, file.name);
