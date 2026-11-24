@@ -18,11 +18,11 @@ import {
   Settings,
   Trash2,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { createAccessToken, signOut as appwriteSignOut } from "@/lib/appwrite-auth";
+import { deleteProduct, getMyProducts, setProductStatus } from "@/lib/locapp-data.functions";
 import { categoryInfo, formatDate, formatPrice, type ProductRow } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
-import { deleteImages, useSignedUrls } from "@/lib/media";
-import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
+import { useSignedUrls } from "@/lib/media";
 import { useMyVendors } from "@/hooks/use-my-vendors";
 import { CategoryIcon, ProductIcon } from "@/components/catalog/CategoryIcon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
