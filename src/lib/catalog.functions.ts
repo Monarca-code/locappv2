@@ -84,7 +84,7 @@ export const getStats = createServerFn({ method: "GET" }).handler(async () => {
   const { vendorRows, productRows } = await catalog();
   const categories: Record<string, number> = {};
   for (const row of vendorRows) {
-    const category = String(rowData(row).business_type ?? "outros");
+    const category = String(rowData(row).category || rowData(row).business_type || "outros");
     categories[category] = (categories[category] ?? 0) + 1;
   }
   return { vendors: vendorRows.length, products: productRows.length, categories };
