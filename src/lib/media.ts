@@ -3,10 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 export const MEDIA_BUCKET = "6af0b2160005f9e0a921";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
-const projectId = import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined;
+const projectId = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
 
 function appwriteHeaders(): HeadersInit {
-  if (!projectId) throw new Error("VITE_APPWRITE_PROJECT_ID não está configurado.");
   return { "X-Appwrite-Project": projectId };
 }
 
@@ -18,7 +17,6 @@ export async function uploadImage(userId: string, file: File, folder: "produtos"
   form.append("fileId", id);
   form.append("file", file, file.name);
   form.append("permissions[]", `read("any")`);
-  form.append("permissions[]", `delete("user:${userId}")`);
   const response = await fetch(`${endpoint}/storage/buckets/${MEDIA_BUCKET}/files`, {
     method: "POST", headers: appwriteHeaders(), credentials: "include", body: form,
   });
