@@ -3,8 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Loader2, MailCheck, ShieldCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
+import { signIn, signUp, sendPasswordRecovery, signInWithGoogle } from "@/lib/appwrite-auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,20 +50,13 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "entrar") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        await signIn(email, password);
         toast.success("Sessão iniciada");
       } else if (mode === "registar") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/painel` },
-        });
-        if (error) throw error;
-        if (!data.session) setSent("Enviámos um e-mail de confirmação. Abra a ligação para ativar a conta.");
+        await signUp(email, password);
+        toast.success("Conta criada e sessão iniciada.");
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) throw error;
+        await sendPasswordRecovery(email, `${window.location.origin}/reset-password`);
         setSent("Se o e-mail existir, receberá uma ligação para definir uma nova palavra-passe.");
       }
     } catch (err) {
@@ -84,8 +76,7 @@ function AuthPage() {
   }
 
   async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (result.error) toast.error("Não foi possível entrar com Google.");
+    try { signInWithGoogle(window.location.origin + "/auth"); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível entrar com Google."); }
   }
 
   return (
