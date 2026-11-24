@@ -76,7 +76,7 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
   return {
     id: appwriteId(row),
     business_name: text(d.business_name),
-    category: businessType,
+    category: text(d.category, businessType),
     business_type: businessType,
     description: text(d.description),
     phone: text(d.phone),
