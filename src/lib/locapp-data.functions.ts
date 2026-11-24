@@ -86,7 +86,7 @@ const vendorPayload = z.object({
   business_type: z.string().trim().min(1).max(1000),
   description: z.string().max(1000),
   phone: z.string().max(1000),
-  whatsapp: z.string().max(1000),
+  whatsapp: z.string().max(1000).nullable(),
   address: z.string().max(1000),
   municipality: z.string().min(1).max(1000),
   province: z.string().min(1).max(1000),
