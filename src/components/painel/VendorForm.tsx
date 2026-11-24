@@ -60,14 +60,9 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         longitude: coords?.[1] ?? null,
         image_url: imagePath,
       };
-      if (vendor) {
-        const { error } = await supabase.from("vendors").update(payload).eq("id", vendor.id);
-        if (error) throw error;
-        return vendor.id;
-      }
-      const { data, error } = await supabase.from("vendors").insert({ ...payload, owner_id: userId }).select("id").single();
-      if (error) throw error;
-      return data.id as string;
+      if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
+      const jwt = await createAccessToken();
+      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload } });
     },
     onSuccess: async (id) => {
       toast.success(vendor ? "Perfil atualizado" : "Estabelecimento registado! Já pode publicar.");
