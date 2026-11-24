@@ -56,13 +56,20 @@ async function getRow(table: keyof typeof TABLE, id: string): Promise<Row> {
 }
 
 async function listRows(table: keyof typeof TABLE, queries: object[]): Promise<Row[]> {
-  const { endpoint } = config();
-  const url = new URL(`${endpoint}/tablesdb/${config().database}/tables/${TABLE[table]}/rows`);
-  url.searchParams.set("total", "false");
-  url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
-  for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
-  const result = await appwrite(url.toString());
-  return Array.isArray(result.rows) ? result.rows as Row[] : [];
+  const { endpoint, database } = config();
+  const all: Row[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const url = new URL(`${endpoint}/tablesdb/${database}/tables/${TABLE[table]}/rows`);
+    url.searchParams.set("total", "false");
+    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
+    for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
+    const result = await appwrite(url.toString());
+    const rows = Array.isArray(result.rows) ? result.rows as Row[] : [];
+    all.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return all;
 }
 
 async function ownedVendor(userId: string, vendorId: string): Promise<Row> {
@@ -108,7 +115,7 @@ const productPayload = z.object({
   image_urls: z.array(z.string()),
 });
 
-export const getMyVendors = createServerFn({ method: "POST" })
+export const getMyVendors = createServerFn({ method: "POST", strict: false })
   .validator(authInput)
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
@@ -151,7 +158,7 @@ export const saveVendor = createServerFn({ method: "POST" })
     return String(created.$id ?? "");
   });
 
-export const getMyProducts = createServerFn({ method: "POST" })
+export const getMyProducts = createServerFn({ method: "POST", strict: false })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1) }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
