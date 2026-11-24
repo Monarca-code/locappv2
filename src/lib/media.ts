@@ -9,7 +9,7 @@ function appwriteHeaders(): HeadersInit {
   return { "X-Appwrite-Project": projectId };
 }
 
-export async function uploadImage(userId: string, file: File, folder: "produtos" | "empresa") {
+export async function uploadImage(_userId: string, file: File, _folder: "produtos" | "empresa") {
   if (!file.type.startsWith("image/")) throw new Error(`"${file.name}" não é uma imagem.`);
   if (file.size > MAX_IMAGE_BYTES) throw new Error(`"${file.name}" tem mais de 5 MB.`);
   const id = crypto.randomUUID();
@@ -23,16 +23,6 @@ export async function uploadImage(userId: string, file: File, folder: "produtos"
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(typeof result.message === "string" ? result.message : "Não foi possível carregar a imagem.");
   return String(result.$id ?? id);
-}
-
-export async function deleteImages(fileIds: string[]) {
-  for (const id of fileIds) {
-    if (!id || /^https?:\/\//i.test(id)) continue;
-    const response = await fetch(`${endpoint}/storage/buckets/${MEDIA_BUCKET}/files/${encodeURIComponent(id)}`, {
-      method: "DELETE", headers: appwriteHeaders(), credentials: "include",
-    });
-    if (!response.ok && response.status !== 404) throw new Error("Não foi possível eliminar uma imagem.");
-  }
 }
 
 /** Public view URLs for Appwrite file IDs. Existing absolute URLs pass through unchanged. */
