@@ -135,9 +135,9 @@ export const saveVendor = createServerFn({ method: "POST" })
     const p = data.payload;
     const values = {
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
-      description: p.description, phone: p.phone, whatsapp: p.whatsapp || null,
+      description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
-      latitude: p.latitude, longitude: p.longitude, whatsapp: p.whatsapp || "", image_url: p.image_url || "",
+      latitude: p.latitude, longitude: p.longitude, image_url: p.image_url || "",
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
