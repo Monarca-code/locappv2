@@ -19,7 +19,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { statsQuery } from "@/lib/queries";
 import { CATEGORIES, MUNICIPALITIES, formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
@@ -152,7 +152,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
     onNavigate();
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await appwriteSignOut();
     navigate({ to: "/auth", replace: true });
   }
 
