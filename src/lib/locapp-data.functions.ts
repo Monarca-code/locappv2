@@ -134,7 +134,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       business_name: p.business_name, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || null,
       address: p.address, municipality: p.municipality, province: p.province,
-      latitude: p.latitude, longitude: p.longitude, image_url: p.image_url,
+      latitude: p.latitude, longitude: p.longitude, whatsapp: p.whatsapp || "", image_url: p.image_url || "",
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
@@ -178,7 +178,8 @@ export const saveProduct = createServerFn({ method: "POST" })
     const values = {
       vendor_id: data.vendorId, name: p.name, category: p.category,
       price: p.price, model: p.detail ?? "", brand: p.brand ?? "",
-      description: p.description, stock_quantity: p.stock_quantity ?? 0,
+      description: p.description,
+      ...(p.stock_quantity === null ? {} : { stock_quantity: p.stock_quantity }),
       image_urls: p.image_urls, status: p.status, condition: "new",
     };
     if (data.productId) {
