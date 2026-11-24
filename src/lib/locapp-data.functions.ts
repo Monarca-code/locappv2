@@ -120,7 +120,7 @@ export const getMyVendors = createServerFn({ method: "POST" })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality, province: d.province,
-        latitude: d.latitude, longitude: d.longitude, open_24h: false,
+        latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         image_url: d.image_url ?? null, verification_status: d.verification_status,
         is_demo: false, created_at: d.created_at ?? row.$createdAt,
         updated_at: row.$updatedAt ?? d.created_at,
@@ -137,7 +137,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
-      latitude: p.latitude, longitude: p.longitude, image_url: p.image_url || "",
+      latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "",
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
@@ -183,7 +183,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       price: p.price, model: p.detail ?? "", brand: p.brand ?? "",
       description: p.description,
       ...(p.stock_quantity === null ? {} : { stock_quantity: p.stock_quantity }),
-      image_urls: p.image_urls, status: p.status, condition: "new",
+      image_urls: p.image_urls, status: p.status, condition: "novo",
     };
     if (data.productId) {
       const existing = await ownedProduct(userId, data.productId);
