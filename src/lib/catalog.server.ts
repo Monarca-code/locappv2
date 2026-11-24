@@ -86,7 +86,7 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
     province: text(d.province),
     latitude: numberOrNull(d.latitude),
     longitude: numberOrNull(d.longitude),
-    open_24h: false,
+    open_24h: typeof d.open_24h === "boolean" ? d.open_24h : false,
     image_url: nullableText(d.image_url),
     verification_status: text(d.verification_status),
     is_demo: false,
