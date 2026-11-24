@@ -6,9 +6,9 @@ const BUCKET = "6af0b2160005f9e0a921";
 const TABLE = { vendors: "vendors", products: "products" } as const;
 
 function config() {
-  const endpoint = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\\/+$/, "");
+  const endpoint = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/[/]+$/, "");
   const project = process.env.APPWRITE_PROJECT_ID || "6ab3b4f60024bedabd55";
-  const database = config().database;
+  const database = process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280";
   const apiKey = process.env.APPWRITE_API_KEY || "";
   if (!apiKey) throw new Error("APPWRITE_API_KEY não está configurada no servidor da Locapp.");
   return { endpoint, project, database, apiKey };
@@ -52,12 +52,12 @@ async function appwrite(path: string, method = "GET", body?: unknown) {
 }
 
 async function getRow(table: keyof typeof TABLE, id: string): Promise<Row> {
-  return await appwrite(`/tablesdb/${process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280"}/tables/${TABLE[table]}/rows/${encodeURIComponent(id)}`) as Row;
+  return await appwrite(`/tablesdb/${config().database}/tables/${TABLE[table]}/rows/${encodeURIComponent(id)}`) as Row;
 }
 
 async function listRows(table: keyof typeof TABLE, queries: object[]): Promise<Row[]> {
   const { endpoint } = config();
-  const url = new URL(`${endpoint}/tablesdb/${process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280"}/tables/${TABLE[table]}/rows`);
+  const url = new URL(`${endpoint}/tablesdb/${config().database}/tables/${TABLE[table]}/rows`);
   url.searchParams.set("total", "false");
   url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
   for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
