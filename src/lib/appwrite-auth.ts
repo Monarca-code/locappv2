@@ -32,6 +32,11 @@ export async function getCurrentUser(): Promise<AppwriteUser | null> {
   }
 }
 
+export async function createAccessToken(): Promise<string> {
+  const result = await request<{ jwt: string }>("/account/jwt", "POST", {});
+  return result.jwt;
+}
+
 export async function signIn(email: string, password: string) {
   await request("/account/sessions/email", "POST", { email, password });
   window.dispatchEvent(new Event("locapp:auth-changed"));
