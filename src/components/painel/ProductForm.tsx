@@ -140,8 +140,8 @@ export function ProductForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label={profile.priceRequired ? `${profile.priceLabel} *` : profile.priceLabel} id="pp">
-          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required={profile.priceRequired} value={f.price} onChange={(e) => set("price", e.target.value)} placeholder={profile.priceRequired ? "1200" : "Vazio = sob consulta"} />
+        <Field label=`${profile.priceLabel} *` id="pp">
+          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
         </Field>
       </div>
       <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
