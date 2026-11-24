@@ -2,21 +2,22 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 type Row = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
-const ENDPOINT = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\/+$/, "");
-const PROJECT = process.env.APPWRITE_PROJECT_ID || "6ab3b4f60024bedabd55";
-const DATABASE = process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280";
-const API_KEY = process.env.APPWRITE_API_KEY || "";
 const BUCKET = "6af0b2160005f9e0a921";
 const TABLE = { vendors: "vendors", products: "products" } as const;
 
-function requireConfig() {
-  if (!API_KEY) throw new Error("APPWRITE_API_KEY não está configurada no servidor da Locapp.");
+function config() {
+  const endpoint = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\\/+$/, "");
+  const project = process.env.APPWRITE_PROJECT_ID || "6ab3b4f60024bedabd55";
+  const database = process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280";
+  const apiKey = process.env.APPWRITE_API_KEY || "";
+  if (!apiKey) throw new Error("APPWRITE_API_KEY não está configurada no servidor da Locapp.");
+  return { endpoint, project, database, apiKey };
 }
 
 async function authorize(jwt: string): Promise<string> {
-  requireConfig();
-  const response = await fetch(`${ENDPOINT}/account`, {
-    headers: { "X-Appwrite-Project": PROJECT, "X-Appwrite-JWT": jwt },
+  const { endpoint, project } = config();
+  const response = await fetch(`${endpoint}/account`, {
+    headers: { "X-Appwrite-Project": project, "X-Appwrite-JWT": jwt },
     cache: "no-store",
   });
   if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");
@@ -30,12 +31,12 @@ function dataOf(row: Row) {
 }
 
 async function appwrite(path: string, method = "GET", body?: unknown) {
-  requireConfig();
-  const response = await fetch(`${ENDPOINT}${path}`, {
+  const { endpoint, project, apiKey } = config();
+  const response = await fetch(`${endpoint}${path}`, {
     method,
     headers: {
-      "X-Appwrite-Project": PROJECT,
-      "X-Appwrite-Key": API_KEY,
+      "X-Appwrite-Project": project,
+      "X-Appwrite-Key": apiKey,
       "Content-Type": "application/json",
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -50,15 +51,16 @@ async function appwrite(path: string, method = "GET", body?: unknown) {
 }
 
 async function getRow(table: keyof typeof TABLE, id: string): Promise<Row> {
-  return await appwrite(`/tablesdb/${DATABASE}/tables/${TABLE[table]}/rows/${encodeURIComponent(id)}`) as Row;
+  return await appwrite(`/tablesdb/${process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280"}/tables/${TABLE[table]}/rows/${encodeURIComponent(id)}`) as Row;
 }
 
 async function listRows(table: keyof typeof TABLE, queries: object[]): Promise<Row[]> {
-  const url = new URL(`${ENDPOINT}/tablesdb/${DATABASE}/tables/${TABLE[table]}/rows`);
+  const { endpoint } = config();
+  const url = new URL(`${endpoint}/tablesdb/${process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280"}/tables/${TABLE[table]}/rows`);
   url.searchParams.set("total", "false");
   url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
   for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
-  const result = await appwrite(url.toString().replace(ENDPOINT, ""));
+  const result = await appwrite(url.toString().replace(endpoint, ""));
   return Array.isArray(result.rows) ? result.rows as Row[] : [];
 }
 
