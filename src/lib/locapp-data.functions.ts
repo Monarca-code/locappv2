@@ -114,7 +114,7 @@ export const getMyVendors = createServerFn({ method: "POST" })
       const d = dataOf(row);
       return {
         id: row.$id, owner_id: d.owner_id, business_name: d.business_name,
-        category: d.business_type, business_type: d.business_type,
+        category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality, province: d.province,
         latitude: d.latitude, longitude: d.longitude, open_24h: false,
@@ -131,7 +131,7 @@ export const saveVendor = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const p = data.payload;
     const values = {
-      business_name: p.business_name, business_type: p.business_type || p.category,
+      business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || null,
       address: p.address, municipality: p.municipality, province: p.province,
       latitude: p.latitude, longitude: p.longitude, whatsapp: p.whatsapp || "", image_url: p.image_url || "",
