@@ -80,13 +80,8 @@ export function ProductForm({
         status: f.publish ? "published" : "draft",
         image_urls: images,
       };
-      if (editing) {
-        const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("products").insert({ ...payload, vendor_id: vendor.id, owner_id: userId });
-        if (error) throw error;
-      }
+      const jwt = await createAccessToken();
+      await saveProduct({ data: { jwt, vendorId: vendor.id, productId: editing?.id ?? null, payload } });
     },
     onSuccess: () => {
       toast.success(editing ? "Alterações guardadas" : f.publish ? "Publicado no catálogo" : "Rascunho guardado");
