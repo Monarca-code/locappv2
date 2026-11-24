@@ -1,5 +1,5 @@
 const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
-const projectId = import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined;
+const projectId = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
 
 export type AppwriteUser = { $id: string; id: string; email: string; name?: string; status?: boolean; prefs?: Record<string, unknown> };
 
@@ -56,7 +56,6 @@ export async function completePasswordRecovery(userId: string, secret: string, p
 }
 
 export function signInWithGoogle(redirectUrl: string) {
-  if (!projectId) throw new Error("VITE_APPWRITE_PROJECT_ID não está configurado.");
   const url = new URL(`${endpoint}/account/sessions/oauth2/google`);
   url.searchParams.set("project", projectId);
   url.searchParams.set("success", redirectUrl);
