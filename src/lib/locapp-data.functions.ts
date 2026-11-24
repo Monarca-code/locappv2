@@ -61,8 +61,8 @@ async function listRows(table: keyof typeof TABLE, queries: string[]): Promise<R
   for (let offset = 0; ; offset += 100) {
     const url = new URL(`${endpoint}/tablesdb/${database}/tables/${TABLE[table]}/rows`);
     url.searchParams.set("total", "false");
-    url.searchParams.append("queries[]", "limit(100)");
-    url.searchParams.append("queries[]", `offset(${offset})`);
+    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
     for (const query of queries) url.searchParams.append("queries[]", query);
     const result = await appwrite(url.toString());
     const rows = Array.isArray(result.rows) ? result.rows as Row[] : [];
@@ -119,7 +119,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
   .validator(authInput)
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
-    const rows = await listRows("vendors", [`equal("owner_id", ${JSON.stringify([userId])})`]);
+    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", column: "owner_id", values: [userId] })]);
     return rows.map((row) => {
       const d = dataOf(row);
       return {
@@ -163,7 +163,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     await ownedVendor(userId, data.vendorId);
-    const rows = await listRows("products", [`equal("vendor_id", ${JSON.stringify([data.vendorId])})`]);
+    const rows = await listRows("products", [JSON.stringify({ method: "equal", column: "vendor_id", values: [data.vendorId] })]);
     return rows.map((row) => {
       const d = dataOf(row);
       const stock = typeof d.stock_quantity === "number" ? d.stock_quantity : null;
