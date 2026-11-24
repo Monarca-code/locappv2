@@ -145,7 +145,7 @@ export function whatsappUrl(phone: string, message?: string) {
 /** Resolves Appwrite file IDs and legacy absolute media URLs for public pages. */
 export function mediaUrl(u: string | null | undefined) {
   if (!u) return null;
-  if (/^[pe][a-f0-9]{35}$/i.test(u)) {
+  if (/^[pe][a-f0-9]{32}$/i.test(u)) {
     const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
     const project = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
     const url = new URL(`${endpoint}/storage/buckets/6af0b2160005f9e0a921/files/${encodeURIComponent(u)}/view`);
