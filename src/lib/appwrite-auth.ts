@@ -1,7 +1,7 @@
 const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
 const projectId = import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined;
 
-export type AppwriteUser = { $id: string; email: string; name?: string; status?: boolean; prefs?: Record<string, unknown> };
+export type AppwriteUser = { $id: string; id: string; email: string; name?: string; status?: boolean; prefs?: Record<string, unknown> };
 
 function headers(json = true): HeadersInit {
   if (!projectId) throw new Error("VITE_APPWRITE_PROJECT_ID não está configurado.");
@@ -25,7 +25,7 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
 }
 
 export async function getCurrentUser(): Promise<AppwriteUser | null> {
-  try { return await request<AppwriteUser>("/account"); }
+  try { const user = await request<Omit<AppwriteUser, "id">>("/account"); return { ...user, id: user.$id }; }
   catch (error) {
     if ((error as { code?: number }).code === 401) return null;
     throw error;
