@@ -8,7 +8,7 @@ const TABLE = { vendors: "vendors", products: "products" } as const;
 function config() {
   const endpoint = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\\/+$/, "");
   const project = process.env.APPWRITE_PROJECT_ID || "6ab3b4f60024bedabd55";
-  const database = process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280";
+  const database = config().database;
   const apiKey = process.env.APPWRITE_API_KEY || "";
   if (!apiKey) throw new Error("APPWRITE_API_KEY não está configurada no servidor da Locapp.");
   return { endpoint, project, database, apiKey };
@@ -32,7 +32,8 @@ function dataOf(row: Row) {
 
 async function appwrite(path: string, method = "GET", body?: unknown) {
   const { endpoint, project, apiKey } = config();
-  const response = await fetch(`${endpoint}${path}`, {
+  const target = path.startsWith("http") ? path : `${endpoint}${path}`;
+  const response = await fetch(target, {
     method,
     headers: {
       "X-Appwrite-Project": project,
@@ -60,7 +61,7 @@ async function listRows(table: keyof typeof TABLE, queries: object[]): Promise<R
   url.searchParams.set("total", "false");
   url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
   for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
-  const result = await appwrite(url.toString().replace(endpoint, ""));
+  const result = await appwrite(url.toString());
   return Array.isArray(result.rows) ? result.rows as Row[] : [];
 }
 
