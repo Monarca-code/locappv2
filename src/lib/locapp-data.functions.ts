@@ -141,10 +141,10 @@ export const saveVendor = createServerFn({ method: "POST" })
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
-      await appwrite(`/tablesdb/${DATABASE}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", { data: values });
+      await appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", { data: values });
       return data.vendorId;
     }
-    const created = await appwrite(`/tablesdb/${DATABASE}/tables/vendors/rows`, "POST", {
+    const created = await appwrite(`/tablesdb/${config().database}/tables/vendors/rows`, "POST", {
       rowId: crypto.randomUUID(),
       data: { ...values, owner_id: userId, verification_status: "pending", created_at: new Date().toISOString() },
     });
@@ -188,10 +188,10 @@ export const saveProduct = createServerFn({ method: "POST" })
     if (data.productId) {
       const existing = await ownedProduct(userId, data.productId);
       if (String(dataOf(existing).vendor_id) !== data.vendorId) throw new Error("Produto não pertence a este estabelecimento.");
-      await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: values });
+      await appwrite(`/tablesdb/${config().database}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: values });
       return data.productId;
     }
-    const created = await appwrite(`/tablesdb/${DATABASE}/tables/products/rows`, "POST", {
+    const created = await appwrite(`/tablesdb/${config().database}/tables/products/rows`, "POST", {
       rowId: crypto.randomUUID(), data: { ...values, created_at: new Date().toISOString() },
     });
     return String(created.$id ?? "");
@@ -202,7 +202,7 @@ export const setProductStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     await ownedProduct(userId, data.productId);
-    await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: { status: data.status } });
+    await appwrite(`/tablesdb/${config().database}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: { status: data.status } });
     return true;
   });
 
@@ -212,7 +212,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const row = await ownedProduct(userId, data.productId);
     const d = dataOf(row);
-    await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "DELETE");
+    await appwrite(`/tablesdb/${config().database}/tables/products/rows/${encodeURIComponent(data.productId)}`, "DELETE");
     const images = Array.isArray(d.image_urls) ? d.image_urls.filter((x): x is string => typeof x === "string" && !/^https?:\/\//i.test(x)) : [];
     for (const id of images) {
       try { await appwrite(`/storage/buckets/${BUCKET}/files/${encodeURIComponent(id)}`, "DELETE"); }
