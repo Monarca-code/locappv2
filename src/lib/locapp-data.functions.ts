@@ -1,0 +1,218 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+type Row = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
+const ENDPOINT = (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\/+$/, "");
+const PROJECT = process.env.APPWRITE_PROJECT_ID || "6ab3b4f60024bedabd55";
+const DATABASE = process.env.APPWRITE_DATABASE_ID || "6ae0ba56000e5d66f280";
+const API_KEY = process.env.APPWRITE_API_KEY || "";
+const BUCKET = "6af0b2160005f9e0a921";
+const TABLE = { vendors: "vendors", products: "products" } as const;
+
+function requireConfig() {
+  if (!API_KEY) throw new Error("APPWRITE_API_KEY não está configurada no servidor da Locapp.");
+}
+
+async function authorize(jwt: string): Promise<string> {
+  requireConfig();
+  const response = await fetch(`${ENDPOINT}/account`, {
+    headers: { "X-Appwrite-Project": PROJECT, "X-Appwrite-JWT": jwt },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");
+  const user = await response.json() as { $id?: string };
+  if (!user.$id) throw new Error("Não foi possível validar a conta.");
+  return user.$id;
+}
+
+function dataOf(row: Row) {
+  return row.data && typeof row.data === "object" ? row.data : row;
+}
+
+async function appwrite(path: string, method = "GET", body?: unknown) {
+  requireConfig();
+  const response = await fetch(`${ENDPOINT}${path}`, {
+    method,
+    headers: {
+      "X-Appwrite-Project": PROJECT,
+      "X-Appwrite-Key": API_KEY,
+      "Content-Type": "application/json",
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    cache: "no-store",
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Locapp Appwrite operation failed", response.status, result);
+    throw new Error(typeof result.message === "string" ? result.message : "Falha ao comunicar com a base de dados.");
+  }
+  return result as Record<string, unknown>;
+}
+
+async function getRow(table: keyof typeof TABLE, id: string): Promise<Row> {
+  return await appwrite(`/tablesdb/${DATABASE}/tables/${TABLE[table]}/rows/${encodeURIComponent(id)}`) as Row;
+}
+
+async function listRows(table: keyof typeof TABLE, queries: object[]): Promise<Row[]> {
+  const url = new URL(`${ENDPOINT}/tablesdb/${DATABASE}/tables/${TABLE[table]}/rows`);
+  url.searchParams.set("total", "false");
+  url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+  for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
+  const result = await appwrite(url.toString().replace(ENDPOINT, ""));
+  return Array.isArray(result.rows) ? result.rows as Row[] : [];
+}
+
+async function ownedVendor(userId: string, vendorId: string): Promise<Row> {
+  const row = await getRow("vendors", vendorId);
+  if (String(dataOf(row).owner_id ?? "") !== userId) throw new Error("Não tem permissão para gerir este estabelecimento.");
+  return row;
+}
+
+async function ownedProduct(userId: string, productId: string): Promise<Row> {
+  const row = await getRow("products", productId);
+  const vendorId = String(dataOf(row).vendor_id ?? "");
+  if (!vendorId) throw new Error("Produto sem estabelecimento associado.");
+  await ownedVendor(userId, vendorId);
+  return row;
+}
+
+const authInput = z.object({ jwt: z.string().min(10) });
+const vendorPayload = z.object({
+  business_name: z.string().trim().min(1).max(1000),
+  category: z.string().max(1000),
+  business_type: z.string().trim().min(1).max(1000),
+  description: z.string().max(1000),
+  phone: z.string().max(1000),
+  whatsapp: z.string().max(1000),
+  address: z.string().max(1000),
+  municipality: z.string().min(1).max(1000),
+  province: z.string().min(1).max(1000),
+  latitude: z.number().finite(),
+  longitude: z.number().finite(),
+  open_24h: z.boolean().optional(),
+  image_url: z.string().nullable(),
+});
+const productPayload = z.object({
+  name: z.string().trim().min(1).max(1000),
+  category: z.string().min(1).max(1000),
+  price: z.number().positive().finite(),
+  detail: z.string().nullable(),
+  brand: z.string().nullable(),
+  description: z.string().max(1000),
+  stock_quantity: z.number().int().nullable(),
+  available: z.boolean(),
+  status: z.enum(["published", "draft"]),
+  image_urls: z.array(z.string()),
+});
+
+export const getMyVendors = createServerFn({ method: "POST" })
+  .validator(authInput)
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const rows = await listRows("vendors", [{ method: "equal", attribute: "owner_id", values: [userId] }]);
+    return rows.map((row) => {
+      const d = dataOf(row);
+      return {
+        id: row.$id, owner_id: d.owner_id, business_name: d.business_name,
+        category: d.business_type, business_type: d.business_type,
+        description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
+        address: d.address ?? "", municipality: d.municipality, province: d.province,
+        latitude: d.latitude, longitude: d.longitude, open_24h: false,
+        image_url: d.image_url ?? null, verification_status: d.verification_status,
+        is_demo: false, created_at: d.created_at ?? row.$createdAt,
+        updated_at: row.$updatedAt ?? d.created_at,
+      };
+    });
+  });
+
+export const saveVendor = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().nullable(), payload: vendorPayload }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const p = data.payload;
+    const values = {
+      business_name: p.business_name, business_type: p.business_type || p.category,
+      description: p.description, phone: p.phone, whatsapp: p.whatsapp || null,
+      address: p.address, municipality: p.municipality, province: p.province,
+      latitude: p.latitude, longitude: p.longitude, image_url: p.image_url,
+    };
+    if (data.vendorId) {
+      await ownedVendor(userId, data.vendorId);
+      await appwrite(`/tablesdb/${DATABASE}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", { data: values });
+      return data.vendorId;
+    }
+    const created = await appwrite(`/tablesdb/${DATABASE}/tables/vendors/rows`, "POST", {
+      rowId: crypto.randomUUID(),
+      data: { ...values, owner_id: userId, verification_status: "pending", created_at: new Date().toISOString() },
+    });
+    return String(created.$id ?? "");
+  });
+
+export const getMyProducts = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    await ownedVendor(userId, data.vendorId);
+    const rows = await listRows("products", [{ method: "equal", attribute: "vendor_id", values: [data.vendorId] }]);
+    return rows.map((row) => {
+      const d = dataOf(row);
+      const stock = typeof d.stock_quantity === "number" ? d.stock_quantity : null;
+      return {
+        id: row.$id, vendor_id: d.vendor_id, name: d.name, category: d.category,
+        price: d.price, detail: d.model ?? null, brand: d.brand ?? null,
+        description: d.description ?? "", stock_quantity: stock,
+        available: stock === null ? true : stock > 0, status: d.status,
+        image_urls: Array.isArray(d.image_urls) ? d.image_urls : [],
+        currency: "Kz", is_demo: false,
+        created_at: d.created_at ?? row.$createdAt, updated_at: row.$updatedAt ?? d.created_at,
+      };
+    });
+  });
+
+export const saveProduct = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1), productId: z.string().nullable(), payload: productPayload }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    await ownedVendor(userId, data.vendorId);
+    const p = data.payload;
+    const values = {
+      vendor_id: data.vendorId, name: p.name, category: p.category,
+      price: p.price, model: p.detail ?? "", brand: p.brand ?? "",
+      description: p.description, stock_quantity: p.stock_quantity ?? 0,
+      image_urls: p.image_urls, status: p.status, condition: "new",
+    };
+    if (data.productId) {
+      const existing = await ownedProduct(userId, data.productId);
+      if (String(dataOf(existing).vendor_id) !== data.vendorId) throw new Error("Produto não pertence a este estabelecimento.");
+      await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: values });
+      return data.productId;
+    }
+    const created = await appwrite(`/tablesdb/${DATABASE}/tables/products/rows`, "POST", {
+      rowId: crypto.randomUUID(), data: { ...values, created_at: new Date().toISOString() },
+    });
+    return String(created.$id ?? "");
+  });
+
+export const setProductStatus = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), productId: z.string().min(1), status: z.enum(["published", "draft"]) }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    await ownedProduct(userId, data.productId);
+    await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: { status: data.status } });
+    return true;
+  });
+
+export const deleteProduct = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), productId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const row = await ownedProduct(userId, data.productId);
+    const d = dataOf(row);
+    await appwrite(`/tablesdb/${DATABASE}/tables/products/rows/${encodeURIComponent(data.productId)}`, "DELETE");
+    const images = Array.isArray(d.image_urls) ? d.image_urls.filter((x): x is string => typeof x === "string" && !/^https?:\/\//i.test(x)) : [];
+    for (const id of images) {
+      try { await appwrite(`/storage/buckets/${BUCKET}/files/${encodeURIComponent(id)}`, "DELETE"); }
+      catch (error) { console.warn("Não foi possível eliminar ficheiro antigo", id, error); }
+    }
+    return true;
+  });
