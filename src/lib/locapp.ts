@@ -1,7 +1,44 @@
-import type { Database } from "@/integrations/supabase/types";
+export type VendorRow = {
+  id: string;
+  owner_id: string | null;
+  business_name: string;
+  business_type: string | null;
+  category: string;
+  description: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  municipality: string | null;
+  province: string;
+  latitude: number | null;
+  longitude: number | null;
+  open_24h: boolean;
+  image_url: string | null;
+  verification_status: string;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+};
 
-export type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
-export type ProductRow = Database["public"]["Tables"]["products"]["Row"];
+export type ProductRow = {
+  id: string;
+  vendor_id: string;
+  owner_id: string | null;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  detail: string | null;
+  description: string | null;
+  price: number | null;
+  currency: string;
+  stock_quantity: number | null;
+  available: boolean;
+  image_urls: string[];
+  is_demo: boolean;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
 
 export type PublicVendor = Pick<
   VendorRow,
@@ -151,10 +188,6 @@ export function mediaUrl(u: string | null | undefined) {
     const url = new URL(`${endpoint}/storage/buckets/6af0b2160005f9e0a921/files/${encodeURIComponent(u)}/view`);
     url.searchParams.set("project", project);
     return url.toString();
-  }
-  if (u.startsWith("/storage/v1/")) {
-    const base = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined)?.replace(/[/]+$/, "") ?? "";
-    return base + u;
   }
   return u;
 }
