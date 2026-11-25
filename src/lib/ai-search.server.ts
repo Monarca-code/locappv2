@@ -56,10 +56,16 @@ export async function runAiSearch(question:string){
  const context=ranked.map((d,i)=>({fonte:i+1,tipo:d.kind,titulo:d.title,resumo:d.summary,preco:d.price,moeda:d.currency,empresa:d.vendorName,morada:d.address,atualizado_em:d.updatedAt,detalhe:d.text.slice(0,1000)}));
  let answer="";
  try{
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nREGISTOS PUBLICADOS DA LOCAPP:\n${JSON.stringify(context)}\n\nDevolve apenas a resposta final.`}]}],generationConfig:{temperature:0.2,maxOutputTokens:900}})
-  });
+  const requestUrl=`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nREGISTOS PUBLICADOS DA LOCAPP:\n${JSON.stringify(context)}\n\nDevolve apenas a resposta final.`}]}],generationConfig:{temperature:0.2,maxOutputTokens:900}});
+  let response: Response;
+  for(let attempt=0;;attempt++){
+   response=await fetch(requestUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:requestBody});
+   if(response.status!==503 || attempt>=2) break;
+   await response.text().catch(()=> "");
+   await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+   console.warn("Gemini 503; retrying request",attempt+1);
+  }
   if(!response.ok){
    const detail=await response.text().catch(()=>"");
    console.error("Gemini API error",response.status,detail.slice(0,600));
