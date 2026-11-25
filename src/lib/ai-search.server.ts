@@ -1,7 +1,14 @@
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, rowData } from "./catalog.server";
 import type { AiSource } from "./locapp";
 export type { AiSource };
-const MODEL = process.env["GEMINI_MODEL"] || "gemini-2.5-flash";
+
+// Gemini 2.5 Flash is no longer available to new users. Keep compatibility
+// with deployments that still define the old GEMINI_MODEL value.
+const configuredModel = process.env["GEMINI_MODEL"]?.trim();
+const MODEL =
+  !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.8-flash"
+    : configuredModel;
 type Doc = AiSource & { text: string };
 type Row = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
 const STOP = new Set(["para","como","onde","qual","quais","que","uma","uns","dos","das","por","com","sem","sobre","esta","ser","ter","mais","menos","quero","saber","pode","podem","locapp","encontrar","existe","existem","tem","perto","mim","preciso","procuro"]);
