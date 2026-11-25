@@ -119,7 +119,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
   .validator(authInput)
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
-    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", column: "owner_id", values: [userId] })]);
+    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", attribute: "owner_id", values: [userId] })]);
     return rows.map((row) => {
       const d = dataOf(row);
       return {
@@ -163,7 +163,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     await ownedVendor(userId, data.vendorId);
-    const rows = await listRows("products", [JSON.stringify({ method: "equal", column: "vendor_id", values: [data.vendorId] })]);
+    const rows = await listRows("products", [JSON.stringify({ method: "equal", attribute: "vendor_id", values: [data.vendorId] })]);
     return rows.map((row) => {
       const d = dataOf(row);
       const stock = typeof d.stock_quantity === "number" ? d.stock_quantity : null;
