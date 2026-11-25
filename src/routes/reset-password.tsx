@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { KeyRound, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { completePasswordRecovery } from "@/lib/appwrite-auth";
+import { useSearch } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,18 +24,19 @@ function ResetPassword() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { userId?: string; secret?: string };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) {
+    try {
+      if (!search.userId || !search.secret) throw new Error("Ligação de recuperação inválida.");
+      await completePasswordRecovery(search.userId, search.secret, password);
+      toast.success("Palavra-passe atualizada. Entre com a nova palavra-passe.");
+      navigate({ to: "/auth", replace: true });
+    } catch {
       toast.error("A ligação expirou ou é inválida. Peça uma nova.");
-      return;
-    }
-    toast.success("Palavra-passe atualizada");
-    navigate({ to: "/painel", replace: true });
+    } finally { setBusy(false); }
   }
 
   return (

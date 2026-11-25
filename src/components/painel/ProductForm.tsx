@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, Plus, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { createAccessToken } from "@/lib/appwrite-auth";
+import { saveProduct } from "@/lib/locapp-data.functions";
 import { type ProductRow, type VendorRow } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { uploadImage, useSignedUrls } from "@/lib/media";
@@ -65,27 +66,22 @@ export function ProductForm({
       const price = hasPrice ? Number(f.price) : null;
       const stock = Number(f.stock);
       if (!f.name.trim()) throw new Error(`Indique o nome do ${profile.item}.`);
-      if (profile.priceRequired && !hasPrice) throw new Error("Indique um preço válido em Kz.");
+      if (!hasPrice) throw new Error("Indique um preço válido em Kz.");
       if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error("Indique um preço válido em Kz.");
       const payload = {
         name: f.name.trim(),
         category: f.category,
-        price,
+        price: price as number,
         detail: f.detail.trim() || null,
         brand: profile.showBrand ? f.brand.trim() || null : null,
-        description: f.description.trim() || null,
+        description: f.description.trim(),
         stock_quantity: profile.stockLabel === null ? null : f.available && Number.isFinite(stock) ? Math.max(0, Math.round(stock)) : 0,
         available: f.available,
         status: f.publish ? "published" : "draft",
         image_urls: images,
       };
-      if (editing) {
-        const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("products").insert({ ...payload, vendor_id: vendor.id, owner_id: userId });
-        if (error) throw error;
-      }
+      const jwt = await createAccessToken();
+      await saveProduct({ data: { jwt, vendorId: vendor.id, productId: editing?.id ?? null, payload } });
     },
     onSuccess: () => {
       toast.success(editing ? "Alterações guardadas" : f.publish ? "Publicado no catálogo" : "Rascunho guardado");
@@ -144,8 +140,8 @@ export function ProductForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label={profile.priceRequired ? `${profile.priceLabel} *` : profile.priceLabel} id="pp">
-          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required={profile.priceRequired} value={f.price} onChange={(e) => set("price", e.target.value)} placeholder={profile.priceRequired ? "1200" : "Vazio = sob consulta"} />
+        <Field label={`${profile.priceLabel} *`} id="pp">
+          <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
         </Field>
       </div>
       <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>

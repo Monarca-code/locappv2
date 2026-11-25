@@ -18,7 +18,8 @@ import {
   Settings,
   Trash2,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { createAccessToken, signOut as appwriteSignOut } from "@/lib/appwrite-auth";
+import { deleteProduct, getMyProducts, setProductStatus } from "@/lib/locapp-data.functions";
 import { categoryInfo, formatDate, formatPrice, type ProductRow } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { useSignedUrls } from "@/lib/media";
@@ -92,9 +93,8 @@ function Dashboard() {
     queryKey: ["my-products", vendor?.id],
     enabled: !!vendor,
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("*").eq("vendor_id", vendor!.id).order("updated_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as ProductRow[];
+      const jwt = await createAccessToken();
+      return await getMyProducts({ data: { jwt, vendorId: vendor!.id } }) as ProductRow[];
     },
   });
   const products = productsQ.data ?? [];
@@ -111,8 +111,8 @@ function Dashboard() {
 
   const toggle = useMutation({
     mutationFn: async (p: ProductRow) => {
-      const { error } = await supabase.from("products").update({ status: p.status === "published" ? "draft" : "published" }).eq("id", p.id);
-      if (error) throw error;
+      const jwt = await createAccessToken();
+      await setProductStatus({ data: { jwt, productId: p.id, status: p.status === "published" ? "draft" : "published" } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-products"] });
@@ -124,10 +124,8 @@ function Dashboard() {
 
   const remove = useMutation({
     mutationFn: async (p: ProductRow) => {
-      const { error } = await supabase.from("products").delete().eq("id", p.id);
-      if (error) throw error;
-      const own = (p.image_urls ?? []).filter((x) => x.startsWith(`${user.id}/`));
-      if (own.length) await supabase.storage.from("locapp-media").remove(own);
+      const jwt = await createAccessToken();
+      await deleteProduct({ data: { jwt, productId: p.id } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-products"] });
@@ -140,7 +138,7 @@ function Dashboard() {
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await appwriteSignOut();
     navigate({ to: "/auth", replace: true });
   }
 

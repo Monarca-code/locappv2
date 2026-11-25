@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { createAccessToken } from "@/lib/appwrite-auth";
+import { saveVendor } from "@/lib/locapp-data.functions";
 import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
 import { uploadImage, useSignedUrls } from "@/lib/media";
 import { MapView } from "@/components/map/MapView";
@@ -50,23 +51,18 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       const payload = {
         ...form,
         business_name: form.business_name.trim(),
-        business_type: form.business_type.trim() || null,
-        description: form.description.trim() || null,
-        phone: form.phone.trim() || null,
+        business_type: form.business_type.trim() || form.category,
+        description: form.description.trim(),
+        phone: form.phone.trim(),
         whatsapp: form.whatsapp.trim() || null,
-        address: form.address.trim() || null,
+        address: form.address.trim(),
         latitude: coords?.[0] ?? null,
         longitude: coords?.[1] ?? null,
         image_url: imagePath,
       };
-      if (vendor) {
-        const { error } = await supabase.from("vendors").update(payload).eq("id", vendor.id);
-        if (error) throw error;
-        return vendor.id;
-      }
-      const { data, error } = await supabase.from("vendors").insert({ ...payload, owner_id: userId }).select("id").single();
-      if (error) throw error;
-      return data.id as string;
+      if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
+      const jwt = await createAccessToken();
+      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload } });
     },
     onSuccess: async (id) => {
       toast.success(vendor ? "Perfil atualizado" : "Estabelecimento registado! Já pode publicar.");
@@ -74,7 +70,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       qc.invalidateQueries({ queryKey: ["vendors"] });
       onSaved?.(id);
     },
-    onError: () => toast.error("Não foi possível guardar o perfil. Verifique os campos."),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível guardar o perfil. Verifique os campos."),
   });
 
   async function onFile(file?: File) {

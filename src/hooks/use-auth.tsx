@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { getCurrentUser, type AppwriteUser } from "@/lib/appwrite-auth";
 
-type AuthState = { user: User | null; loading: boolean };
+type AuthState = { user: AppwriteUser | null; loading: boolean };
 const AuthContext = createContext<AuthState>({ user: null, loading: true });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -14,24 +13,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) setState({ user: data.session?.user ?? null, loading: false });
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      setState({ user: session?.user ?? null, loading: false });
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    const refresh = async () => {
+      try {
+        const user = await getCurrentUser();
+        if (active) setState({ user, loading: false });
+      } catch {
+        if (active) setState({ user: null, loading: false });
+      }
+    };
+    const changed = () => {
+      void refresh();
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-    });
+      void queryClient.invalidateQueries();
+    };
+    void refresh();
+    window.addEventListener("locapp:auth-changed", changed);
+    window.addEventListener("focus", changed);
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
+      window.removeEventListener("locapp:auth-changed", changed);
+      window.removeEventListener("focus", changed);
     };
   }, [router, queryClient]);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
-}
+export function useAuth() { return useContext(AuthContext); }

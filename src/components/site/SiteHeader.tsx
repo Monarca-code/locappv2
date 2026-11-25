@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useHydrated, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,7 +19,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { statsQuery } from "@/lib/queries";
 import { CATEGORIES, MUNICIPALITIES, formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
@@ -45,16 +45,28 @@ const NAV = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { user } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  useEffect(() => setOpen(false), [pathname]);
+  // Move focus out of the drawer before aria-hidden is applied.
+  const closeMenu = useCallback(() => {
+    menuButtonRef.current?.focus();
+    setOpen(false);
+  }, []);
+
+  useEffect(() => {
+    closeMenu();
+  }, [pathname, closeMenu]);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, closeMenu]);
 
   return (
     <>
@@ -62,7 +74,8 @@ export function SiteHeader() {
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            ref={menuButtonRef}
+            onClick={() => (open ? closeMenu() : setOpen(true))}
             className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 lg:hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
@@ -102,7 +115,7 @@ export function SiteHeader() {
           "fixed inset-x-0 bottom-0 top-16 z-40 bg-background/80 transition-opacity lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
-        onClick={() => setOpen(false)}
+        onClick={closeMenu}
         aria-hidden="true"
       />
       <aside
@@ -113,7 +126,7 @@ export function SiteHeader() {
         aria-label="Menu"
         aria-hidden={!open}
       >
-        <SideMenu open={open} onNavigate={() => setOpen(false)} />
+        <SideMenu open={open} onNavigate={closeMenu} />
       </aside>
     </>
   );
@@ -152,7 +165,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
     onNavigate();
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await appwriteSignOut();
     navigate({ to: "/auth", replace: true });
   }
 
