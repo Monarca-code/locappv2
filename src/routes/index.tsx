@@ -1,18 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  BadgeCheck,
-  Building2,
-  Clock3,
   Compass,
   MapPinned,
   RefreshCw,
   Search,
-  ShieldCheck,
   Sparkles,
-  Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { hasCoords } from "@/lib/locapp";
@@ -25,7 +20,6 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -99,98 +93,23 @@ function Home() {
       <section className="relative isolate overflow-hidden border-b border-border" aria-labelledby="home-title">
         <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
         <div className="bg-hero-shade absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-14 pt-10 sm:gap-10 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:pb-24">
-          <div>
-            <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 sm:px-4 sm:py-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-highlight" />
-              <span className="eyebrow text-[0.6rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Informação local. Decisões melhores.</span>
-            </span>
-            <h1 id="home-title" className="mt-5 font-display text-[2.1rem] font-extrabold leading-[1.05] text-foreground min-[400px]:text-[2.5rem] sm:mt-6 sm:text-6xl lg:text-7xl">
-              Encontre o que precisa.
-              <br />
-              <span className="text-gradient">Mais perto de si.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-foreground/80 sm:mt-6 sm:text-lg">
-              Descubra farmácias, compare preços publicados pelas empresas e pergunte à IA. Respostas claras, com fontes para
-              confirmar os detalhes.
-            </p>
-
-            <form
-              className="shadow-card mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-surface p-2 sm:flex-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit(query);
-              }}
-              role="search"
-            >
-              <label htmlFor="home-query" className="sr-only">
-                O que pretende encontrar?
-              </label>
+        <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 id="home-title" className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">Encontre o que precisa.<br /><span className="text-gradient">Mais perto de si.</span></h1>
+            <p className="mt-3 text-sm text-foreground/80 sm:text-base">Pesquise produtos, preços e estabelecimentos em Luanda.</p>
+            <form className="shadow-card mt-6 flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit(query); }} role="search">
+              <label htmlFor="home-query" className="sr-only">O que pretende encontrar?</label>
               <div className="flex flex-1 items-center gap-3 rounded-xl border border-input bg-background px-4 focus-within:border-highlight/60">
                 <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <input
-                  id="home-query"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Procure farmácias, medicamentos, locais…"
-                  className="h-12 w-full min-w-0 bg-transparent text-base sm:h-14 text-foreground placeholder:text-muted-foreground focus:outline-none"
-                  required
-                />
+                <input id="home-query" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="O que procura hoje?" className="h-12 w-full min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none" required />
               </div>
-              <Button type="submit" variant="hero" size="xl" className="h-12 sm:h-14">
-                <Sparkles /> Pesquisar com IA <ArrowRight />
-              </Button>
+              <Button type="submit" variant="hero" size="xl" className="h-12"><Sparkles /> Pesquisar com IA <ArrowRight /></Button>
             </form>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => submit(s)}
-                  className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-highlight/50 hover:text-foreground sm:text-sm"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-              <Button variant="glass" size="lg" className="px-3 sm:px-6" onClick={() => openMap()}>
-                <Compass /> Explorar mapa
-              </Button>
-              <Button variant="glass" size="lg" className="px-3 sm:px-6" asChild>
-                <Link to="/farmacias">
-                  Ver farmácias <ArrowRight />
-                </Link>
-              </Button>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Button variant="glass" size="lg" onClick={() => openMap()}><Compass /> Ver mapa</Button>
+              <Button variant="glass" size="lg" asChild><Link to="/farmacias">Farmácias <ArrowRight /></Link></Button>
             </div>
           </div>
-
-          <aside className="bg-panel shadow-card rounded-3xl border border-border p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow">Agora na Locapp</span>
-              <Badge variant="success">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" /> Ao vivo
-              </Badge>
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <Stat icon={<Store className="h-5 w-5" />} value={stats.vendors} label="Estabelecimentos" />
-              <Stat icon={<Building2 className="h-5 w-5" />} value={stats.products} label="Produtos publicados" />
-            </div>
-            <ul className="mt-6 space-y-3 text-sm">
-              <TrustLine icon={<Sparkles className="h-4 w-4" />} text="Pesquisa inteligente em linguagem natural" />
-              <TrustLine icon={<ShieldCheck className="h-4 w-4" />} text="Dados publicados pelas próprias empresas" />
-              <TrustLine icon={<Clock3 className="h-4 w-4" />} text="Data de atualização em cada registo" />
-            </ul>
-            <Link
-              to="/para-negocios"
-              className="mt-6 flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-highlight transition-colors hover:border-highlight/50"
-            >
-              Publicar o meu negócio <ArrowRight className="h-4 w-4" />
-            </Link>
-          </aside>
         </div>
       </section>
 
@@ -246,49 +165,6 @@ function Home() {
         )}
       </section>
 
-      {/* FEATURES */}
-      <section className="mx-auto grid max-w-7xl gap-5 px-4 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2" aria-label="Funcionalidades da Locapp">
-        <article className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-border p-6 sm:p-8">
-          <p className="eyebrow">Serviço disponível</p>
-          <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">Farmácias ao seu alcance</h2>
-          <p className="mt-3 max-w-md text-muted-foreground">Encontre farmácias, consulte preços registados e veja quando a informação foi atualizada.</p>
-          <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
-            {["Localização no mapa", "Filtro 24/24", "Preços submetidos pelas farmácias", "Disponibilidade declarada"].map((t) => (
-              <li key={t} className="flex items-center gap-2 text-sm text-foreground/90">
-                <BadgeCheck className="h-4 w-4 text-highlight" /> {t}
-              </li>
-            ))}
-          </ul>
-          <Button variant="hero" size="lg" className="mt-8" asChild>
-            <Link to="/farmacias">
-              Explorar farmácias <ArrowRight />
-            </Link>
-          </Button>
-        </article>
-        <article className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-border p-6 sm:p-8">
-          <div className="relative">
-            <span className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <Sparkles className="h-6 w-6" />
-            </span>
-            <h2 className="mt-5 font-display text-2xl font-bold sm:text-3xl">Pesquisa inteligente</h2>
-            <p className="mt-3 max-w-md text-foreground/80">
-              Pergunte como falaria com alguém: a IA procura nos produtos e empresas da Locapp, compara preços e indica as fontes.
-            </p>
-            <div className="mt-6 rounded-2xl border border-border bg-background p-4 text-sm">
-              <p className="text-muted-foreground">“Onde encontro um termómetro digital mais barato?”</p>
-              <p className="mt-2 text-foreground">
-                → Compara os preços publicados e mostra a empresa, o local e a data de atualização.
-              </p>
-            </div>
-            <Button variant="glass" size="lg" className="mt-6" asChild>
-              <Link to="/pesquisa-ia">
-                Abrir pesquisa IA <ArrowRight />
-              </Link>
-            </Button>
-          </div>
-        </article>
-      </section>
-
       {/* PRODUCTS */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="products-title">
         <SectionHeading
@@ -314,42 +190,8 @@ function Home() {
         )}
       </section>
 
-      {/* MAP CTA */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
-        <div className="relative isolate overflow-hidden rounded-3xl border border-border">
-          <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
-          <div className="absolute inset-0 -z-10 bg-background/85 sm:bg-transparent sm:[background:linear-gradient(90deg,var(--background)_45%,color-mix(in_oklab,var(--background)_70%,transparent))]" />
-          <div className="max-w-xl p-6 sm:p-12">
-            <MapPinned className="h-8 w-8 text-highlight" />
-            <h2 className="mt-4 font-display text-2xl font-bold sm:text-3xl">Veja Luanda no mapa</h2>
-            <p className="mt-3 text-muted-foreground">Navegue pelas ruas, encontre estabelecimentos e calcule a distância a partir da sua localização.</p>
-            <Button variant="hero" size="lg" className="mt-6" onClick={() => openMap()}>
-              <Compass /> Abrir mapa
-            </Button>
-          </div>
-        </div>
-      </section>
-
       <FullscreenMap open={mapOpen} onClose={() => setMapOpen(false)} vendors={vendors} initialSelectedId={mapFocus} />
     </>
   );
 }
 
-function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-background p-4">
-      <span className="text-highlight">{icon}</span>
-      <p className="mt-2 font-display text-3xl font-bold">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-function TrustLine({ icon, text }: { icon: ReactNode; text: string }) {
-  return (
-    <li className="flex items-center gap-3 text-foreground/85">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-raised text-highlight">{icon}</span>
-      {text}
-    </li>
-  );
-}
