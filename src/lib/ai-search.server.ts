@@ -57,25 +57,30 @@ export async function runAiSearch(question:string){
  let answer="";
  try{
   const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nREGISTOS PUBLICADOS DA LOCAPP:\n${JSON.stringify(context)}\n\nDevolve apenas a resposta final.`}]}],generationConfig:{temperature:0.2,maxOutputTokens:700}});
-  const callModel=async(model:string)=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
-   method:"POST",headers:{"Content-Type":"application/json"},body:requestBody,signal:AbortSignal.timeout(20000)
+  const callModel=async(model:string,timeoutMs:number)=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
+   method:"POST",headers:{"Content-Type":"application/json"},body:requestBody,signal:AbortSignal.timeout(timeoutMs)
   });
+  const fallbackModel="gemini-3.5-flash-lite";
   let response:Response;
-  try{
-   response=await callModel(MODEL);
-   if(response.status===503){
-    await response.text().catch(()=> "");
-    console.warn("Gemini primary model overloaded; switching to Flash-Lite fallback");
-    response=await callModel("gemini-3.5-flash-lite");
+  try {
+   try {
+    response=await callModel(MODEL,8000);
+    if(response.status===503){
+     await response.text().catch(()=> "");
+     console.warn("Gemini primary model overloaded; switching to Flash-Lite fallback");
+     response=await callModel(fallbackModel,12000);
+    }
+   } catch(primaryError) {
+    if(primaryError instanceof Error && primaryError.name==="TimeoutError"){
+     console.warn("Gemini primary model timed out; switching to Flash-Lite fallback");
+     response=await callModel(fallbackModel,12000);
+    } else {
+     throw primaryError;
+    }
    }
-   if(response.status===503){
-    await response.text().catch(()=> "");
-    await new Promise(resolve=>setTimeout(resolve,400));
-    response=await callModel("gemini-3.5-flash-lite");
-   }
-  }catch(requestError){
+  } catch(requestError) {
    console.error("Gemini request timeout/network error",requestError instanceof Error?requestError.message:requestError);
-   throw new AiSearchError("A pesquisa demorou demasiado. Tente novamente.", "unavailable");
+   throw new AiSearchError("A pesquisa está temporariamente lenta. Tente novamente dentro de instantes.", "unavailable");
   }
   if(!response.ok){
    const detail=await response.text().catch(()=>"");
