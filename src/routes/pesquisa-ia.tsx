@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
+  ArrowRight,
   ArrowUp,
   Building2,
   Clock3,
