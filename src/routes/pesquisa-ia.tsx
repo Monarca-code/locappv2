@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
-  ArrowRight,
+  ArrowUp,
   Building2,
   Clock3,
   Copy,
@@ -68,9 +68,9 @@ function AiSearchPage() {
     const value = question.trim();
     if (value.length < 2 || mutation.isPending) return;
     const id = Date.now();
-    setTurns((t) => [{ id, question: value }, ...t]);
+    setTurns((t) => [...t, { id, question: value }]);
     setText("");
-    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
     try {
       const res = await mutation.mutateAsync(value);
       setTurns((t) =>
@@ -89,13 +89,13 @@ function AiSearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const latest = turns[0];
+  const latest = turns[turns.length - 1];
 
   return (
     <div className="relative">
-      <div className="mx-auto max-w-4xl px-4 pb-10 pt-10 sm:px-6 sm:pt-14">
+      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-4xl flex-col px-4 pb-6 pt-4 sm:px-6">
         {/* Brand bar */}
-        <div className="glass flex items-center justify-between gap-2 rounded-3xl border border-border px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-1 py-2 backdrop-blur-xl">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-highlight/30 bg-background sm:h-12 sm:w-12">
               <LogoMark className="h-7 w-7 sm:h-8 sm:w-8" />
@@ -115,16 +115,16 @@ function AiSearchPage() {
         </div>
 
         {/* Intro */}
-        <section className="mt-8 sm:mt-10">
+        <section className="mt-8 text-center sm:mt-12">
           <span className="inline-flex rounded-full border border-border bg-surface-raised px-3 py-1.5 sm:px-4 sm:py-2">
             <span className="eyebrow text-[0.62rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Pesquisa com inteligência artificial</span>
           </span>
-          <h1 className="mt-6 font-display text-3xl font-extrabold leading-[1.08] min-[400px]:text-4xl sm:text-6xl">
+          <h1 className="mt-4 font-display text-3xl font-bold leading-tight min-[400px]:text-4xl sm:text-5xl">
             Encontre informação.
             <br />
             <span className="text-gradient">Compreenda o essencial.</span>
           </h1>
-          <p className="mt-5 max-w-2xl text-base text-foreground/80 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
             Pesquise produtos, preços e estabelecimentos publicados na Locapp. As respostas usam apenas os dados da plataforma e indicam as fontes.
           </p>
         </section>
@@ -134,14 +134,14 @@ function AiSearchPage() {
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-highlight">
             <Sparkles className="h-4 w-4" /> Perguntas sugeridas
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             {SUGGESTIONS.map(({ icon: Icon, text: s }) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => ask(s)}
                 disabled={mutation.isPending}
-                className="bg-panel flex items-center gap-3 rounded-2xl border border-border p-4 text-left text-sm font-semibold transition-colors hover:border-highlight/50 disabled:opacity-60"
+                className="bg-panel flex items-center gap-3 rounded-2xl border border-border p-3 text-left text-xs font-medium transition-colors hover:border-highlight/50 hover:bg-surface-raised disabled:opacity-60"
               >
                 <Icon className="h-6 w-6 shrink-0 text-highlight" />
                 {s}
@@ -152,13 +152,13 @@ function AiSearchPage() {
 
         {/* Form */}
         <form
-          className="bg-panel shadow-card mt-6 rounded-3xl border border-border p-5 sm:p-6"
+          className="sticky bottom-0 z-20 mt-auto rounded-[1.7rem] border border-border bg-panel p-2 shadow-lg shadow-black/5 backdrop-blur-xl"
           onSubmit={(e) => {
             e.preventDefault();
             void ask(text);
           }}
         >
-          <label htmlFor="ai-query" className="font-display text-lg font-semibold">
+          <label htmlFor="ai-query" className="sr-only font-display text-lg font-semibold">
             O que pretende saber?
           </label>
           <textarea
@@ -171,14 +171,14 @@ function AiSearchPage() {
                 void ask(text);
               }
             }}
-            rows={3}
+            rows={2}
             maxLength={1000}
-            placeholder="Ex.: Que farmácias estão abertas 24 horas em Luanda?"
-            className="mt-3 w-full resize-none rounded-2xl border border-input bg-background px-4 py-3.5 text-base text-foreground placeholder:text-muted-foreground focus:border-highlight/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
+            placeholder="Pergunte à Locapp..."
+            className="mt-1 w-full resize-none rounded-2xl border-0 bg-transparent px-3 py-3 text-[15px] text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
-          <div className="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-xs text-muted-foreground">{text.length}/1000 · Enter para pesquisar</span>
-            <Button type="submit" variant="hero" size="lg" disabled={mutation.isPending || text.trim().length < 2}>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-[10px] text-muted-foreground">Enter para enviar · Shift + Enter para nova linha</span>
+            <Button type="submit" variant="hero" size="icon" className="h-10 w-10 rounded-full" disabled={mutation.isPending || text.trim().length < 2}>
               {mutation.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
               Pesquisar <ArrowRight />
             </Button>
@@ -186,7 +186,7 @@ function AiSearchPage() {
         </form>
 
         {/* Results */}
-        <div ref={resultsRef} className="scroll-mt-24 pt-8" aria-live="polite">
+        <div ref={resultsRef} className="scroll-mt-24 flex-1 pt-8" aria-live="polite">
           {!turns.length ? (
             <div className="rounded-3xl border border-dashed border-border p-10 text-center">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-border bg-surface-raised text-highlight">
@@ -196,7 +196,7 @@ function AiSearchPage() {
               <p className="mt-1 text-sm text-muted-foreground">Escreva uma pergunta para consultar a informação disponível na Locapp.</p>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-10">
               {turns.map((t) => (
                 <TurnView key={t.id} turn={t} onMap={setMapSource} onRetry={() => ask(t.question)} />
               ))}
@@ -245,20 +245,20 @@ function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (s: AiSource) =
   const loading = !turn.answer && !turn.error;
   return (
     <article>
-      <p className="mb-3 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">{turn.question}</p>
-      <div className="bg-panel shadow-card relative overflow-hidden rounded-3xl border border-highlight/30 p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border pb-4">
+      <p className="mb-4 ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed font-medium text-primary-foreground">{turn.question}</p>
+      <div className="relative overflow-hidden px-1 py-2 sm:px-2">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-3">
           <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-highlight/60 text-highlight shadow-ring">
             <Sparkles className="h-5 w-5" />
           </span>
-          <h2 className="font-display text-xl font-bold">Resultado da pesquisa</h2>
+          <h2 className="text-sm font-semibold">Locapp AI</h2>
           {turn.answeredAt && (
             <Badge variant="success" className="ml-auto">
               <span className="h-1.5 w-1.5 rounded-full bg-success" /> Atualizado agora
             </Badge>
           )}
         </div>
-        <div className="pt-5">
+        <div className="pt-4">
           {loading && (
             <div className="space-y-3" aria-label="A pesquisar">
               <p className="flex items-center gap-2 text-sm text-highlight">
@@ -278,7 +278,7 @@ function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (s: AiSource) =
             </div>
           )}
           {turn.answer && (
-            <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90 [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:space-y-1.5">
+            <div className="space-y-3 text-[15px] leading-[1.75] text-foreground/90 [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:space-y-1.5">
               <ReactMarkdown>{turn.answer}</ReactMarkdown>
             </div>
           )}
