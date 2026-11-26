@@ -1,33 +1,24 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { toast } from "sonner";
 import { z } from "zod";
 import {
-  ArrowRight,
   ArrowUp,
   Building2,
-  Clock3,
-  Copy,
   FileText,
-  Info,
   Loader2,
   MapPin,
   Package,
   RotateCcw,
-  Search,
   Sparkles,
 } from "lucide-react";
 import { aiSearch } from "@/lib/ai-search.functions";
 import type { AiSource } from "@/lib/locapp";
-import { formatDate, formatPrice } from "@/lib/locapp";
+import { formatPrice } from "@/lib/locapp";
 import { MapView } from "@/components/map/MapView";
-import { LogoMark } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({ q: z.string().max(1000).optional() });
 
@@ -44,13 +35,7 @@ export const Route = createFileRoute("/pesquisa-ia")({
   component: AiSearchPage,
 });
 
-const SUGGESTIONS = [
-  { icon: Building2, text: "Que farmácias estão registadas?" },
-  { icon: Search, text: "Qual é o termómetro mais barato?" },
-  { icon: Package, text: "Onde encontro fraldas para bebé?" },
-];
-
-type Turn = { id: number; question: string; answer?: string; sources?: AiSource[]; answeredAt?: string; error?: string };
+type Turn = { id: number; question: string; answer?: string; sources?: AiSource[]; error?: string };
 
 function AiSearchPage() {
   const { q } = Route.useSearch();
@@ -69,16 +54,26 @@ function AiSearchPage() {
     const value = question.trim();
     if (value.length < 2 || mutation.isPending) return;
     const id = Date.now();
-    setTurns((t) => [...t, { id, question: value }]);
+    setTurns((current) => [...current, { id, question: value }]);
     setText("");
     requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
     try {
       const res = await mutation.mutateAsync(value);
-      setTurns((t) =>
-        t.map((x) => (x.id === id ? (res.ok ? { ...x, answer: res.answer, sources: res.sources, answeredAt: res.answeredAt } : { ...x, error: res.error }) : x)),
+      setTurns((current) =>
+        current.map((turn) =>
+          turn.id === id
+            ? res.ok
+              ? { ...turn, answer: res.answer, sources: res.sources }
+              : { ...turn, error: res.error }
+            : turn,
+        ),
       );
     } catch {
-      setTurns((t) => t.map((x) => (x.id === id ? { ...x, error: "Não foi possível contactar a pesquisa. Verifique a ligação." } : x)));
+      setTurns((current) =>
+        current.map((turn) =>
+          turn.id === id ? { ...turn, error: "Não foi possível contactar a pesquisa. Verifique a ligação." } : turn,
+        ),
+      );
     }
   }
 
@@ -90,125 +85,75 @@ function AiSearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const latest = turns[turns.length - 1];
-
   return (
-    <div className="relative">
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-4xl flex-col px-4 pb-6 pt-4 sm:px-6">
-        {/* Brand bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-1 py-2 backdrop-blur-xl">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-highlight/30 bg-background sm:h-12 sm:w-12">
-              <LogoMark className="h-7 w-7 sm:h-8 sm:w-8" />
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="whitespace-nowrap font-display text-lg font-bold sm:text-xl">Locapp AI</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <IconBtn label="Copiar última resposta" disabled={!latest?.answer} onClick={() => latest?.answer && navigator.clipboard.writeText(latest.answer).then(() => toast.success("Resposta copiada"))}>
-              <Copy className="h-4 w-4" />
-            </IconBtn>
-            <IconBtn label="Limpar conversa" disabled={!turns.length} onClick={() => setTurns([])}>
-              <RotateCcw className="h-4 w-4" />
-            </IconBtn>
-          </div>
+    <main className="relative mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-5xl flex-col px-4 pb-4 pt-6 sm:px-8">
+      {turns.length > 0 && (
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setTurns([])}
+            className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <RotateCcw className="h-4 w-4" /> Nova conversa
+          </button>
         </div>
+      )}
 
-        {/* Intro */}
-        <section className="mt-8 text-center sm:mt-12">
-          <span className="inline-flex rounded-full border border-border bg-surface-raised px-3 py-1.5 sm:px-4 sm:py-2">
-            <span className="eyebrow text-[0.62rem] tracking-[0.12em] sm:text-[0.72rem] sm:tracking-[0.22em]">Pesquisa com inteligência artificial</span>
-          </span>
-          <h1 className="mt-4 font-display text-3xl font-bold leading-tight min-[400px]:text-4xl sm:text-5xl">
-            Encontre informação.
-            <br />
-            <span className="text-gradient">Compreenda o essencial.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
-            Pesquise produtos, preços e estabelecimentos publicados na Locapp. As respostas usam apenas os dados da plataforma e indicam as fontes.
-          </p>
-        </section>
-
-        {/* Suggestions */}
-        <section className="mt-8">
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-highlight">
-            <Sparkles className="h-4 w-4" /> Perguntas sugeridas
-          </p>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {SUGGESTIONS.map(({ icon: Icon, text: s }) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => ask(s)}
-                disabled={mutation.isPending}
-                className="bg-panel flex items-center gap-3 rounded-2xl border border-border p-3 text-left text-xs font-medium transition-colors hover:border-highlight/50 hover:bg-surface-raised disabled:opacity-60"
-              >
-                <Icon className="h-6 w-6 shrink-0 text-highlight" />
-                {s}
-              </button>
-            ))}
+      <section
+        ref={resultsRef}
+        aria-live="polite"
+        className={turns.length ? "flex-1 space-y-10 pb-8" : "flex flex-1 items-center justify-center pb-28"}
+      >
+        {turns.length === 0 ? (
+          <div className="w-full max-w-3xl -translate-y-8 text-center">
+            <h1 className="mb-10 font-display text-3xl font-medium tracking-tight text-foreground sm:text-5xl">
+              Por onde começamos?
+            </h1>
+            <p className="text-sm text-muted-foreground">Pesquise produtos, preços e estabelecimentos na Locapp.</p>
           </div>
-        </section>
+        ) : (
+          turns.map((turn) => <TurnView key={turn.id} turn={turn} onMap={setMapSource} onRetry={() => ask(turn.question)} />)
+        )}
+      </section>
 
-        {/* Form */}
-        <form
-          className="sticky bottom-0 z-20 mt-auto rounded-[1.7rem] border border-border bg-panel p-2 shadow-lg shadow-black/5 backdrop-blur-xl"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask(text);
-          }}
-        >
-          <label htmlFor="ai-query" className="sr-only font-display text-lg font-semibold">
-            O que pretende saber?
-          </label>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void ask(text);
+        }}
+        className="sticky bottom-3 z-20 mx-auto w-full max-w-3xl rounded-[2rem] border border-border bg-surface-raised px-4 py-3 shadow-lg shadow-black/5 focus-within:border-highlight/50 sm:px-6"
+      >
+        <label htmlFor="ai-query" className="sr-only">Pergunte à Locapp</label>
+        <div className="flex items-end gap-3">
           <textarea
             id="ai-query"
             value={text}
-            onChange={(e) => setText(e.target.value.slice(0, 1000))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
+            onChange={(event) => setText(event.target.value.slice(0, 1000))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
                 void ask(text);
               }
             }}
-            rows={2}
+            rows={1}
             maxLength={1000}
             placeholder="Pergunte à Locapp..."
-            className="mt-1 w-full resize-none rounded-2xl border-0 bg-transparent px-3 py-3 text-[15px] text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
+            className="max-h-36 min-h-10 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="text-[10px] text-muted-foreground">Enter para enviar · Shift + Enter para nova linha</span>
-            <Button type="submit" variant="hero" size="icon" className="h-10 w-10 rounded-full" disabled={mutation.isPending || text.trim().length < 2}>
-              {mutation.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              Pesquisar <ArrowRight />
-            </Button>
-          </div>
-        </form>
-
-        {/* Results */}
-        <div ref={resultsRef} className="scroll-mt-24 flex-1 pt-8" aria-live="polite">
-          {!turns.length ? (
-            <div className="rounded-3xl border border-dashed border-border p-10 text-center">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-border bg-surface-raised text-highlight">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 font-display text-xl font-semibold">Resultado da pesquisa</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Escreva uma pergunta para consultar a informação disponível na Locapp.</p>
-            </div>
-          ) : (
-            <div className="space-y-10">
-              {turns.map((t) => (
-                <TurnView key={t.id} turn={t} onMap={setMapSource} onRetry={() => ask(t.question)} />
-              ))}
-            </div>
-          )}
+          <Button
+            type="submit"
+            size="icon"
+            className="h-10 w-10 shrink-0 rounded-full"
+            disabled={mutation.isPending || text.trim().length < 2}
+            aria-label="Enviar pergunta"
+          >
+            {mutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
+          </Button>
         </div>
-
-        <p className="mt-10 text-center text-xs text-muted-foreground">
-          A IA pode cometer erros. Confirme preços e disponibilidade diretamente com o estabelecimento.
-        </p>
-      </div>
+      </form>
+      <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] text-muted-foreground">
+        A Locapp AI pode cometer erros. Confirme os dados e preços junto dos estabelecimentos.
+      </p>
 
       {mapSource && mapSource.latitude != null && mapSource.longitude != null && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa do resultado">
@@ -217,9 +162,7 @@ function AiSearchPage() {
               <p className="truncate font-display font-semibold">{mapSource.vendorName ?? mapSource.title}</p>
               <p className="truncate text-xs text-muted-foreground">{mapSource.address}</p>
             </div>
-            <Button variant="glass" onClick={() => setMapSource(null)}>
-              Fechar mapa
-            </Button>
+            <Button variant="glass" onClick={() => setMapSource(null)}>Fechar mapa</Button>
           </div>
           <MapView
             className="flex-1"
@@ -230,129 +173,80 @@ function AiSearchPage() {
           />
         </div>
       )}
-    </div>
+    </main>
   );
 }
 
-function IconBtn({ label, children, ...props }: { label: string; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button type="button" aria-label={label} title={label} className="grid h-10 w-10 place-items-center rounded-xl text-foreground/80 transition hover:bg-surface-raised hover:text-foreground disabled:opacity-40" {...props}>
-      {children}
-    </button>
-  );
-}
-
-function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (s: AiSource) => void; onRetry: () => void }) {
+function TurnView({ turn, onMap, onRetry }: { turn: Turn; onMap: (source: AiSource) => void; onRetry: () => void }) {
   const loading = !turn.answer && !turn.error;
   return (
-    <article>
-      <p className="mb-4 ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed font-medium text-primary-foreground">{turn.question}</p>
-      <div className="relative overflow-hidden px-1 py-2 sm:px-2">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-3">
-          <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-highlight/60 text-highlight shadow-ring">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <h2 className="text-sm font-semibold">Locapp AI</h2>
-          {turn.answeredAt && (
-            <Badge variant="success" className="ml-auto">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" /> Atualizado agora
-            </Badge>
-          )}
-        </div>
-        <div className="pt-4">
+    <article className="mx-auto w-full max-w-3xl space-y-7">
+      <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-primary px-5 py-3 text-sm leading-relaxed text-primary-foreground">
+        {turn.question}
+      </p>
+
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-highlight/40 text-highlight">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1 pt-1">
           {loading && (
-            <div className="space-y-3" aria-label="A pesquisar">
-              <p className="flex items-center gap-2 text-sm text-highlight">
-                <Loader2 className="h-4 w-4 animate-spin" /> A consultar os registos da Locapp…
-              </p>
-              {[90, 75, 82].map((w) => (
-                <div key={w} className="h-3.5 animate-pulse rounded-full bg-muted" style={{ width: `${w}%` }} />
-              ))}
-            </div>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> A pensar...
+            </p>
           )}
           {turn.error && (
-            <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
-              <p className="text-foreground">{turn.error}</p>
-              <Button variant="glass" size="sm" className="mt-3" onClick={onRetry}>
-                <RotateCcw /> Tentar novamente
-              </Button>
+            <div className="text-sm text-destructive">
+              <p>{turn.error}</p>
+              <button type="button" onClick={onRetry} className="mt-2 inline-flex items-center gap-2 font-medium hover:underline">
+                <RotateCcw className="h-3.5 w-3.5" /> Tentar novamente
+              </button>
             </div>
           )}
           {turn.answer && (
-            <div className="space-y-3 text-[15px] leading-[1.75] text-foreground/90 [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:space-y-1.5">
+            <div className="prose prose-sm max-w-none text-foreground dark:prose-invert [&_a]:text-highlight [&_li]:my-1 [&_p]:my-2 [&_strong]:font-semibold">
               <ReactMarkdown>{turn.answer}</ReactMarkdown>
             </div>
           )}
-          {turn.answer && (
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-background p-4 text-sm text-muted-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
-              Preços e stock são declarados pelas empresas. Novos conteúdos aparecem aqui assim que forem publicados.
+
+          {!!turn.sources?.length && (
+            <div className="mt-7 border-t border-border/70 pt-4">
+              <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <FileText className="h-4 w-4" /> Fontes consultadas
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {turn.sources.map((source) => (
+                  <SourceItem key={`${source.kind}-${source.id}`} source={source} onMap={() => onMap(source)} />
+                ))}
+              </div>
             </div>
           )}
         </div>
       </div>
-
-      {!!turn.sources?.length && (
-        <div className="mt-5">
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-highlight">
-            <FileText className="h-4 w-4" /> Fontes consultadas
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {turn.sources.map((s) => (
-              <SourceCard key={`${s.kind}-${s.id}`} source={s} onMap={() => onMap(s)} />
-            ))}
-          </div>
-        </div>
-      )}
     </article>
   );
 }
 
-function SourceCard({ source, onMap }: { source: AiSource; onMap: () => void }) {
+function SourceItem({ source, onMap }: { source: AiSource; onMap: () => void }) {
   const Icon = source.kind === "produto" ? Package : source.kind === "empresa" ? Building2 : FileText;
   const hasMap = source.latitude != null && source.longitude != null;
   return (
-    <div className="bg-panel flex flex-col rounded-2xl border border-border p-4">
-      <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-raised text-highlight">
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{source.kind}</span>
-            {source.isDemo && <Badge variant="demo">Demo</Badge>}
-          </div>
-          <p className="truncate font-display font-semibold">{source.title}</p>
-          {source.price != null && <p className="text-sm font-semibold text-highlight">{formatPrice(source.price, source.currency)}</p>}
-          {source.kind === "produto" && source.vendorName && <p className="truncate text-xs text-muted-foreground">{source.vendorName}</p>}
-          {source.kind !== "produto" && source.summary && <p className="line-clamp-2 text-xs text-muted-foreground">{source.summary}</p>}
-        </div>
+    <div className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs">
+      <Icon className="h-4 w-4 shrink-0 text-highlight" />
+      <div className="min-w-0">
+        <p className="max-w-[13rem] truncate font-medium text-foreground">{source.title}</p>
+        {source.price != null && <p className="text-muted-foreground">{formatPrice(source.price, source.currency)}</p>}
       </div>
-      <div className="mt-3 flex items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-        {formatDate(source.updatedAt) && (
-          <span className="flex items-center gap-1">
-            <Clock3 className="h-3.5 w-3.5" /> {formatDate(source.updatedAt)}
-          </span>
-        )}
-        <span className="ml-auto flex items-center gap-3">
-          {hasMap && (
-            <button type="button" onClick={onMap} className={cn("flex items-center gap-1 font-semibold text-highlight hover:underline")}>
-              <MapPin className="h-3.5 w-3.5" /> Mapa
-            </button>
-          )}
-          {source.kind === "produto" ? (
-            <Link to="/produto/$id" params={{ id: source.id }} className="font-semibold text-highlight hover:underline">
-              Ver produto →
-            </Link>
-          ) : (
-            source.vendorId && (
-              <Link to="/empresa/$id" params={{ id: source.vendorId }} className="font-semibold text-highlight hover:underline">
-                Ver empresa →
-              </Link>
-            )
-          )}
-        </span>
-      </div>
+      {hasMap && (
+        <button type="button" onClick={onMap} aria-label={`Ver ${source.title} no mapa`} className="ml-1 rounded-md p-1 text-highlight hover:bg-muted">
+          <MapPin className="h-4 w-4" />
+        </button>
+      )}
+      {source.kind === "produto" ? (
+        <Link to="/produto/$id" params={{ id: source.id }} className="ml-1 shrink-0 font-semibold text-highlight hover:underline">Abrir</Link>
+      ) : source.vendorId ? (
+        <Link to="/empresa/$id" params={{ id: source.vendorId }} className="ml-1 shrink-0 font-semibold text-highlight hover:underline">Abrir</Link>
+      ) : null}
     </div>
   );
 }
