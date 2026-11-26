@@ -1,20 +1,20 @@
-import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Lightweight Locapp wordmark.
- * The original image assets were hosted by the Lovable asset proxy and returned
- * 404 after deployment on the standalone Vercel domain. Use a local icon and
- * text so the brand remains visible independently of that proxy.
+ * Locapp brand mark.
+ * Uses the favicon shipped in /public so the logo does not depend on
+ * the former Lovable asset proxy.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
+    <img
+      src="/favicon.png"
+      alt=""
       aria-hidden="true"
-      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground", className)}
-    >
-      <MapPin className="h-5 w-5" strokeWidth={2.4} />
-    </span>
+      className={cn("h-9 w-9 shrink-0 object-contain", className)}
+      width={48}
+      height={48}
+    />
   );
 }
 
