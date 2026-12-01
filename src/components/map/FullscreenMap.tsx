@@ -6,26 +6,44 @@ import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useGeolocation } from "@/hooks/use-geolocation";
-import { directionsUrl, distanceKm, hasCoords, type PublicVendor } from "@/lib/locapp";
+import { distanceKm, hasCoords, type PublicVendor } from "@/lib/locapp";
 import { cn } from "@/lib/utils";
+import type { RouteInfo } from "./map-types";
 
 export function FullscreenMap({
   open,
   onClose,
   vendors,
   initialSelectedId,
+  startRoute = false,
 }: {
   open: boolean;
   onClose: () => void;
   vendors: PublicVendor[];
   initialSelectedId?: string | null;
+  /** Open straight into the route to the selected establishment. */
+  startRoute?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(initialSelectedId ?? null);
   const geo = useGeolocation();
+  const [routing, setRouting] = useState(false);
+  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
+
+  function startRouting() {
+    setRouting(true);
+    setRouteInfo(null);
+    setRouteError(null);
+    if (!geo.position) geo.locate();
+  }
 
   useEffect(() => {
-    if (open) setSelected(initialSelectedId ?? null);
-  }, [open, initialSelectedId]);
+    if (!open) return;
+    setSelected(initialSelectedId ?? null);
+    if (startRoute && initialSelectedId) startRouting();
+    else setRouting(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialSelectedId, startRoute]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +69,10 @@ export function FullscreenMap({
     [vendors],
   );
   const vendor = vendors.find((v) => v.id === selected) ?? null;
+  const route =
+    routing && geo.position && vendor && hasCoords(vendor)
+      ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number] }
+      : null;
 
   if (!open) return null;
 
@@ -71,7 +93,15 @@ export function FullscreenMap({
           className="absolute inset-0"
           markers={markers}
           selectedId={selected}
-          onMarkerClick={setSelected}
+          onMarkerClick={(id) => {
+            setSelected(id);
+            setRouting(false);
+          }}
+          route={route}
+          onRouteInfo={(info, err) => {
+            setRouteInfo(info);
+            setRouteError(err ?? null);
+          }}
           userLocation={geo.position}
           fitToMarkers={!initialSelectedId}
         />
@@ -85,7 +115,7 @@ export function FullscreenMap({
                   <h3 className="truncate font-display text-lg font-semibold">{vendor.business_name}</h3>
                   {vendor.business_type && <p className="text-sm text-highlight/90">{vendor.business_type}</p>}
                 </div>
-                <button type="button" onClick={() => setSelected(null)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <button type="button" onClick={() => { setSelected(null); setRouting(false); }} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -98,6 +128,17 @@ export function FullscreenMap({
                   </span>
                 )}
               </p>
+              {routing && (
+                <p className="mt-3 rounded-xl bg-surface-raised px-3 py-2 text-sm" aria-live="polite">
+                  {geo.status === "loading"
+                    ? "A obter a sua localização…"
+                    : geo.message && !geo.position
+                      ? geo.message
+                      : routeInfo
+                        ? <><strong>{(routeInfo.distanceM / 1000).toFixed(1)} km</strong> · cerca de <strong>{Math.max(1, Math.round(routeInfo.durationS / 60))} min</strong> de carro</>
+                        : routeError ?? "A calcular o percurso…"}
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="hero" size="sm" asChild>
                   <Link to="/empresa/$id" params={{ id: vendor.id }} onClick={onClose}>
@@ -105,10 +146,8 @@ export function FullscreenMap({
                   </Link>
                 </Button>
                 {hasCoords(vendor) && (
-                  <Button variant="glass" size="sm" asChild>
-                    <a href={directionsUrl(vendor.latitude, vendor.longitude)} target="_blank" rel="noreferrer">
-                      <Navigation /> Rota
-                    </a>
+                  <Button variant={routing ? "hero" : "glass"} size="sm" onClick={routing ? () => setRouting(false) : startRouting}>
+                    <Navigation /> {routing ? "Parar rota" : "Rota"}
                   </Button>
                 )}
                 {vendor.phone && (

@@ -341,11 +341,24 @@
 }
 /* Calmer rendering of the standard OpenStreetMap tiles */
 .locapp-tiles {
-  filter: saturate(0.7) contrast(0.98);
+  /* Full street detail: roads and names stay clearly visible */
+  filter: contrast(1.04);
+}
+.locapp-route {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.locapp-route-casing {
+  stroke: var(--background);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
 /* Dark map: inverted standard tiles, kept muted */
 .dark .locapp-tiles {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.45);
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.95) saturate(0.6);
 }
 .leaflet-control-attribution {
   background: color-mix(in oklab, var(--background) 80%, transparent) !important;

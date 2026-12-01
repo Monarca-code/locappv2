@@ -17,4 +17,9 @@ export type LeafletMapProps = {
   fitToMarkers?: boolean | undefined;
   onMapClick?: (lat: number, lng: number) => void | undefined;
   className?: string | undefined;
+  /** Draws a driving route inside the map (from → to). */
+  route?: { from: [number, number]; to: [number, number] } | null | undefined;
+  onRouteInfo?: ((info: RouteInfo | null, error?: string) => void) | undefined;
 };
+
+export type RouteInfo = { distanceM: number; durationS: number };

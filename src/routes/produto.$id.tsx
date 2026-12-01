@@ -6,7 +6,6 @@ import { productQuery } from "@/lib/queries";
 import {
   PRODUCT_CATEGORIES,
   businessTypeLabel,
-  directionsUrl,
   formatDate,
   formatPrice,
   hasCoords,
@@ -14,6 +13,7 @@ import {
   whatsappUrl,
 } from "@/lib/locapp";
 import { MapView } from "@/components/map/MapView";
+import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryIcon, ProductIcon } from "@/components/catalog/CategoryIcon";
 import { EmptyState } from "@/components/catalog/SectionHeading";
@@ -64,6 +64,7 @@ function ProductPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(productQuery(id));
   const [active, setActive] = useState(0);
+  const [routeOpen, setRouteOpen] = useState(false);
   if (!data) return null;
   const { product, vendor, similar, moreFromVendor } = data;
   const images = (product.image_urls ?? []).map((u) => mediaUrl(u)).filter((u): u is string => !!u);
@@ -171,9 +172,9 @@ function ProductPage() {
             )}
             {vendor && hasCoords(vendor) && (
               <Button variant="glass" asChild>
-                <a href={directionsUrl(vendor.latitude, vendor.longitude)} target="_blank" rel="noreferrer">
+                <button type="button" onClick={() => setRouteOpen(true)}>
                   <Navigation /> Rota
-                </a>
+                </button>
               </Button>
             )}
             <ShareButton title={product.name} text={`${product.name} na Locapp`} className="last:odd:col-span-2" />
@@ -261,6 +262,9 @@ function ProductPage() {
             ))}
           </div>
         </section>
+      )}
+      {vendor && (
+        <FullscreenMap open={routeOpen} onClose={() => setRouteOpen(false)} vendors={[vendor]} initialSelectedId={vendor.id} startRoute />
       )}
     </div>
   );

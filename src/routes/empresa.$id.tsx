@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
-import { directionsUrl, formatDate, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
+import { formatDate, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
 import { MapView } from "@/components/map/MapView";
+import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { EmptyState } from "@/components/catalog/SectionHeading";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/empresa/$id")({
 function CompanyPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(vendorQuery(id));
+  const [routeOpen, setRouteOpen] = useState(false);
   if (!data) return null;
   const { vendor, products } = data;
   const img = mediaUrl(vendor.image_url);
@@ -103,9 +105,9 @@ function CompanyPage() {
             )}
             {hasCoords(vendor) && (
               <Button variant="glass" asChild>
-                <a href={directionsUrl(vendor.latitude, vendor.longitude)} target="_blank" rel="noreferrer">
+                <button type="button" onClick={() => setRouteOpen(true)}>
                   <Navigation /> Rota
-                </a>
+                </button>
               </Button>
             )}
             <ShareButton title={vendor.business_name} text={`${vendor.business_name} na Locapp`} className="last:odd:col-span-2" />
@@ -144,6 +146,7 @@ function CompanyPage() {
         )}
         <p className="mt-6 text-sm text-muted-foreground">Confirme sempre o preço e a disponibilidade diretamente com a empresa.</p>
       </section>
+      <FullscreenMap open={routeOpen} onClose={() => setRouteOpen(false)} vendors={[vendor]} initialSelectedId={vendor.id} startRoute />
     </div>
   );
 }

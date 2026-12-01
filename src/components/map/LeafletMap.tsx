@@ -30,6 +30,8 @@ export default function LeafletMap({
   fitToMarkers = false,
   onMapClick,
   className,
+  route,
+  onRouteInfo,
 }: LeafletMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -40,6 +42,9 @@ export default function LeafletMap({
   const mapClickRef = useRef(onMapClick);
   mapClickRef.current = onMapClick;
   const boundsRef = useRef<L.LatLngBounds | null>(null);
+  const routeLayer = useRef<L.LayerGroup | null>(null);
+  const routeInfoRef = useRef(onRouteInfo);
+  routeInfoRef.current = onRouteInfo;
   const userMoved = useRef(false);
 
   useEffect(() => {
@@ -56,13 +61,16 @@ export default function LeafletMap({
       attributionControl: true,
     });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
+      maxZoom: 20,
+      maxNativeZoom: 19,
+      detectRetina: true,
       className: "locapp-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
     meLayer.current = L.layerGroup().addTo(m);
+    routeLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     m.on("dragstart", () => (userMoved.current = true));
     el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
@@ -119,9 +127,45 @@ export default function LeafletMap({
     if (userLocation) {
       userMoved.current = true;
       L.marker(userLocation, { icon: meIcon() }).bindTooltip("Está aqui").addTo(g);
-      m.flyTo(userLocation, 15, { duration: 0.9 });
+      if (!route) m.flyTo(userLocation, 15, { duration: 0.9 });
     }
   }, [userLocation]);
+
+  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")}` : "";
+  useEffect(() => {
+    const m = map.current;
+    const g = routeLayer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    if (!route) return;
+    let cancelled = false;
+    const [fLat, fLng] = route.from;
+    const [tLat, tLng] = route.to;
+    // Free OSRM road router: real streets, drawn inside the Locapp map.
+    fetch(`https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
+        if (cancelled) return;
+        const best = d.routes?.[0];
+        if (d.code !== "Ok" || !best) throw new Error("no-route");
+        const pts = best.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
+        L.polyline(pts, { className: "locapp-route-casing", weight: 9 }).addTo(g);
+        const line = L.polyline(pts, { className: "locapp-route", weight: 5 }).addTo(g);
+        userMoved.current = true;
+        m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
+        routeInfoRef.current?.({ distanceM: best.distance, durationS: best.duration });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        L.polyline([route.from, route.to], { className: "locapp-route", weight: 4, dashArray: "6 8" }).addTo(g);
+        m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
+        routeInfoRef.current?.(null, "Não foi possível calcular o percurso pelas ruas. Mostramos a linha direta.");
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
 
   return <div ref={el} className={["isolate", className].filter(Boolean).join(" ")} />;
 }
