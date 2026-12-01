@@ -30,6 +30,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           content?: string | null
@@ -70,6 +71,7 @@ export type Database = {
           new_id: string
           source_table: string
         }
+        ComputedFields: never
         Insert: {
           imported_at?: string
           legacy_id: string
@@ -106,6 +108,7 @@ export type Database = {
           updated_at: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           brand?: string | null
@@ -176,6 +179,7 @@ export type Database = {
           verification_status: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           business_name: string
