@@ -26,7 +26,7 @@ import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Logo } from "./Logo";
-import { ThemeSetting, ThemeToggle } from "./ThemeToggle";
+import { ThemeSetting } from "./ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyVendors } from "@/hooks/use-my-vendors";
 import { useSignedUrls } from "@/lib/media";
@@ -102,7 +102,6 @@ export function SiteHeader() {
 
           <div className="ml-auto flex items-center gap-2">
             <AreaPicker />
-            <ThemeToggle />
             <Notifications />
             <AccountButton />
           </div>
