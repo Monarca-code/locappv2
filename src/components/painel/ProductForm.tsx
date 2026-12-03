@@ -77,7 +77,7 @@ export function ProductForm({
         description: f.description.trim(),
         stock_quantity: profile.stockLabel === null ? null : f.available && Number.isFinite(stock) ? Math.max(0, Math.round(stock)) : 0,
         available: f.available,
-        status: f.publish ? "published" : "draft",
+        status: (f.publish ? "published" : "draft") as "published" | "draft",
         image_urls: images,
       };
       const jwt = await createAccessToken();

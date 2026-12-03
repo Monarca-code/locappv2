@@ -62,7 +62,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       };
       if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
       const jwt = await createAccessToken();
-      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload } });
+      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...payload, latitude: payload.latitude, longitude: payload.longitude } as typeof payload & { latitude: number; longitude: number } } });
     },
     onSuccess: async (id) => {
       toast.success(vendor ? "Perfil atualizado" : "Estabelecimento registado! Já pode publicar.");

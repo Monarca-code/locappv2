@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { hasCoords } from "@/lib/locapp";

@@ -405,7 +405,7 @@ function Notifications() {
 function AccountButton() {
   const { user } = useAuth();
   const vendors = useMyVendors(user?.id);
-  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const meta = (user?.prefs ?? {}) as Record<string, unknown>;
   const profilePhoto = typeof meta["avatar_url"] === "string" ? (meta["avatar_url"] as string) : typeof meta["picture"] === "string" ? (meta["picture"] as string) : null;
   const vendorPath = vendors.data?.find((v) => v.image_url)?.image_url ?? null;
   const signed = useSignedUrls(!profilePhoto && vendorPath ? [vendorPath] : []);

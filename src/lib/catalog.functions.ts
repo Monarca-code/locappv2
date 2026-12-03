@@ -12,7 +12,7 @@ async function catalog() {
   const products = productRows.filter(isPublishedProduct).filter((r) => vendorMap.has(String(rowData(r).vendor_id)));
   return { vendorRows: approved, vendorMap, productRows: products };
 }
-function countProducts(rows: typeof catalog extends () => Promise<infer T> ? T["productRows"] : never) {
+function countProducts(rows: Awaited<ReturnType<typeof catalog>>["productRows"]) {
   const counts = new Map<string, number>();
   for (const row of rows) {
     const id = String(rowData(row).vendor_id ?? "");
@@ -52,7 +52,7 @@ export const listProducts = createServerFn({ method: "GET" })
     const { vendorMap, productRows } = await catalog();
     let rows = productRows.map((r) => mapProduct(r, vendorMap.get(String(rowData(r).vendor_id))));
     if (data.vendorId) rows = rows.filter((p) => p.vendor_id === data.vendorId);
-    if (data.category) rows = rows.filter((p) => sanitize(p.category) === sanitize(data.category!));
+    if (data.category) rows = rows.filter((p) => sanitize(p.category ?? "") === sanitize(data.category!));
     if (data.q) rows = rows.filter((p) => [p.name, p.brand, p.category, p.description].some((x) => matches(x, sanitize(data.q!))));
     rows.sort((a, b) => productOrder(a, b, data.sort ?? "recent"));
     return rows.slice(0, data.limit ?? 60);
@@ -98,7 +98,7 @@ export const getProduct = createServerFn({ method: "GET" })
     if (!row) return null;
     const product = mapProduct(row, vendorMap.get(String(rowData(row).vendor_id)));
     const vendorId = product.vendor_id;
-    const similar = productRows.filter((r) => appwriteId(r) !== data.id && String(rowData(r).vendor_id) !== vendorId && sanitize(rowData(r).name) === sanitize(product.name))
+    const similar = productRows.filter((r) => appwriteId(r) !== data.id && String(rowData(r).vendor_id) !== vendorId && sanitize(String(rowData(r).name ?? "")) === sanitize(product.name))
       .slice(0, 12).map((r) => mapProduct(r, vendorMap.get(String(rowData(r).vendor_id))));
     const moreFromVendor = productRows.filter((r) => appwriteId(r) !== data.id && String(rowData(r).vendor_id) === vendorId)
       .slice(0, 8).map((r) => mapProduct(r, vendorMap.get(vendorId)));
