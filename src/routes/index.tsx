@@ -29,12 +29,12 @@ export const Route = createFileRoute("/")({
       { title: "Locapp | Encontre o que precisa, mais perto de si" },
       {
         name: "description",
-        content: "Descubra farmácias e produtos em Luanda, compare preços publicados pelas empresas e pesquise com IA.",
+        content: "Descubra farmácias e produtos no país, compare preços publicados pelas empresas e pesquise com IA.",
       },
       { property: "og:title", content: "Locapp — Encontre o que precisa, mais perto de si" },
       {
         property: "og:description",
-        content: "Farmácias, produtos e preços em Luanda num mapa interativo, com pesquisa inteligente.",
+        content: "Farmácias, produtos e preços no país num mapa interativo, com pesquisa inteligente.",
       },
     ],
   }),
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const SUGGESTIONS = ["Farmácias abertas 24 horas", "Preço de termómetro digital", "Fraldas para bebé em Talatona"];
+const SUGGESTIONS = ["Farmácias abertas 24 horas", "Preço de termómetro digital", "Fraldas para bebé perto de mim"];
 
 function Home() {
   const { data: vendors } = useSuspenseQuery(vendorsQuery());
@@ -97,7 +97,7 @@ function Home() {
         <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-3xl text-center">
             <h1 id="home-title" className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">Encontre o que precisa.<br /><span className="text-gradient">Mais perto de si.</span></h1>
-            <p className="mt-3 text-sm text-foreground/80 sm:text-base">Pesquise produtos, preços e estabelecimentos em Luanda.</p>
+            <p className="mt-3 text-sm text-foreground/80 sm:text-base">Pesquise produtos, preços e estabelecimentos no país.</p>
             <form className="shadow-card mt-6 flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit(query); }} role="search">
               <label htmlFor="home-query" className="sr-only">O que pretende encontrar?</label>
               <div className="flex flex-1 items-center gap-3 rounded-xl border border-input bg-background px-4 focus-within:border-highlight/60">
@@ -124,7 +124,7 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="nearby-title">
         <SectionHeading
           eyebrow="Perto de si"
-          title={<span id="nearby-title">Estabelecimentos em Luanda</span>}
+          title={<span id="nearby-title">Estabelecimentos no país</span>}
           description="Empresas com produtos publicados na Locapp. Deslize para ver mais."
           action={
             <div className="flex items-center gap-2">
