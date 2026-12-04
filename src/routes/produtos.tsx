@@ -27,8 +27,8 @@ export const Route = createFileRoute("/produtos")({
   head: () => ({
     meta: [
       { title: "Produtos e preços | Locapp" },
-      { name: "description", content: "Compare preços de produtos de saúde e higiene publicados por estabelecimentos em Luanda." },
-      { property: "og:title", content: "Produtos e preços em Luanda — Locapp" },
+      { name: "description", content: "Compare preços de produtos de saúde e higiene publicados por estabelecimentos no país." },
+      { property: "og:title", content: "Produtos e preços no país — Locapp" },
       { property: "og:description", content: "Pesquise e compare preços publicados pelas empresas na Locapp." },
     ],
   }),
