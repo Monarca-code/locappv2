@@ -1,32 +1,72 @@
-const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") || "https://fra.cloud.appwrite.io/v1";
-const projectId = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
+import { Account, Client, OAuthProvider } from "appwrite";
+import { Browser } from "@capacitor/browser";
+import { Capacitor } from "@capacitor/core";
 
-export type AppwriteUser = { $id: string; id: string; email: string; name?: string; status?: boolean; prefs?: Record<string, unknown> };
+const endpoint =
+  (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.replace(/\/+$/, "") ||
+  "https://fra.cloud.appwrite.io/v1";
+
+const projectId =
+  (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) || "6ab3b4f60024bedabd55";
+
+const callbackUrl = "appwrite-callback-6ab3b4f60024bedabd55://localhost";
+
+const client = new Client().setEndpoint(endpoint).setProject(projectId);
+
+const account = new Account(client);
+
+export type AppwriteUser = {
+  $id: string;
+  id: string;
+  email: string;
+  name?: string;
+  status?: boolean;
+  prefs?: Record<string, unknown>;
+};
 
 function headers(json = true): HeadersInit {
-  if (!projectId) throw new Error("VITE_APPWRITE_PROJECT_ID não está configurado.");
-  return { "X-Appwrite-Project": projectId, ...(json ? { "Content-Type": "application/json" } : {}) };
+  if (!projectId) {
+    throw new Error("VITE_APPWRITE_PROJECT_ID não está configurado.");
+  }
+
+  return {
+    "X-Appwrite-Project": projectId,
+    ...(json ? { "Content-Type": "application/json" } : {}),
+  };
 }
 
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`${endpoint}${path}`, {
-    method, headers: headers(), credentials: "include",
+    method,
+    headers: headers(),
+    credentials: "include",
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    const message = typeof data.message === "string" ? data.message : "Não foi possível concluir a operação.";
-    const error = new Error(message) as Error & { code?: number; type?: string };
+    const message =
+      typeof data.message === "string" ? data.message : "Não foi possível concluir a operação.";
+
+    const error = new Error(message) as Error & {
+      code?: number;
+      type?: string;
+    };
+
     error.code = data.code;
     error.type = data.type;
     throw error;
   }
+
   return data as T;
 }
 
 export async function getCurrentUser(): Promise<AppwriteUser | null> {
-  try { const user = await request<Omit<AppwriteUser, "id">>("/account"); return { ...user, id: user.$id }; }
-  catch (error) {
+  try {
+    const user = await request<Omit<AppwriteUser, "id">>("/account");
+    return { ...user, id: user.$id };
+  } catch (error) {
     if ((error as { code?: number }).code === 401) return null;
     throw error;
   }
@@ -43,7 +83,13 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signUp(email: string, password: string, name = "") {
-  await request("/account", "POST", { userId: crypto.randomUUID(), email, password, name });
+  await request("/account", "POST", {
+    userId: crypto.randomUUID(),
+    email,
+    password,
+    name,
+  });
+
   await signIn(email, password);
 }
 
@@ -57,13 +103,62 @@ export async function sendPasswordRecovery(email: string, url: string) {
 }
 
 export async function completePasswordRecovery(userId: string, secret: string, password: string) {
-  return request("/account/recovery", "PUT", { userId, secret, password, passwordAgain: password });
+  return request("/account/recovery", "PUT", {
+    userId,
+    secret,
+    password,
+    passwordAgain: password,
+  });
 }
 
 export function signInWithGoogle(redirectUrl: string) {
   const url = new URL(`${endpoint}/account/sessions/oauth2/google`);
+
   url.searchParams.set("project", projectId);
   url.searchParams.set("success", redirectUrl);
   url.searchParams.set("failure", redirectUrl);
+
   window.location.assign(url.toString());
+}
+
+export async function startGoogleOAuthMobile() {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Esta operação só está disponível na aplicação móvel.");
+  }
+
+  const loginUrl = new URL(`${endpoint}/account/tokens/oauth2/${OAuthProvider.Google}`);
+
+  loginUrl.searchParams.set("project", projectId);
+  loginUrl.searchParams.set("success", callbackUrl);
+  loginUrl.searchParams.set("failure", callbackUrl);
+
+  await Browser.open({
+    url: loginUrl.toString(),
+  });
+}
+
+export async function completeGoogleOAuthMobile(callback: string) {
+  const url = new URL(callback);
+
+  if (url.protocol !== "appwrite-callback-6ab3b4f60024bedabd55:") {
+    throw new Error("Endereço de retorno OAuth inválido.");
+  }
+
+  const error = url.searchParams.get("error");
+  if (error) {
+    throw new Error(
+      url.searchParams.get("error_description") || "A autenticação com Google não foi concluída.",
+    );
+  }
+
+  const userId = url.searchParams.get("userId");
+  const secret = url.searchParams.get("secret");
+
+  if (!userId || !secret) {
+    throw new Error("O retorno do Google não contém os dados necessários.");
+  }
+
+  await account.createSession({ userId, secret });
+
+  window.dispatchEvent(new Event("locapp:auth-changed"));
 }

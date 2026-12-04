@@ -1,9 +1,16 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Loader2, MailCheck, ShieldCheck } from "lucide-react";
-import { signIn, signUp, sendPasswordRecovery, signInWithGoogle } from "@/lib/appwrite-auth";
+import {
+  signIn,
+  signUp,
+  sendPasswordRecovery,
+  signInWithGoogle,
+  startGoogleOAuthMobile,
+} from "@/lib/appwrite-auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,16 +18,25 @@ import { Label } from "@/components/ui/label";
 import { LogoMark } from "@/components/site/Logo";
 import { cn } from "@/lib/utils";
 
-const schema = z.object({ redirect: z.string().optional(), modo: z.enum(["entrar", "registar"]).optional() });
+const schema = z.object({
+  redirect: z.string().optional(),
+  modo: z.enum(["entrar", "registar"]).optional(),
+});
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s) => schema.parse(s),
   head: () => ({
     meta: [
       { title: "Entrar ou criar conta | Locapp" },
-      { name: "description", content: "Aceda à sua conta Locapp para gerir a sua empresa e publicar produtos." },
+      {
+        name: "description",
+        content: "Aceda à sua conta Locapp para gerir a sua empresa e publicar produtos.",
+      },
       { property: "og:title", content: "Entrar na Locapp" },
-      { property: "og:description", content: "Crie a conta da sua empresa e publique produtos em Luanda." },
+      {
+        property: "og:description",
+        content: "Crie a conta da sua empresa e publique produtos em Luanda.",
+      },
     ],
   }),
   component: AuthPage,
@@ -44,6 +60,23 @@ function AuthPage() {
   useEffect(() => {
     if (user) navigate({ to, replace: true });
   }, [user, to, navigate]);
+
+  useEffect(() => {
+    const handleAuthError = (event: Event) => {
+      const customEvent = event as CustomEvent<{ message?: string }>;
+
+      toast.error(
+        customEvent.detail?.message ||
+          "Não foi possível concluir o login com Google.",
+      );
+    };
+
+    window.addEventListener("locapp:auth-error", handleAuthError);
+
+    return () => {
+      window.removeEventListener("locapp:auth-error", handleAuthError);
+    };
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -76,7 +109,15 @@ function AuthPage() {
   }
 
   async function google() {
-    try { signInWithGoogle(window.location.origin + "/auth"); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível entrar com Google."); }
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await startGoogleOAuthMobile();
+      } else {
+        signInWithGoogle(window.location.origin + "/auth");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível entrar com Google.");
+    }
   }
 
   return (
@@ -87,7 +128,11 @@ function AuthPage() {
           Gerir a sua empresa <span className="text-gradient">nunca foi tão simples.</span>
         </h1>
         <ul className="mt-8 space-y-4 text-foreground/85">
-          {["Publique produtos e preços em minutos", "Fotografias diretamente do telemóvel", "Só a sua conta edita os seus produtos"].map((t) => (
+          {[
+            "Publique produtos e preços em minutos",
+            "Fotografias diretamente do telemóvel",
+            "Só a sua conta edita os seus produtos",
+          ].map((t) => (
             <li key={t} className="flex items-center gap-3">
               <ShieldCheck className="h-5 w-5 text-highlight" /> {t}
             </li>
@@ -100,7 +145,11 @@ function AuthPage() {
           <LogoMark className="h-10 w-10" />
           <div>
             <h2 className="font-display text-xl font-bold">
-              {mode === "entrar" ? "Entrar" : mode === "registar" ? "Criar conta empresarial" : "Recuperar palavra-passe"}
+              {mode === "entrar"
+                ? "Entrar"
+                : mode === "registar"
+                  ? "Criar conta empresarial"
+                  : "Recuperar palavra-passe"}
             </h2>
             <p className="text-sm text-muted-foreground">Para empresas e prestadores de serviços</p>
           </div>
@@ -116,7 +165,10 @@ function AuthPage() {
                   setMode(m);
                   setSent(null);
                 }}
-                className={cn("rounded-lg py-2 text-sm font-semibold transition", mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+                className={cn(
+                  "rounded-lg py-2 text-sm font-semibold transition",
+                  mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+                )}
               >
                 {m === "entrar" ? "Entrar" : "Registar"}
               </button>
@@ -128,7 +180,14 @@ function AuthPage() {
           <div className="mt-6 rounded-2xl border border-success/40 bg-success/10 p-5 text-sm">
             <MailCheck className="mb-2 h-6 w-6 text-success" />
             {sent}
-            <button type="button" className="mt-3 block font-semibold text-highlight" onClick={() => { setSent(null); setMode("entrar"); }}>
+            <button
+              type="button"
+              className="mt-3 block font-semibold text-highlight"
+              onClick={() => {
+                setSent(null);
+                setMode("entrar");
+              }}
+            >
               Voltar a entrar
             </button>
           </div>
@@ -141,25 +200,61 @@ function AuthPage() {
                   onClick={google}
                   className="btn-google mt-6 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-surface"
                 >
-                  <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                    />
+                  </svg>
                   Continuar com Google
                 </button>
                 <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" /> ou com e-mail <span className="h-px flex-1 bg-border" />
+                  <span className="h-px flex-1 bg-border" /> ou com e-mail{" "}
+                  <span className="h-px flex-1 bg-border" />
                 </div>
               </>
             )}
             <form onSubmit={submit} className={cn("space-y-4", mode === "recuperar" && "mt-6")}>
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>
-                <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@empresa.ao" />
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nome@empresa.ao"
+                />
               </div>
               {mode !== "recuperar" && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password">Palavra-passe</Label>
                     {mode === "entrar" && (
-                      <button type="button" className="text-xs font-semibold text-highlight" onClick={() => setMode("recuperar")}>
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-highlight"
+                        onClick={() => setMode("recuperar")}
+                      >
                         Esqueceu-se?
                       </button>
                     )}
@@ -178,10 +273,18 @@ function AuthPage() {
               )}
               <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />}
-                {mode === "entrar" ? "Entrar" : mode === "registar" ? "Criar conta" : "Enviar ligação"}
+                {mode === "entrar"
+                  ? "Entrar"
+                  : mode === "registar"
+                    ? "Criar conta"
+                    : "Enviar ligação"}
               </Button>
               {mode === "recuperar" && (
-                <button type="button" className="w-full text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode("entrar")}>
+                <button
+                  type="button"
+                  className="w-full text-sm text-muted-foreground hover:text-foreground"
+                  onClick={() => setMode("entrar")}
+                >
                   Voltar
                 </button>
               )}
