@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { to: "/", label: "Início" },
   { to: "/estabelecimentos", label: "Estabelecimentos" },
-  { to: "/farmacias", label: "Farmácias" },
   { to: "/produtos", label: "Produtos e preços" },
   { to: "/pesquisa-ia", label: "Pesquisa IA" },
   { to: "/para-negocios", label: "Para negócios" },
@@ -181,7 +180,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
         </MenuGroup>
 
         <MenuGroup title="Estabelecimentos">
-          {CATEGORIES.map((c) => {
+          {CATEGORIES.filter((c) => c.key !== "farmacia").map((c) => {
             const n = counts?.[c.key] ?? 0;
             return (
               <CategoryLink key={c.key} category={c.key} className={itemClass} tabIndex={tab} onClick={onNavigate}>
