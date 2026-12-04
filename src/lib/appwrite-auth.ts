@@ -83,14 +83,17 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signUp(email: string, password: string, name = "") {
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedName = name.trim();
+
   await request("/account", "POST", {
     userId: crypto.randomUUID(),
-    email,
+    email: normalizedEmail,
     password,
-    name,
+    ...(normalizedName ? { name: normalizedName } : {}),
   });
 
-  await signIn(email, password);
+  await signIn(normalizedEmail, password);
 }
 
 export async function signOut() {
