@@ -47,6 +47,14 @@ async function getCachedDocs(): Promise<Doc[]> {
  }
 }
 
+const GREETINGS = new Set([
+ "oi", "ola", "ola locapp", "oi locapp", "bom dia", "boa tarde", "boa noite",
+ "hey", "hello", "hi", "tudo bem", "como estas", "como vai", "obrigado",
+ "obrigada", "valeu", "quem es", "o que podes fazer", "ola tudo bem", "oi tudo bem"
+]);
+function isGreeting(question: string) {
+ return GREETINGS.has(norm(question).replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim());
+}
 const SYSTEM=`És o assistente de pesquisa da Locapp. Responde em português europeu, de forma directa e concisa.
 Usa exclusivamente os registos publicados fornecidos. Não inventes nem completes informação em falta.
 Selecciona apenas resultados que respondam directamente à pergunta. Ignora empresas, produtos e conteúdos apenas vagamente relacionados.
@@ -120,5 +128,5 @@ export async function runAiSearch(question:string){
   throw new AiSearchError("A pesquisa inteligente está temporariamente indisponível. Tente novamente.","unavailable");
  }
  if(!answer)throw new AiSearchError("Não foi possível gerar uma resposta. Tente reformular a pergunta.","unavailable");
- const sources:AiSource[]=ranked.slice(0,8).map(({text:_text,...rest})=>rest);return {answer,sources,answeredAt:new Date().toISOString()};
+ const sources:AiSource[]=usedSourceNumbers.map((number)=>ranked[number-1]).filter((doc):doc is Doc=>Boolean(doc)).map(({text:_text,...rest})=>rest);return {answer,sources,answeredAt:new Date().toISOString()};
 }
