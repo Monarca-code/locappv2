@@ -108,7 +108,7 @@ function Home() {
             </form>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Button variant="glass" size="lg" onClick={() => openMap()}><Compass /> Ver mapa</Button>
-              <Button variant="glass" size="lg" asChild><Link to="/farmacias">Farmácias <ArrowRight /></Link></Button>
+              <Button variant="glass" size="lg" asChild><Link to="/estabelecimentos" search={{ categoria: "atm" }}>ATM <ArrowRight /></Link></Button>
             </div>
           </div>
         </div>
