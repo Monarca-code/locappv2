@@ -7,9 +7,9 @@ export const Route = createFileRoute("/para-negocios")({
   head: () => ({
     meta: [
       { title: "Para negócios — Publique produtos | Locapp" },
-      { name: "description", content: "Crie a conta da sua farmácia ou loja em Luanda e publique produtos, preços e stock na Locapp." },
+      { name: "description", content: "Crie a conta da sua farmácia ou loja no país e publique produtos, preços e stock na Locapp." },
       { property: "og:title", content: "Publique o seu negócio na Locapp" },
-      { property: "og:description", content: "Chegue a mais clientes em Luanda: publique produtos, preços e localização." },
+      { property: "og:description", content: "Chegue a mais clientes no país: publique produtos, preços e localização." },
     ],
   }),
   component: ForBusiness,
@@ -31,7 +31,7 @@ function ForBusiness() {
         <div>
           <p className="eyebrow">Para farmácias e negócios</p>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-6xl">
-            Coloque o seu negócio <span className="text-gradient">no mapa de Luanda.</span>
+            Coloque o seu negócio <span className="text-gradient">no mapa do país.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-foreground/80">
             Quem procura um produto na Locapp encontra a sua empresa, o preço e o caminho até si. Gratuito para começar.
@@ -59,7 +59,7 @@ function ForBusiness() {
               <div>
                 <p className="font-display font-semibold">A sua farmácia</p>
                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5 text-highlight" /> Talatona, Luanda
+                  <MapPin className="h-3.5 w-3.5 text-highlight" /> No país
                 </p>
               </div>
             </div>
