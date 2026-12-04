@@ -15,10 +15,10 @@ import { useGeolocation } from "@/hooks/use-geolocation";
 export const Route = createFileRoute("/farmacias")({
   head: () => ({
     meta: [
-      { title: "Farmácias em Luanda | Locapp" },
-      { name: "description", content: "Encontre farmácias e lojas de saúde em Luanda no mapa, com filtro 24/24 e produtos publicados." },
-      { property: "og:title", content: "Farmácias em Luanda — Locapp" },
-      { property: "og:description", content: "Mapa de farmácias em Luanda com preços e produtos publicados pelas próprias farmácias." },
+      { title: "Farmácias no país | Locapp" },
+      { name: "description", content: "Encontre farmácias e lojas de saúde no país no mapa, com filtro 24/24 e produtos publicados." },
+      { property: "og:title", content: "Farmácias no país — Locapp" },
+      { property: "og:description", content: "Mapa de farmácias no país com preços e produtos publicados pelas próprias farmácias." },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(vendorsQuery({ category: "farmacia" })),
