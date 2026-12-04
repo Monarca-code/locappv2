@@ -197,7 +197,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
           })}
         </MenuGroup>
 
-        <MenuGroup title="Zonas de Luanda">
+        <MenuGroup title="Zonas do país">
           <div className="flex flex-wrap gap-1.5 px-3 pt-1">
             {MUNICIPALITIES.filter((m) => m !== "Luanda").map((m) => (
               <Link
@@ -272,10 +272,10 @@ function AreaPicker() {
         <button
           type="button"
           className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60 sm:inline-flex"
-          aria-label="Escolher zona de Luanda"
+          aria-label="Escolher zona do país"
         >
           <MapPin className="h-4 w-4 text-highlight" />
-          Luanda
+          No país
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
       </PopoverTrigger>
@@ -286,7 +286,7 @@ function AreaPicker() {
           onClick={() => setOpen(false)}
           className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition hover:bg-surface-raised"
         >
-          <Map className="h-4 w-4 text-highlight" /> Toda a província de Luanda
+          <Map className="h-4 w-4 text-highlight" /> No país
         </Link>
         <div className="my-1 h-px bg-border" />
         <div className="grid grid-cols-2 gap-0.5">
