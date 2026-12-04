@@ -25,6 +25,7 @@ export function FullscreenMap({
   startRoute?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(initialSelectedId ?? null);
+  const [panelVisible, setPanelVisible] = useState(true);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
@@ -40,6 +41,7 @@ export function FullscreenMap({
   useEffect(() => {
     if (!open) return;
     setSelected(initialSelectedId ?? null);
+    setPanelVisible(true);
     if (startRoute && initialSelectedId) startRouting();
     else setRouting(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,6 +97,7 @@ export function FullscreenMap({
           selectedId={selected}
           onMarkerClick={(id) => {
             setSelected(id);
+            setPanelVisible(true);
             setRouting(false);
           }}
           route={route}
@@ -107,7 +110,7 @@ export function FullscreenMap({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col items-center gap-3 p-4 sm:items-start">
-          {vendor && (
+          {vendor && panelVisible && (
             <aside className="bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-3xl border border-border p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -115,7 +118,7 @@ export function FullscreenMap({
                   <h3 className="truncate font-display text-lg font-semibold">{vendor.business_name}</h3>
                   {vendor.business_type && <p className="text-sm text-highlight/90">{vendor.business_type}</p>}
                 </div>
-                <button type="button" onClick={() => { setSelected(null); setRouting(false); }} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
                 </button>
               </div>
