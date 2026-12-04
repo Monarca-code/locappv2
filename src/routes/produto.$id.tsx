@@ -40,9 +40,9 @@ export const Route = createFileRoute("/produto/$id")({
     return {
       meta: [
         { title: `${name}${where} | Locapp` },
-        { name: "description", content: `${name}${where}: ${loaderData?.price ?? ""}. Veja a localização, contactos e compare preços em Luanda na Locapp.` },
+        { name: "description", content: `${name}${where}: ${loaderData?.price ?? ""}. Veja a localização, contactos e compare preços no país na Locapp.` },
         { property: "og:title", content: `${name} — ${loaderData?.price ?? "Locapp"}` },
-        { property: "og:description", content: `Disponível${where}. Compare preços e encontre no mapa de Luanda.` },
+        { property: "og:description", content: `Disponível${where}. Compare preços e encontre no mapa do país.` },
         { property: "og:type", content: "product" },
       ],
     };
@@ -193,7 +193,7 @@ function ProductPage() {
             <h2 id="compare-title" className="font-display text-xl font-bold sm:text-2xl">
               Compare preços
             </h2>
-            <p className="text-sm text-muted-foreground">O mesmo produto noutros estabelecimentos de Luanda.</p>
+            <p className="text-sm text-muted-foreground">O mesmo produto noutros estabelecimentos do país.</p>
           </div>
         </div>
         {similar.length ? (
