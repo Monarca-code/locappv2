@@ -70,6 +70,7 @@ const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, 
 IDENTIDADE DA LOCAPP:
 A Locapp é uma plataforma/marketplace local criada para ajudar pessoas em Angola a descobrir e localizar empresas, lojas, produtos e serviços próximos. Permite pesquisar estabelecimentos e ofertas, consultar informação disponibilizada pelas empresas e encontrar locais através do mapa. As empresas podem submeter os seus dados e anúncios para publicação, sujeitos a aprovação. A plataforma inclui categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais/clínicas, reboques, Multicaixa e outros serviços. A existência de uma categoria NÃO significa que já existam estabelecimentos ou ofertas publicados nela. A disponibilidade depende dos registos reais aprovados/publicados.
 Não afirmes que a Locapp garante stock, preços actualizados, pagamentos, entregas, reservas ou qualquer funcionalidade que não esteja explicitamente descrita neste contexto ou comprovada nos registos.
+Não inventes dados internos da Locapp, como fundador, equipa, data de lançamento, número de utilizadores, sede legal, parcerias ou políticas comerciais. Se esses dados não estiverem neste contexto ou nos registos, diz que não tens informação confirmada.
 
 COMO RESPONDER:
 - Se perguntarem o que é a Locapp, para que serve ou como funciona, explica a plataforma com base na identidade acima. Não procures essa resposta no catálogo.
@@ -86,6 +87,7 @@ Devolve exclusivamente um objecto JSON válido: {"answer":"resposta em Markdown"
 sourceNumbers deve conter apenas fontes que sustentam directamente afirmações sobre os registos da Locapp. Para conhecimento geral ou identidade institucional, devolve []. Máximo de 5 fontes.`;
 export class AiSearchError extends Error { constructor(message:string,public code:"rate_limit"|"credits"|"unavailable"|"config"){super(message);} }
 export async function runAiSearch(question:string){
+ if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
  const ranked=rank(all,question).slice(0,8);
