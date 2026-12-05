@@ -66,10 +66,18 @@ function isCatalogQuestion(question: string) {
  return /\b(produto|produtos|preco|precos|stock|estoque|disponivel|disponibilidade|empresa|empresas|loja|lojas|farmacia|farmacias|medicamento|medicamentos|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|clinica|clinicas|reboque|multicaixa|atm|morada|endereco|contacto|telefone|whatsapp|aberto|aberta|horario|perto|proximo|proxima)\b/.test(q);
 }
 function isVendorDirectoryQuestion(question: string) {
- const q = norm(question);
- const asksForCompanies = /\b(empresa|empresas|estabelecimento|estabelecimentos|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|hospitais|clinica|clinicas|reboque|multicaixa|atm)\b/.test(q);
- const asksForList = /\b(que|quis|quais|lista|listar|mostra|mostrar|existem|existe|exister|registad[oa]s?|cadastrad[oa]s?|disponiveis|publicad[oa]s?|tem|ha)\b/.test(q);
- return asksForCompanies && asksForList;
+ const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+ const words = q.split(" ").filter(Boolean);
+ const asksForBusinesses = /\b(empresa|empresas|estabelecimento|estabelecimentos|negocio|negocios|comercio|comerciante|comerciantes|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|hospitais|clinica|clinicas|oficina|oficinas|prestador|prestadores|servico|servicos|reboque|multicaixa|atm)\b/.test(q);
+ if (!asksForBusinesses) return false;
+
+ // Recognise existence, quantity, discovery, listing, registration and availability.
+ const asksForDirectory = /\b(que|quis|quais|qual|quantos|quantas|quem|onde|lista|listar|listagem|mostra|mostrar|exibe|exibir|apresenta|apresentar|ver|consultar|encontrar|encontro|procurar|procuro|conhecer|quero|saber|existe|existem|exister|ha|tem|registad[oa]s?|cadastrad[oa]s?|publicad[oa]s?|disponiveis|disponivel|funcionam|funciona|perto|proxim[oa]s?)\b/.test(q);
+ const asksToCreateBusiness = /\b(criar|crie|abrir|abra|constituir|fundar|registar|cadastrar|adicionar|publicar)\b/.test(q);
+ if (asksToCreateBusiness && !/\b(ja|existem|existe|disponiveis|lista|listar|mostra|mostrar|quais|quantos|quantas)\b/.test(q)) return false;
+
+ // Category-only prompts such as "empresas" or "farmácias" mean browse that category.
+ return asksForDirectory || words.length <= 2 || /\blocapp\b/.test(q);
 }
 const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, de forma natural, directa e útil.
 
