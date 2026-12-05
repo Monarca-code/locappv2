@@ -144,7 +144,7 @@ function Establishments() {
                   vendor={v}
                   className={selected === v.id ? "border-highlight/70 shadow-ring" : undefined}
                   distance={geo.position && hasCoords(v) ? distanceKm(geo.position, [v.latitude, v.longitude]) : null}
-                  onShowOnMap={hasCoords(v) ? () => setSelected(v.id) : undefined}
+                  onShowOnMap={hasCoords(v) ? () => { setSelected(v.id); setFull(true); } : undefined}
                 />
               ))}
             </div>
