@@ -20,3 +20,6 @@
 - [x] Fix dashboard framing on phones (content overflowing to the right)
 - [x] Several establishments per account, each with its own dashboard (switcher in the dashboard)
 - [x] Catalog stays on Lovable Cloud (owner confirmed); broken Appwrite read path reverted
+
+- [x] Compact homepage catalog and keep listing maps behind an open-map button
+- [ ] Verify updated catalog and map opening visually — blocked by the existing page-loading error

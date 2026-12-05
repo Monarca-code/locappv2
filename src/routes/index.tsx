@@ -32,6 +32,8 @@ export const Route = createFileRoute("/")({
         content: "Descubra farmácias e produtos no país, compare preços publicados pelas empresas e pesquise com IA.",
       },
       { property: "og:title", content: "Locapp — Encontre o que precisa, mais perto de si" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
         content: "Farmácias, produtos e preços no país num mapa interativo, com pesquisa inteligente.",
@@ -116,13 +118,13 @@ function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="cat-title">
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="cat-title">
         <SectionHeading eyebrow="Categorias" title={<span id="cat-title">Explore por categoria</span>} description="Saúde, alimentação, comércio, alojamento e serviços. Novas áreas abrem à medida que as empresas se registam." />
         <CategoryGrid counts={stats.categories} />
       </section>
 
       {/* NEARBY */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="nearby-title">
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="nearby-title">
         <SectionHeading
           eyebrow="Perto de si"
           title={<span id="nearby-title">Estabelecimentos no país</span>}
@@ -157,7 +159,7 @@ function Home() {
         {ordered.length ? (
           <CardRail>
             {ordered.map((v) => (
-              <VendorCard key={v.id} vendor={v} className="w-[86%] max-w-[22rem] shrink-0 snap-start sm:w-[22rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
+              <VendorCard key={v.id} vendor={v} className="w-[80%] max-w-[19rem] shrink-0 snap-start sm:w-[19rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
             ))}
           </CardRail>
         ) : (
@@ -168,7 +170,7 @@ function Home() {
       </section>
 
       {/* PRODUCTS */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" aria-labelledby="products-title">
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="products-title">
         <SectionHeading
           eyebrow="Catálogo"
           title={<span id="products-title">Produtos publicados</span>}
@@ -184,7 +186,7 @@ function Home() {
         {products.length ? (
           <CardRail>
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} className="w-[62%] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]" />
+              <ProductCard key={p.id} product={p} compact className="w-[46%] max-w-[12rem] shrink-0 snap-start sm:w-[12rem]" />
             ))}
           </CardRail>
         ) : (

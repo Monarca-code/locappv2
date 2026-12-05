@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate, formatPrice, mediaUrl, type PublicProduct } from "@/lib/locapp";
 import { cn } from "@/lib/utils";
 
-export function ProductCard({ product, cheapest, className }: { product: PublicProduct; cheapest?: boolean | undefined; className?: string | undefined }) {
+export function ProductCard({ product, cheapest, compact = false, className }: { product: PublicProduct; cheapest?: boolean | undefined; compact?: boolean; className?: string | undefined }) {
   const img = mediaUrl(product.image_urls?.[0]);
   return (
     <article
@@ -14,7 +14,7 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
         className,
       )}
     >
-      <Link to="/produto/$id" params={{ id: product.id }} className="grid-lines relative block aspect-[4/3] overflow-hidden bg-surface" tabIndex={-1}>
+      <Link to="/produto/$id" params={{ id: product.id }} className={cn("grid-lines relative block overflow-hidden bg-surface", compact ? "aspect-[3/2]" : "aspect-[4/3]")} tabIndex={-1}>
         {img ? (
           <img src={img} alt={product.name} className="h-full w-full object-cover" loading="lazy" />
         ) : (
@@ -30,24 +30,24 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
           {!product.available && <Badge variant="soon">Indisponível</Badge>}
         </div>
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+      <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "p-2.5" : "p-3 sm:p-4")}>
         {product.category && <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-highlight/90 sm:text-xs">{product.category}</p>}
-        <h3 className="mt-1 line-clamp-2 font-display text-sm font-semibold leading-snug text-foreground sm:text-base">
+        <h3 className={cn("mt-1 line-clamp-2 font-display text-sm font-semibold leading-snug text-foreground", !compact && "sm:text-base")}>
           <Link to="/produto/$id" params={{ id: product.id }} className="transition hover:text-highlight">
             {product.name}
           </Link>
         </h3>
         {product.brand && <p className="truncate text-xs text-muted-foreground sm:text-sm">{product.brand}</p>}
         {product.price == null ? (
-          <p className="mt-2.5 text-sm font-semibold text-foreground/75 sm:mt-3">Preço sob consulta</p>
+          <p className={cn("text-sm font-semibold text-foreground/75", compact ? "mt-2" : "mt-2.5 sm:mt-3")}>Preço sob consulta</p>
         ) : (
-          <p className="mt-2.5 font-display text-lg font-bold text-foreground sm:mt-3 sm:text-xl">{formatPrice(product.price, product.currency)}</p>
+          <p className={cn("font-display text-lg font-bold text-foreground", compact ? "mt-2" : "mt-2.5 sm:mt-3 sm:text-xl")}>{formatPrice(product.price, product.currency)}</p>
         )}
         {product.vendor && (
           <Link
             to="/empresa/$id"
             params={{ id: product.vendor.id }}
-            className="mt-2.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground transition hover:text-highlight sm:mt-3 sm:text-sm"
+            className={cn("flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground transition hover:text-highlight", compact ? "mt-2" : "mt-2.5 sm:mt-3 sm:text-sm")}
           >
             <MapPin className="h-3.5 w-3.5 shrink-0 text-highlight" />
             <span className="truncate">
@@ -57,7 +57,7 @@ export function ProductCard({ product, cheapest, className }: { product: PublicP
           </Link>
         )}
         {formatDate(product.updated_at) && (
-          <p className="mt-auto flex items-center gap-1.5 pt-3 text-[11px] text-muted-foreground/80 sm:text-xs" title="Data da última atualização">
+          <p className={cn("mt-auto flex items-center gap-1.5 text-[11px] text-muted-foreground/80", compact ? "pt-2" : "pt-3 sm:text-xs")} title="Data da última atualização">
             <Clock3 className="h-3 w-3 shrink-0" />
             <span className="truncate">
               <span className="hidden min-[400px]:inline">Atualizado a </span>

@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, keepPreviousData } from "@tanstack/react-query";
-import { Crosshair, Loader2, Maximize2, Search, Store } from "lucide-react";
+import { Crosshair, Loader2, MapPinned, Search, Store } from "lucide-react";
 import { vendorsQuery } from "@/lib/queries";
 import { distanceKm, hasCoords } from "@/lib/locapp";
-import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { VendorCard } from "@/components/catalog/VendorCard";
 import { EmptyState } from "@/components/catalog/SectionHeading";
@@ -18,6 +17,8 @@ export const Route = createFileRoute("/farmacias")({
       { title: "Farmácias no país | Locapp" },
       { name: "description", content: "Encontre farmácias e lojas de saúde no país no mapa, com filtro 24/24 e produtos publicados." },
       { property: "og:title", content: "Farmácias no país — Locapp" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:description", content: "Mapa de farmácias no país com preços e produtos publicados pelas próprias farmácias." },
     ],
   }),
@@ -50,11 +51,6 @@ function Pharmacies() {
       return da - db;
     });
   }, [base, geo.position]);
-
-  const markers = useMemo(
-    () => vendors.filter(hasCoords).map((v) => ({ id: v.id, lat: v.latitude as number, lng: v.longitude as number, title: v.business_name, subtitle: v.municipality, category: v.category })),
-    [vendors],
-  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
@@ -93,20 +89,17 @@ function Pharmacies() {
       </form>
       {geo.message && <p className="mt-2 text-sm text-warning">{geo.message}</p>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="relative h-[420px] overflow-hidden rounded-3xl border border-border lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
-          <MapView className="h-full w-full" markers={markers} selectedId={selected} onMarkerClick={setSelected} userLocation={geo.position} fitToMarkers />
-          <Button variant="glass" size="sm" className="absolute right-3 top-3 z-[1100]" onClick={() => setFull(true)}>
-            <Maximize2 /> Ecrã inteiro
-          </Button>
-        </div>
+      <div className="mt-6">
         <section aria-label="Farmácias registadas">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-semibold">Farmácias registadas</h2>
-            <span className="text-sm text-muted-foreground">{vendors.length} resultados</span>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-muted-foreground">{vendors.length} resultados</span>
+              <Button variant="glass" size="sm" onClick={() => { setSelected(null); setFull(true); }}><MapPinned /> Ver no mapa</Button>
+            </div>
           </div>
           {vendors.length ? (
-            <div className="grid gap-4">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {vendors.map((v) => (
                 <VendorCard
                   key={v.id}
