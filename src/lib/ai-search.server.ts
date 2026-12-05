@@ -68,7 +68,7 @@ function isCatalogQuestion(question: string) {
 function isVendorDirectoryQuestion(question: string) {
  const q = norm(question);
  const asksForCompanies = /\b(empresa|empresas|estabelecimento|estabelecimentos|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|hospitais|clinica|clinicas|reboque|multicaixa|atm)\b/.test(q);
- const asksForList = /\b(que|quais|lista|listar|mostra|mostrar|existem|existe|registad[oa]s?|cadastrad[oa]s?|disponiveis|publicad[oa]s?|tem|ha)\b/.test(q);
+ const asksForList = /\b(que|quis|quais|lista|listar|mostra|mostrar|existem|existe|exister|registad[oa]s?|cadastrad[oa]s?|disponiveis|publicad[oa]s?|tem|ha)\b/.test(q);
  return asksForCompanies && asksForList;
 }
 const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, de forma natural, directa e útil.
