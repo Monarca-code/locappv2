@@ -65,6 +65,12 @@ function isCatalogQuestion(question: string) {
  const q = norm(question);
  return /\b(produto|produtos|preco|precos|stock|estoque|disponivel|disponibilidade|empresa|empresas|loja|lojas|farmacia|farmacias|medicamento|medicamentos|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|clinica|clinicas|reboque|multicaixa|atm|morada|endereco|contacto|telefone|whatsapp|aberto|aberta|horario|perto|proximo|proxima)\b/.test(q);
 }
+function isVendorDirectoryQuestion(question: string) {
+ const q = norm(question);
+ const asksForCompanies = /\\b(empresa|empresas|estabelecimento|estabelecimentos|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|hospitais|clinica|clinicas|reboque|multicaixa|atm)\\b/.test(q);
+ const asksForList = /\\b(que|quais|lista|listar|mostra|mostrar|existem|existe|registad[oa]s?|cadastrad[oa]s?|disponiveis|publicad[oa]s?|tem|ha)\\b/.test(q);
+ return asksForCompanies && asksForList;
+}
 const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, de forma natural, directa e útil.
 
 IDENTIDADE DA LOCAPP:
@@ -91,6 +97,22 @@ export async function runAiSearch(question:string){
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
  const ranked=rank(all,question).slice(0,8);
+ if(isVendorDirectoryQuestion(question)) {
+  const vendors=all.filter((doc)=>doc.kind==="empresa");
+  if(!vendors.length) return {
+   answer:"Neste momento, não encontrei estabelecimentos **aprovados e publicados** para apresentar na Locapp. Isto não permite concluir que não existam empresas registadas: os registos ainda pendentes de aprovação não são apresentados publicamente.",
+   sources:[],answeredAt:new Date().toISOString()
+  };
+  const lines=vendors.slice(0,30).map((vendor)=> {
+   const details=[vendor.summary,vendor.address].filter(Boolean).join(" · ");
+   return "- **"+vendor.title+"**"+(details?" — "+details:"");
+  });
+  const more=vendors.length>30?"\n\nA mostrar 30 de "+vendors.length+" estabelecimentos aprovados.":"";
+  return {
+   answer:"Encontrei **"+vendors.length+" estabelecimento(s) aprovado(s) e publicado(s)** na Locapp:\n\n"+lines.join("\n")+more+"\n\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
+   sources:vendors.slice(0,30),answeredAt:new Date().toISOString()
+  };
+ }
  if(!ranked.length && isLocappIdentityQuestion(question)) return {answer:"A **Locapp** é uma plataforma de descoberta e comércio local em Angola. Ajuda as pessoas a encontrar empresas, lojas, produtos e serviços, consultar informações publicadas e localizar estabelecimentos no mapa. As empresas podem submeter os seus dados e anúncios para aprovação.\n\nA Locapp reúne categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais e clínicas, reboques, Multicaixa e outros serviços. A presença de uma categoria não garante que já existam estabelecimentos ou produtos publicados nela.",sources:[],answeredAt:new Date().toISOString()};
  if(!ranked.length && isCatalogQuestion(question)) return {answer:"Neste momento, não encontrei registos publicados na Locapp que confirmem essa informação. Isso não significa necessariamente que o serviço ou produto não exista; significa apenas que não tenho dados publicados para o confirmar.",sources:[],answeredAt:new Date().toISOString()};
  const context=ranked.map((d,i)=>({fonte:i+1,tipo:d.kind,titulo:d.title,resumo:d.summary,preco:d.price,moeda:d.currency,empresa:d.vendorName,morada:d.address,atualizado_em:d.updatedAt,detalhe:d.text.slice(0,500)}));
