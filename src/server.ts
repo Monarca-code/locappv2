@@ -41,6 +41,10 @@ function addCorsHeaders(response: Response): Response {
     "Content-Type, X-TSR-ServerFn, Accept",
   );
   headers.set("Access-Control-Max-Age", "86400");
+  headers.set(
+    "Access-Control-Expose-Headers",
+    "X-Tss-Serialized, X-Tss-Raw-Response",
+  );
   headers.append("Vary", "Origin");
 
   return new Response(response.body, {
