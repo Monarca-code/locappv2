@@ -52,7 +52,7 @@ function Pharmacies() {
   }, [base, geo.position]);
 
   const markers = useMemo(
-    () => vendors.filter(hasCoords).map((v) => ({ id: v.id, lat: v.latitude as number, lng: v.longitude as number, title: v.business_name, subtitle: v.municipality })),
+    () => vendors.filter(hasCoords).map((v) => ({ id: v.id, lat: v.latitude as number, lng: v.longitude as number, title: v.business_name, subtitle: v.municipality, category: v.category })),
     [vendors],
   );
 

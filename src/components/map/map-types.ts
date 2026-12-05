@@ -4,6 +4,8 @@ export type MapMarker = {
   lng: number;
   title: string;
   subtitle?: string | null | undefined;
+  /** Establishment category — chooses the icon shown inside the map pin. */
+  category?: string | null | undefined;
 };
 
 export type LeafletMapProps = {

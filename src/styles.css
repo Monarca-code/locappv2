@@ -382,18 +382,24 @@
 .locapp-pin {
   position: relative;
 }
-.locapp-pin-dot,
 .locapp-pin-ring,
 .locapp-me-dot {
   display: block;
 }
-.locapp-pin-dot {
-  width: 18px;
-  height: 18px;
+.locapp-pin-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 9999px;
-  background: var(--primary);
-  border: 3px solid var(--background);
+  background: var(--background);
+  border: 1.5px solid var(--border);
   box-shadow: 0 1px 4px oklch(0.2 0.05 255 / 45%);
+  color: var(--highlight);
+}
+.locapp-pin-badge svg {
+  width: 15px;
+  height: 15px;
 }
 .locapp-pin-ring {
   position: absolute;

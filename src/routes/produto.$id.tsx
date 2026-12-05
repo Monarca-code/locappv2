@@ -241,7 +241,7 @@ function ProductPage() {
                 className="h-full min-h-[260px] w-full"
                 center={[vendor.latitude, vendor.longitude]}
                 zoom={15}
-                markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address }]}
+                markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: vendor.category }]}
                 selectedId={vendor.id}
               />
             ) : (

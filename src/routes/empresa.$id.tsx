@@ -119,7 +119,7 @@ function CompanyPage() {
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
               center={[vendor.latitude, vendor.longitude]}
               zoom={15}
-              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address }]}
+              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: vendor.category }]}
               selectedId={vendor.id}
             />
           ) : (

@@ -67,6 +67,7 @@ export function FullscreenMap({
         lng: v.longitude as number,
         title: v.business_name,
         subtitle: v.municipality,
+        category: v.category,
       })),
     [vendors],
   );

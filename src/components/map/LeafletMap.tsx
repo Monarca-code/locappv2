@@ -2,14 +2,15 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { LeafletMapProps } from "./map-types";
+import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { LUANDA_CENTER } from "@/lib/locapp";
 
-const pinIcon = (active: boolean) =>
+const pinIcon = (active: boolean, category?: string | null) =>
   L.divIcon({
     className: "locapp-pin",
-    html: `<span class="locapp-pin-ring"${active ? "" : ' style="display:none"'}></span><span class="locapp-pin-dot"></span>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    html: `<span class="locapp-pin-ring"${active ? "" : ' style="display:none"'}></span><span class="locapp-pin-badge">${MARKER_ICON_SVG[category ?? ""] ?? MARKER_ICON_SVG["outros"]}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
   });
 
 const meIcon = () =>
@@ -95,10 +96,10 @@ export default function LeafletMap({
     const pts: L.LatLngExpression[] = [];
     for (const mk of markers) {
       const active = mk.id === selectedId;
-      const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(active || markers.length <= 6), zIndexOffset: active ? 1000 : 0 });
+      const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(active || markers.length <= 6, mk.category), zIndexOffset: active ? 1000 : 0 });
       marker.bindTooltip(
         `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}`,
-        { direction: "top", offset: [0, -10] },
+        { direction: "top", offset: [0, -14] },
       );
       marker.on("click", () => clickRef.current?.(mk.id));
       marker.addTo(g);
