@@ -67,18 +67,18 @@ function isCatalogQuestion(question: string) {
 }
 
 function getVendorCategoryFilter(question: string): string | null {
- const q = norm(question).replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+ const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
  const categories: Array<[string, RegExp]> = [
-  ["restaurante", /\\b(restaurante|restaurantes)\\b/],
-  ["farmacia", /\\b(farmacia|farmacias)\\b/],
-  ["supermercado", /\\b(supermercado|supermercados)\\b/],
-  ["hotel", /\\b(hotel|hoteis)\\b/],
-  ["hospital", /\\b(hospital|hospitais)\\b/],
-  ["clinica", /\\b(clinica|clinicas)\\b/],
-  ["loja", /\\b(loja|lojas)\\b/],
-  ["oficina", /\\b(oficina|oficinas)\\b/],
-  ["atm", /\\b(atm|multicaixa|caixa\\s+automatic[oa])\\b/],
-  ["reboque", /\\b(reboque|reboques)\\b/],
+  ["restaurante", /\b(restaurante|restaurantes)\b/],
+  ["farmacia", /\b(farmacia|farmacias)\b/],
+  ["supermercado", /\b(supermercado|supermercados)\b/],
+  ["hotel", /\b(hotel|hoteis)\b/],
+  ["hospital", /\b(hospital|hospitais)\b/],
+  ["clinica", /\b(clinica|clinicas)\b/],
+  ["loja", /\b(loja|lojas)\b/],
+  ["oficina", /\b(oficina|oficinas)\b/],
+  ["atm", /\b(atm|multicaixa|caixa\s+automatic[oa])\b/],
+  ["reboque", /\b(reboque|reboques)\b/],
  ];
  const matches = categories.filter(([, pattern]) => pattern.test(q)).map(([category]) => category);
  return matches.length === 1 ? matches[0] : null;
@@ -140,10 +140,10 @@ export async function runAiSearch(question:string){
    const details=[vendor.summary,vendor.address].filter(Boolean).join(" · ");
    return "- **"+vendor.title+"**"+(details?" — "+details:"");
   });
-  const more=vendors.length>30?"\\n\\nA mostrar 30 de "+vendors.length+" estabelecimentos aprovados.":"";
+  const more=vendors.length>30?"\n\nA mostrar 30 de "+vendors.length+" estabelecimentos aprovados.":"";
   const subject=categoryLabel??"estabelecimento(s)";
   return {
-   answer:"Encontrei **"+vendors.length+" "+subject+" aprovado(s) e publicado(s)** na Locapp:\\n\\n"+lines.join("\\n")+more+"\\n\\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
+   answer:"Encontrei **"+vendors.length+" "+subject+" aprovado(s) e publicado(s)** na Locapp:\n\n"+lines.join("\n")+more+"\n\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
    sources:vendors.slice(0,30),answeredAt:new Date().toISOString()
   };
  }
