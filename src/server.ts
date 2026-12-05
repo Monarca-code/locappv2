@@ -18,6 +18,38 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
+
+const MOBILE_ORIGIN = "https://localhost";
+
+function isMobileServerFn(request: Request): boolean {
+  const url = new URL(request.url);
+
+  return (
+    url.pathname.startsWith("/_serverFn/") &&
+    request.headers.get("Origin") === MOBILE_ORIGIN
+  );
+}
+
+function addCorsHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+
+  headers.set("Access-Control-Allow-Origin", MOBILE_ORIGIN);
+  headers.set("Access-Control-Allow-Credentials", "true");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, X-TSR-ServerFn, Accept",
+  );
+  headers.set("Access-Control-Max-Age", "86400");
+  headers.append("Vary", "Origin");
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
@@ -49,16 +81,54 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const mobileRpc = isMobileServerFn(request);
+
+    if (mobileRpc && request.method === "OPTIONS") {
+      const requestedMethod = request.headers.get(
+        "Access-Control-Request-Method",
+      );
+      const requestedHeaders = (
+        request.headers.get("Access-Control-Request-Headers") ?? ""
+      )
+        .split(",")
+        .map((header) => header.trim().toLowerCase())
+        .filter(Boolean);
+
+      const allowedHeaders = new Set([
+        "content-type",
+        "x-tsr-serverfn",
+        "accept",
+      ]);
+      const validMethod =
+        requestedMethod === "GET" || requestedMethod === "POST";
+      const validHeaders = requestedHeaders.every((header) =>
+        allowedHeaders.has(header),
+      );
+
+      if (!validMethod || !validHeaders) {
+        return addCorsHeaders(
+          new Response("Preflight CORS não autorizado.", { status: 403 }),
+        );
+      }
+
+      return addCorsHeaders(new Response(null, { status: 204 }));
+    }
+
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      let response = await handler.fetch(request, env, ctx);
+      response = await normalizeCatastrophicSsrResponse(response);
+
+      return mobileRpc ? addCorsHeaders(response) : response;
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
+
+      const response = new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
+
+      return mobileRpc ? addCorsHeaders(response) : response;
     }
   },
 };
