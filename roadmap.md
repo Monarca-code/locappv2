@@ -23,3 +23,6 @@
 
 - [x] Compact homepage catalog and keep listing maps behind an open-map button
 - [ ] Verify updated catalog and map opening visually — blocked by the existing page-loading error
+
+- [ ] Add verified platform knowledge to the existing AI search without replacing its catalog flow
+- [ ] Show current location clearly on the map and allow routes from it
