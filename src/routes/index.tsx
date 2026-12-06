@@ -121,11 +121,24 @@ function Home() {
               </div>
               <Button type="submit" variant="hero" size="xl" className="h-12"><Sparkles /> Pesquisar com IA <ArrowRight /></Button>
             </form>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Button variant="glass" size="lg" onClick={() => openMap()}><Compass /> Ver mapa</Button>
-              <Button variant="glass" size="lg" asChild>
+            <div className="mt-3 flex flex-nowrap justify-center gap-2">
+              <Button
+                variant="glass"
+                size="lg"
+                className="h-11 w-[calc((100vw-2.5rem)/2)] max-w-40 min-w-0 shrink-0 gap-1.5 px-2 text-sm sm:w-40 sm:gap-2 sm:px-4"
+                onClick={() => openMap()}
+              >
+                <Compass /> <span>Ver mapa</span>
+              </Button>
+              <Button
+                variant="glass"
+                size="lg"
+                className="h-11 w-[calc((100vw-2.5rem)/2)] max-w-40 min-w-0 shrink-0 gap-1.5 px-2 text-sm sm:w-40 sm:gap-2 sm:px-4"
+                asChild
+              >
                 <Link to="/estabelecimentos" search={{ categoria: featuredCategory.key }} aria-label={`Ver ${featuredCategory.label}`}>
-                  {featuredCategory.label} <ArrowRight />
+                  <span className="min-w-0 truncate">{featuredCategory.label}</span>
+                  <ArrowRight />
                 </Link>
               </Button>
             </div>
