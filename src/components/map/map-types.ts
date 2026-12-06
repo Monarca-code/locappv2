@@ -6,6 +6,8 @@ export type MapMarker = {
   subtitle?: string | null | undefined;
   /** Establishment category — chooses the icon shown inside the map pin. */
   category?: string | null | undefined;
+  atmCashStatus?: "has_money" | "no_money" | null | undefined;
+  atmCashCheckedAt?: string | null | undefined;
 };
 
 export type LeafletMapProps = {

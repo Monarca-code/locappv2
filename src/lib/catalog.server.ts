@@ -87,6 +87,8 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
     latitude: numberOrNull(d.latitude),
     longitude: numberOrNull(d.longitude),
     open_24h: typeof d.open_24h === "boolean" ? d.open_24h : false,
+    atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
+    atm_cash_checked_at: nullableText(d.atm_cash_checked_at),
     image_url: nullableText(d.image_url),
     verification_status: text(d.verification_status),
     is_demo: false,

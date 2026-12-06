@@ -13,6 +13,8 @@ export type VendorRow = {
   latitude: number | null;
   longitude: number | null;
   open_24h: boolean;
+  atm_cash_status: "has_money" | "no_money" | null;
+  atm_cash_checked_at: string | null;
   image_url: string | null;
   verification_status: string;
   is_demo: boolean;
@@ -55,6 +57,8 @@ export type PublicVendor = Pick<
   | "latitude"
   | "longitude"
   | "open_24h"
+  | "atm_cash_status"
+  | "atm_cash_checked_at"
   | "image_url"
   | "verification_status"
   | "is_demo"
@@ -93,6 +97,48 @@ export type CategoryKey =
   | "atm"
   | "outros";
 
+const CATEGORY_ALIASES: Record<string, CategoryKey> = {
+  farmacia: "farmacia",
+  farmacias: "farmacia",
+  restaurante: "restaurante",
+  restaurantes: "restaurante",
+  supermercado: "supermercado",
+  supermercados: "supermercado",
+  loja: "loja",
+  lojas: "loja",
+  "lojas e comercio": "loja",
+  "comercio geral": "loja",
+  hotel: "hotel",
+  hoteis: "hotel",
+  hospital: "hospital",
+  hospitais: "hospital",
+  clinica: "hospital",
+  clinicas: "hospital",
+  "hospital clinica": "hospital",
+  "hospital e clinica": "hospital",
+  "hospitais e clinicas": "hospital",
+  "hospitais clinicas": "hospital",
+  reboque: "reboque",
+  reboques: "reboque",
+  atm: "atm",
+  multicaixa: "atm",
+  "caixa automatico": "atm",
+  "caixa automatica": "atm",
+  outros: "outros",
+  "outros servicos": "outros",
+};
+
+/** Maps normalized category keys and existing Portuguese labels to Locapp categories. */
+export function normalizeCategoryKey(category: string | null | undefined): CategoryKey {
+  const normalized = (category ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return CATEGORY_ALIASES[normalized] ?? "outros";
+}
+
 export type CategoryInfo = { key: CategoryKey; label: string; singular: string; hint: string };
 
 /** All establishment areas Locapp lists. Whether one shows as "Disponível" depends on registered establishments. */
@@ -109,7 +155,8 @@ export const CATEGORIES: CategoryInfo[] = [
 ];
 
 export function categoryInfo(key: string | null | undefined): CategoryInfo {
-  return CATEGORIES.find((c) => c.key === key) ?? CATEGORIES[CATEGORIES.length - 1]!;
+  const normalizedKey = normalizeCategoryKey(key);
+  return CATEGORIES.find((c) => c.key === normalizedKey) ?? CATEGORIES[CATEGORIES.length - 1]!;
 }
 
 export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = {
@@ -149,6 +196,26 @@ export function formatDate(value: string | null | undefined) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
   return new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+}
+
+export function formatDateTime(value: string | null | undefined) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("pt-AO", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Luanda",
+  }).format(d);
+}
+
+export function atmCashStatusLabel(status: VendorRow["atm_cash_status"]) {
+  if (status === "has_money") return "Tem dinheiro";
+  if (status === "no_money") return "Sem dinheiro";
+  return "Sem confirmação";
 }
 
 /** Great-circle distance in km. */

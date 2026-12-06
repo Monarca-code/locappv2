@@ -1,4 +1,5 @@
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, rowData } from "./catalog.server";
+import { businessProfile } from "./business-profiles";
 import type { AiSource } from "./locapp";
 import { answerSiteQuestion, SITE_KNOWLEDGE_INSTRUCTIONS } from "./site-knowledge";
 export type { AiSource };
@@ -27,7 +28,7 @@ async function loadDocs(): Promise<Doc[]> {
  const approved=vendorRows.filter(isApprovedVendor); const vendors=new Map(approved.map(v=>[appwriteId(v),rowData(v)]));
  const docs:Doc[]=[];
  for(const row of approved){const v=rowData(row);const address=[v.address,v.municipality,v.province].map(str).filter(Boolean).join(", ")||null;const title=str(v.business_name);const category=str(v.category)||str(v.business_type);const open24=v.open_24h===true?"Aberto 24 horas":"";docs.push({id:appwriteId(row),kind:"empresa",title,summary:[category,str(v.description),open24].filter(Boolean).join(" · ")||null,price:null,currency:"Kz",vendorName:title||null,vendorId:appwriteId(row),address,latitude:nullableNum(v.latitude),longitude:nullableNum(v.longitude),updatedAt:nullableStr(v.updated_at)??nullableStr(v.created_at),isDemo:false,text:[title,category,v.description,address,open24].map(str).join(" ")});}
- for(const row of productRows.filter(isPublishedProduct)){const p=rowData(row);const vendorId=str(p.vendor_id);const v=vendors.get(vendorId);if(!v)continue;const address=[v.address,v.municipality,v.province].map(str).filter(Boolean).join(", ")||null;const title=str(p.name);const brand=nullableStr(p.brand);const category=str(p.category);const description=str(p.description);docs.push({id:appwriteId(row),kind:"produto",title,summary:[brand,category,p.model].filter(Boolean).join(" · ")||null,price:nullableNum(p.price),currency:"Kz",vendorName:str(v.business_name)||null,vendorId,address,latitude:nullableNum(v.latitude),longitude:nullableNum(v.longitude),updatedAt:nullableStr(p.updated_at)??nullableStr(p.created_at),isDemo:false,text:[title,brand,category,description,v.business_name,address].map(str).join(" ")});}
+ for(const row of productRows.filter(isPublishedProduct)){const p=rowData(row);const vendorId=str(p.vendor_id);const v=vendors.get(vendorId);if(!v||!businessProfile(str(v.category)||str(v.business_type)).canPublishItems)continue;const address=[v.address,v.municipality,v.province].map(str).filter(Boolean).join(", ")||null;const title=str(p.name);const brand=nullableStr(p.brand);const category=str(p.category);const description=str(p.description);docs.push({id:appwriteId(row),kind:"produto",title,summary:[brand,category,p.model].filter(Boolean).join(" · ")||null,price:nullableNum(p.price),currency:"Kz",vendorName:str(v.business_name)||null,vendorId,address,latitude:nullableNum(v.latitude),longitude:nullableNum(v.longitude),updatedAt:nullableStr(p.updated_at)??nullableStr(p.created_at),isDemo:false,text:[title,brand,category,description,v.business_name,address].map(str).join(" ")});}
  for(const row of contentRows){const c=rowData(row);if(norm(c.status)!=="published")continue;const title=str(c.title);const summary=nullableStr(c.summary);const location=nullableStr(c.location);docs.push({id:appwriteId(row),kind:"conteúdo",title,summary,price:null,currency:"Kz",vendorName:null,vendorId:null,address:location,latitude:null,longitude:null,updatedAt:nullableStr(c.updated_at),isDemo:false,text:[title,summary,c.content,c.category,location].map(str).join(" ")});}
  return docs;
 }
@@ -82,7 +83,7 @@ function getVendorCategoryFilter(question: string): string | null {
   ["reboque", /\b(reboque|reboques)\b/],
  ];
  const matches = categories.filter(([, pattern]) => pattern.test(q)).map(([category]) => category);
- return matches.length === 1 ? (matches[0] ?? null) : null;
+  return matches.length === 1 ? matches[0] ?? null : null;
 }
 function isVendorDirectoryQuestion(question: string) {
  const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();

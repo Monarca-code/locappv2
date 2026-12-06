@@ -6,7 +6,8 @@ import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useGeolocation } from "@/hooks/use-geolocation";
-import { distanceKm, hasCoords, type PublicVendor } from "@/lib/locapp";
+import { atmCashStatusLabel, distanceKm, formatDateTime, hasCoords, type PublicVendor } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { cn } from "@/lib/utils";
 import type { RouteInfo } from "./map-types";
 
@@ -67,7 +68,9 @@ export function FullscreenMap({
         lng: v.longitude as number,
         title: v.business_name,
         subtitle: v.municipality,
-        category: v.category,
+        category: businessProfile(v.category).key,
+        atmCashStatus: v.atm_cash_status,
+        atmCashCheckedAt: v.atm_cash_checked_at,
       })),
     [vendors],
   );
@@ -118,6 +121,16 @@ export function FullscreenMap({
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
                   <h3 className="truncate font-display text-lg font-semibold">{vendor.business_name}</h3>
                   {vendor.business_type && <p className="text-sm text-highlight/90">{vendor.business_type}</p>}
+                  {businessProfile(vendor.category).key === "atm" && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
+                        {atmCashStatusLabel(vendor.atm_cash_status)}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at)}` : "Ainda sem confirmação"}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
@@ -146,7 +159,7 @@ export function FullscreenMap({
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="hero" size="sm" asChild>
                   <Link to="/empresa/$id" params={{ id: vendor.id }} onClick={onClose}>
-                    Ver produtos <ArrowUpRight />
+                    {businessProfile(vendor.category).canPublishItems ? "Ver produtos" : "Ver estabelecimento"} <ArrowUpRight />
                   </Link>
                 </Button>
                 {hasCoords(vendor) && (

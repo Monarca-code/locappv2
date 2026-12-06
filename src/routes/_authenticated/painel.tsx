@@ -19,8 +19,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { createAccessToken, signOut as appwriteSignOut } from "@/lib/appwrite-auth";
-import { deleteProduct, getMyProducts, setProductStatus } from "@/lib/locapp-data.functions";
-import { categoryInfo, formatDate, formatPrice, type ProductRow } from "@/lib/locapp";
+import { deleteProduct, getMyProducts, setProductStatus, updateAtmCashStatus } from "@/lib/locapp-data.functions";
+import { atmCashStatusLabel, categoryInfo, formatDate, formatDateTime, formatPrice, type ProductRow } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { useSignedUrls } from "@/lib/media";
 import { useMyVendors } from "@/hooks/use-my-vendors";
@@ -91,7 +91,7 @@ function Dashboard() {
 
   const productsQ = useQuery({
     queryKey: ["my-products", vendor?.id],
-    enabled: !!vendor,
+    enabled: !!vendor && profile.canPublishItems,
     queryFn: async () => {
       const jwt = await createAccessToken();
       return await getMyProducts({ data: { jwt, vendorId: vendor!.id } }) as ProductRow[];
@@ -135,6 +135,20 @@ function Dashboard() {
     onError: () => toast.error("Não foi possível eliminar."),
   });
 
+  const updateAtmStatus = useMutation({
+    mutationFn: async (status: "has_money" | "no_money") => {
+      const jwt = await createAccessToken();
+      return await updateAtmCashStatus({ data: { jwt, vendorId: vendor!.id, status } });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["my-vendors"] });
+      await qc.invalidateQueries({ queryKey: ["vendors"] });
+      await qc.invalidateQueries({ queryKey: ["vendor", vendor?.id] });
+      toast.success("Estado do Multicaixa atualizado");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o estado."),
+  });
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -171,8 +185,8 @@ function Dashboard() {
 
   const NAV: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
     { key: "dashboard", label: "Painel", icon: LayoutDashboard },
-    { key: "produtos", label: profile.itemsNav, icon: Package },
-    ...(profile.stockLabel ? [{ key: "stock" as const, label: "Stock", icon: Boxes }] : []),
+    ...(profile.canPublishItems ? [{ key: "produtos" as const, label: profile.itemsNav, icon: Package }] : []),
+    ...(profile.canPublishItems && profile.stockLabel ? [{ key: "stock" as const, label: "Stock", icon: Boxes }] : []),
     { key: "perfil", label: "Perfil do estabelecimento", icon: Settings },
   ];
   const title = view === "novo" ? "Novo estabelecimento" : NAV.find((n) => n.key === view)?.label;
@@ -315,7 +329,49 @@ function Dashboard() {
           </section>
         )}
 
-        {view === "dashboard" && (
+        {view === "dashboard" && !profile.canPublishItems && (
+          <section className="bg-panel rounded-3xl border border-border p-5 sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-type text-primary-foreground">
+                <MapPin className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-display text-lg font-semibold">{info.key === "atm" ? "Multicaixa no mapa" : "Perfil institucional"}</h3>
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                  {info.key === "atm"
+                    ? "O Multicaixa é apresentado pela localização e informação do perfil, sem catálogo de produtos ou serviços."
+                    : "Hospitais e clínicas são apresentados pela informação institucional, localização e contactos, sem catálogo de produtos ou serviços."}
+                </p>
+                {info.key === "atm" && (
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
+                        {atmCashStatusLabel(vendor.atm_cash_status)}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at)}` : "Ainda sem confirmação"}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm font-medium">Atualize a disponibilidade de dinheiro:</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button type="button" variant="hero" size="sm" disabled={updateAtmStatus.isPending} onClick={() => updateAtmStatus.mutate("has_money")}>
+                        Tem dinheiro
+                      </Button>
+                      <Button type="button" variant="glass" size="sm" disabled={updateAtmStatus.isPending} onClick={() => updateAtmStatus.mutate("no_money")}>
+                        Sem dinheiro
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <Button type="button" variant="glass" className="mt-4" onClick={() => setView("perfil")}>
+                  <Settings /> {info.key === "atm" ? "Atualizar localização e contactos" : "Editar perfil institucional"}
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {view === "dashboard" && profile.canPublishItems && (
           <>
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <StatCard label="Total" value={products.length} />

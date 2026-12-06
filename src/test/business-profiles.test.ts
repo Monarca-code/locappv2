@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { businessProfile } from "@/lib/business-profiles";
+import { categoryInfo } from "@/lib/locapp";
 
 describe("Business dashboard per establishment type", () => {
   it("pharmacies publish medicines with required price, stock and dosage", () => {
@@ -15,12 +16,24 @@ describe("Business dashboard per establishment type", () => {
     expect(p.detailLabel).toBe("Tempo de preparação");
   });
 
-  it("hospitals, tow services and Multicaixa publish services without stock and with optional price", () => {
+  it("hospitals and Multicaixa cannot publish items, while tow services can", () => {
+    expect(businessProfile("hospital").canPublishItems).toBe(false);
+    expect(businessProfile("atm").canPublishItems).toBe(false);
+    expect(businessProfile("reboque").canPublishItems).toBe(true);
+
     for (const key of ["hospital", "reboque", "atm"]) {
       const p = businessProfile(key);
       expect(p.stockLabel).toBeNull();
       expect(p.priceRequired).toBe(false);
     }
+  });
+
+  it("normalizes established category labels before applying publication rules", () => {
+    expect(businessProfile("Hospitais e clínicas").key).toBe("hospital");
+    expect(businessProfile("Hospitais e clínicas").canPublishItems).toBe(false);
+    expect(businessProfile("Multicaixa").key).toBe("atm");
+    expect(businessProfile("Multicaixa").canPublishItems).toBe(false);
+    expect(categoryInfo("Caixa automático").key).toBe("atm");
   });
 
   it("hotels price per night", () => {

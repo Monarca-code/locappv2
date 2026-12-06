@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { businessProfile } from "./business-profiles";
 
 type Row = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
 const BUCKET = "6af0b2160005f9e0a921";
@@ -128,11 +129,32 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality, province: d.province,
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
+        atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
+        atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
         image_url: d.image_url ?? null, verification_status: d.verification_status,
         is_demo: false, created_at: d.created_at ?? row.$createdAt,
         updated_at: row.$updatedAt ?? d.created_at,
       };
     });
+  });
+
+export const updateAtmCashStatus = createServerFn({ method: "POST" })
+  .validator(z.object({
+    jwt: z.string().min(10),
+    vendorId: z.string().min(1),
+    status: z.enum(["has_money", "no_money"]),
+  }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const vendor = await ownedVendor(userId, data.vendorId);
+    if (businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).key !== "atm") {
+      throw new Error("A atualização de dinheiro só está disponível para Multicaixas.");
+    }
+    const checkedAt = new Date().toISOString();
+    await appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", {
+      data: { atm_cash_status: data.status, atm_cash_checked_at: checkedAt },
+    });
+    return { status: data.status, checkedAt };
   });
 
 export const saveVendor = createServerFn({ method: "POST" })
@@ -183,7 +205,10 @@ export const saveProduct = createServerFn({ method: "POST" })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1), productId: z.string().nullable(), payload: productPayload }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
-    await ownedVendor(userId, data.vendorId);
+    const vendor = await ownedVendor(userId, data.vendorId);
+    if (!businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).canPublishItems) {
+      throw new Error("Este tipo de estabelecimento não publica produtos ou serviços na Locapp.");
+    }
     const p = data.payload;
     const values = {
       vendor_id: data.vendorId, name: p.name, category: p.category,
@@ -208,7 +233,12 @@ export const setProductStatus = createServerFn({ method: "POST" })
   .validator(z.object({ jwt: z.string().min(10), productId: z.string().min(1), status: z.enum(["published", "draft"]) }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
-    await ownedProduct(userId, data.productId);
+    const product = await ownedProduct(userId, data.productId);
+    const vendorId = String(dataOf(product).vendor_id ?? "");
+    const vendor = await ownedVendor(userId, vendorId);
+    if (data.status === "published" && !businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).canPublishItems) {
+      throw new Error("Este tipo de estabelecimento não pode publicar produtos ou serviços.");
+    }
     await appwrite(`/tablesdb/${config().database}/tables/products/rows/${encodeURIComponent(data.productId)}`, "PATCH", { data: { status: data.status } });
     return true;
   });

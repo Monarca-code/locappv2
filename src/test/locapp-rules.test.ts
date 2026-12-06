@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, formatPrice, whatsappUrl } from "@/lib/locapp";
+import { atmCashStatusLabel, distanceKm, formatDateTime, formatPrice, whatsappUrl } from "@/lib/locapp";
 
 describe("Locapp rules", () => {
   it("shows 'Preço sob consulta' when a product has no price (never invents one)", () => {
@@ -30,6 +30,18 @@ describe("business type labels", () => {
     expect(businessTypeLabel("restaurante")).toBe("Restaurante");
     expect(businessTypeLabel("farmacia")).toBe("Farmácia");
     expect(businessTypeLabel("Comércio Geral")).toBe("Comércio Geral");
+  });
+});
+
+describe("Multicaixa cash status", () => {
+  it("labels confirmed and unknown cash availability clearly", () => {
+    expect(atmCashStatusLabel("has_money")).toBe("Tem dinheiro");
+    expect(atmCashStatusLabel("no_money")).toBe("Sem dinheiro");
+    expect(atmCashStatusLabel(null)).toBe("Sem confirmação");
+  });
+
+  it("formats the confirmation timestamp in Angola's timezone", () => {
+    expect(formatDateTime("2026-12-06T12:00:00.000Z")).toContain("13:00");
   });
 });
 

@@ -1,4 +1,4 @@
-import type { CategoryKey } from "./locapp";
+import { normalizeCategoryKey, type CategoryKey } from "./locapp";
 
 /**
  * How the business dashboard adapts to each establishment type:
@@ -6,6 +6,8 @@ import type { CategoryKey } from "./locapp";
  */
 export type BusinessProfile = {
   key: CategoryKey;
+  /** Whether this establishment may publish catalog items. */
+  canPublishItems: boolean;
   /** Singular noun for what the business publishes ("produto", "prato", "serviço"…). */
   item: string;
   /** Feminine/masculine article for the noun: "novo" or "nova". */
@@ -28,6 +30,7 @@ export type BusinessProfile = {
 const PROFILES: Record<CategoryKey, BusinessProfile> = {
   farmacia: {
     key: "farmacia",
+    canPublishItems: true,
     item: "produto",
     newWord: "novo",
     itemsNav: "Medicamentos e produtos",
@@ -44,6 +47,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   restaurante: {
     key: "restaurante",
+    canPublishItems: true,
     item: "prato",
     newWord: "novo",
     itemsNav: "Menu e pratos",
@@ -60,6 +64,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   supermercado: {
     key: "supermercado",
+    canPublishItems: true,
     item: "produto",
     newWord: "novo",
     itemsNav: "Produtos",
@@ -76,6 +81,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   loja: {
     key: "loja",
+    canPublishItems: true,
     item: "produto",
     newWord: "novo",
     itemsNav: "Produtos",
@@ -92,6 +98,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   hotel: {
     key: "hotel",
+    canPublishItems: true,
     item: "quarto ou serviço",
     newWord: "novo",
     itemsNav: "Quartos e serviços",
@@ -108,6 +115,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   hospital: {
     key: "hospital",
+    canPublishItems: false,
     item: "serviço",
     newWord: "novo",
     itemsNav: "Serviços e consultas",
@@ -120,10 +128,11 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
     priceLabel: "Preço em Kz (opcional)",
     priceRequired: false,
     categories: ["Consultas", "Análises", "Exames", "Urgência", "Vacinação", "Outros"],
-    intro: "Indique consultas, exames e serviços disponíveis, com preço quando aplicável.",
+    intro: "Mantenha o perfil institucional, a localização e os contactos do estabelecimento atualizados.",
   },
   reboque: {
     key: "reboque",
+    canPublishItems: true,
     item: "serviço",
     newWord: "novo",
     itemsNav: "Serviços",
@@ -140,6 +149,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
   },
   atm: {
     key: "atm",
+    canPublishItems: false,
     item: "serviço",
     newWord: "novo",
     itemsNav: "Serviços e estado",
@@ -152,10 +162,11 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
     priceLabel: "Taxa em Kz (opcional)",
     priceRequired: false,
     categories: ["Levantamento", "Pagamentos", "Depósito", "Consulta de saldo", "Outros"],
-    intro: "Indique se o Multicaixa tem dinheiro e papel, e que serviços funcionam.",
+    intro: "Mantenha a localização e os dados de identificação do Multicaixa atualizados.",
   },
   outros: {
     key: "outros",
+    canPublishItems: true,
     item: "produto ou serviço",
     newWord: "novo",
     itemsNav: "Produtos e serviços",
@@ -173,5 +184,5 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
 };
 
 export function businessProfile(category: string | null | undefined): BusinessProfile {
-  return PROFILES[(category ?? "outros") as CategoryKey] ?? PROFILES.outros;
+  return PROFILES[normalizeCategoryKey(category)];
 }

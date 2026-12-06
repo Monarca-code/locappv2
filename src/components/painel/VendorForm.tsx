@@ -5,6 +5,7 @@ import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
 import { createAccessToken } from "@/lib/appwrite-auth";
 import { saveVendor } from "@/lib/locapp-data.functions";
 import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { uploadImage, useSignedUrls } from "@/lib/media";
 import { MapView } from "@/components/map/MapView";
 import { useGeolocation } from "@/hooks/use-geolocation";
@@ -65,7 +66,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...payload, latitude: payload.latitude, longitude: payload.longitude } as typeof payload & { latitude: number; longitude: number } } });
     },
     onSuccess: async (id) => {
-      toast.success(vendor ? "Perfil atualizado" : "Estabelecimento registado! Já pode publicar.");
+      toast.success(vendor ? "Perfil atualizado" : businessProfile(form.category).canPublishItems ? "Estabelecimento registado! Já pode publicar." : "Estabelecimento registado e pronto para aparecer no mapa.");
       await qc.invalidateQueries({ queryKey: ["my-vendors"] });
       qc.invalidateQueries({ queryKey: ["vendors"] });
       onSaved?.(id);

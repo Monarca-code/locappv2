@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, MapPin, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon } from "./CategoryIcon";
-import { mediaUrl, type PublicVendor, businessTypeLabel } from "@/lib/locapp";
+import { atmCashStatusLabel, formatDateTime, mediaUrl, type PublicVendor, businessTypeLabel } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { cn } from "@/lib/utils";
 
 export function VendorCard({
@@ -31,6 +32,11 @@ export function VendorCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
+            {businessProfile(vendor.category).key === "atm" && (
+              <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
+                {atmCashStatusLabel(vendor.atm_cash_status)}
+              </Badge>
+            )}
             {vendor.open_24h && (
               <Badge variant="success">
                 <Clock3 className="h-3 w-3" /> 24/24
@@ -54,10 +60,17 @@ export function VendorCard({
             <span className="line-clamp-1">{[vendor.address, vendor.municipality].filter(Boolean).join(" — ")}</span>
           </p>
         )}
-        <p className="flex items-center gap-2">
-          <Package className="h-4 w-4 shrink-0 text-highlight" />
-          {vendor.product_count ?? 0} produtos publicados
-        </p>
+        {businessProfile(vendor.category).key === "atm" && (
+          <p className="text-xs text-muted-foreground">
+            {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at)}` : "Sem confirmação de disponibilidade"}
+          </p>
+        )}
+        {businessProfile(vendor.category).canPublishItems && (
+          <p className="flex items-center gap-2">
+            <Package className="h-4 w-4 shrink-0 text-highlight" />
+            {vendor.product_count ?? 0} produtos publicados
+          </p>
+        )}
       </div>
 
       <div className="mt-4 flex gap-2 sm:mt-5">

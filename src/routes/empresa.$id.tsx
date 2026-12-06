@@ -3,7 +3,8 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
-import { formatDate, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
+import { atmCashStatusLabel, formatDate, formatDateTime, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
+import { businessProfile } from "@/lib/business-profiles";
 import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { ProductCard } from "@/components/catalog/ProductCard";
@@ -19,17 +20,17 @@ export const Route = createFileRoute("/empresa/$id")({
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) throw notFound();
     const data = await context.queryClient.ensureQueryData(vendorQuery(params.id));
     if (!data) throw notFound();
-    return { name: data.vendor.business_name, municipality: data.vendor.municipality };
+    return { name: data.vendor.business_name, municipality: data.vendor.municipality, category: data.vendor.category };
   },
   head: ({ loaderData }) => ({
     meta: [
       { title: `${loaderData?.name ?? "Empresa"} | Locapp` },
       {
         name: "description",
-        content: `Produtos, preços e localização de ${loaderData?.name ?? "esta empresa"}${loaderData?.municipality ? ` em ${loaderData.municipality}` : ""}, na Locapp.`,
+        content: `${businessProfile(loaderData?.category).canPublishItems ? "Produtos, preços e localização" : "Informação institucional e localização"} de ${loaderData?.name ?? "esta empresa"}${loaderData?.municipality ? ` em ${loaderData.municipality}` : ""}, na Locapp.`,
       },
       { property: "og:title", content: `${loaderData?.name ?? "Empresa"} — Locapp` },
-      { property: "og:description", content: "Consulte os produtos publicados, preços e localização no mapa." },
+      { property: "og:description", content: businessProfile(loaderData?.category).canPublishItems ? "Consulte os produtos publicados, preços e localização no mapa." : "Consulte a informação institucional, os contactos e a localização no mapa." },
     ],
   }),
   notFoundComponent: () => (
@@ -51,6 +52,7 @@ function CompanyPage() {
   const [routeOpen, setRouteOpen] = useState(false);
   if (!data) return null;
   const { vendor, products } = data;
+  const profile = businessProfile(vendor.category);
   const img = mediaUrl(vendor.image_url);
 
   return (
@@ -82,9 +84,19 @@ function CompanyPage() {
             </div>
           </div>
           {vendor.description && <p className="mt-6 max-w-2xl text-foreground/80">{vendor.description}</p>}
+          {profile.key === "atm" && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-background p-3.5">
+              <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
+                {atmCashStatusLabel(vendor.atm_cash_status)}
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                {vendor.atm_cash_checked_at ? `Última confirmação: ${formatDateTime(vendor.atm_cash_checked_at)}` : "Ainda não foi confirmada a disponibilidade."}
+              </span>
+            </div>
+          )}
           <dl className="mt-6 grid gap-3 sm:grid-cols-2">
             <Info icon={<MapPin className="h-4 w-4" />} label="Morada" value={[vendor.address, vendor.municipality, vendor.province].filter(Boolean).join(", ") || "Não indicada"} />
-            <Info icon={<Package className="h-4 w-4" />} label="Produtos publicados" value={String(products.length)} />
+            {profile.canPublishItems && <Info icon={<Package className="h-4 w-4" />} label="Produtos publicados" value={String(products.length)} />}
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
           </dl>
@@ -119,7 +131,7 @@ function CompanyPage() {
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
               center={[vendor.latitude, vendor.longitude]}
               zoom={15}
-              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: vendor.category }]}
+              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: profile.key, atmCashStatus: vendor.atm_cash_status, atmCashCheckedAt: vendor.atm_cash_checked_at }]}
               selectedId={vendor.id}
             />
           ) : (
@@ -130,7 +142,7 @@ function CompanyPage() {
         </div>
       </section>
 
-      <section className="mt-12">
+      {profile.canPublishItems && <section className="mt-12">
         <div className="mb-5 flex items-end justify-between">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Produtos publicados</h2>
           <span className="text-sm text-muted-foreground">{products.length} itens</span>
@@ -145,7 +157,7 @@ function CompanyPage() {
           <EmptyState icon={<Package className="h-6 w-6" />} title="Esta empresa ainda não publicou produtos" />
         )}
         <p className="mt-6 text-sm text-muted-foreground">Confirme sempre o preço e a disponibilidade diretamente com a empresa.</p>
-      </section>
+      </section>}
       <FullscreenMap open={routeOpen} onClose={() => setRouteOpen(false)} vendors={[vendor]} initialSelectedId={vendor.id} startRoute />
     </div>
   );

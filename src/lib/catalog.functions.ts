@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { PublicProduct, PublicVendor } from "./locapp";
+import { businessProfile } from "./business-profiles";
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, mapProduct, mapVendor, rowData } from "./catalog.server";
 
 const sanitize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -9,7 +10,12 @@ async function catalog() {
   const [vendorRows, productRows] = await Promise.all([listRows("vendors"), listRows("products")]);
   const approved = vendorRows.filter(isApprovedVendor);
   const vendorMap = new Map(approved.map((r) => [appwriteId(r), r]));
-  const products = productRows.filter(isPublishedProduct).filter((r) => vendorMap.has(String(rowData(r).vendor_id)));
+  const products = productRows.filter(isPublishedProduct).filter((r) => {
+    const vendor = vendorMap.get(String(rowData(r).vendor_id));
+    if (!vendor) return false;
+    const data = rowData(vendor);
+    return businessProfile(String(data.category ?? data.business_type ?? "outros")).canPublishItems;
+  });
   return { vendorRows: approved, vendorMap, productRows: products };
 }
 function countProducts(rows: Awaited<ReturnType<typeof catalog>>["productRows"]) {

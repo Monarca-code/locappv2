@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { LeafletMapProps } from "./map-types";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { LUANDA_CENTER } from "@/lib/locapp";
+import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
 
 const pinIcon = (active: boolean, category?: string | null) =>
   L.divIcon({
@@ -110,7 +111,7 @@ export default function LeafletMap({
       const active = mk.id === selectedId;
       const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(active || markers.length <= 6, mk.category), zIndexOffset: active ? 1000 : 0 });
       marker.bindTooltip(
-        `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}`,
+        `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}${mk.category === "atm" ? `<br/><span>${escapeHtml(atmCashStatusLabel(mk.atmCashStatus ?? null))}</span>${mk.atmCashCheckedAt ? `<br/><small>Confirmado: ${escapeHtml(formatDateTime(mk.atmCashCheckedAt) ?? "")}</small>` : ""}` : ""}`,
         { direction: "top", offset: [0, -14] },
       );
       marker.on("click", () => clickRef.current?.(mk.id));
