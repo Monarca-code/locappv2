@@ -1,5 +1,6 @@
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, rowData } from "./catalog.server";
 import type { AiSource } from "./locapp";
+import { answerSiteQuestion, SITE_KNOWLEDGE_INSTRUCTIONS } from "./site-knowledge";
 export type { AiSource };
 
 // Gemini 2.5 Flash is no longer available to new users. Keep compatibility
@@ -81,7 +82,7 @@ function getVendorCategoryFilter(question: string): string | null {
   ["reboque", /\b(reboque|reboques)\b/],
  ];
  const matches = categories.filter(([, pattern]) => pattern.test(q)).map(([category]) => category);
- return matches.length === 1 ? matches[0] : null;
+ return matches.length === 1 ? (matches[0] ?? null) : null;
 }
 function isVendorDirectoryQuestion(question: string) {
  const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -119,6 +120,8 @@ Devolve exclusivamente um objecto JSON válido: {"answer":"resposta em Markdown"
 sourceNumbers deve conter apenas fontes que sustentam directamente afirmações sobre os registos da Locapp. Para conhecimento geral ou identidade institucional, devolve []. Máximo de 5 fontes.`;
 export class AiSearchError extends Error { constructor(message:string,public code:"rate_limit"|"credits"|"unavailable"|"config"){super(message);} }
 export async function runAiSearch(question:string){
+ const siteAnswer=answerSiteQuestion(question);
+ if(siteAnswer) return {answer:siteAnswer,sources:[],answeredAt:new Date().toISOString()};
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
@@ -153,7 +156,7 @@ export async function runAiSearch(question:string){
  let answer="";
  let usedSourceNumbers:number[]=[];
  try{
-  const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nCONTEXTO DE REGISTOS PUBLICADOS DA LOCAPP (pode estar vazio; usa-o apenas para confirmar dados específicos da plataforma):\n${JSON.stringify(context)}\n\nResponde seguindo rigorosamente o formato JSON pedido.`}]}],generationConfig:{temperature:0.1,maxOutputTokens:450,responseMimeType:"application/json"}});
+  const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM},{text:SITE_KNOWLEDGE_INSTRUCTIONS}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nCONTEXTO DE REGISTOS PUBLICADOS DA LOCAPP (pode estar vazio; usa-o apenas para confirmar dados específicos da plataforma):\n${JSON.stringify(context)}\n\nResponde seguindo rigorosamente o formato JSON pedido.`}]}],generationConfig:{temperature:0.1,maxOutputTokens:450,responseMimeType:"application/json"}});
   const callModel=async(model:string,timeoutMs:number)=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
    method:"POST",headers:{"Content-Type":"application/json"},body:requestBody,signal:AbortSignal.timeout(timeoutMs)
   });

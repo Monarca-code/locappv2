@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
+import { Compass, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { LeafletMapProps } from "./map-types";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { LUANDA_CENTER } from "@/lib/locapp";
@@ -14,7 +17,7 @@ const pinIcon = (active: boolean, category?: string | null) =>
   });
 
 const meIcon = () =>
-  L.divIcon({ className: "", html: '<span class="locapp-me-dot"></span>', iconSize: [16, 16], iconAnchor: [8, 8] });
+  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-dot"></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -47,6 +50,7 @@ export default function LeafletMap({
   const routeInfoRef = useRef(onRouteInfo);
   routeInfoRef.current = onRouteInfo;
   const userMoved = useRef(false);
+  const [bearing, setBearing] = useState(0);
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -60,6 +64,10 @@ export default function LeafletMap({
       touchZoom: interactive,
       keyboard: interactive,
       attributionControl: true,
+      rotate: interactive,
+      touchRotate: interactive,
+      rotateControl: false,
+      shiftKeyRotate: false,
     });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 20,
@@ -73,6 +81,10 @@ export default function LeafletMap({
     meLayer.current = L.layerGroup().addTo(m);
     routeLayer.current = L.layerGroup().addTo(m);
     map.current = m;
+    m.on("rotate", () => {
+      userMoved.current = true;
+      setBearing(Math.round(m.getBearing()));
+    });
     m.on("dragstart", () => (userMoved.current = true));
     el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
     const ro = new ResizeObserver(() => {
@@ -127,7 +139,10 @@ export default function LeafletMap({
     g.clearLayers();
     if (userLocation) {
       userMoved.current = true;
-      L.marker(userLocation, { icon: meIcon() }).bindTooltip("Está aqui").addTo(g);
+      L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
+        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -12] })
+        .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
+        .addTo(g);
       if (!route) m.flyTo(userLocation, 15, { duration: 0.9 });
     }
   }, [userLocation]);
@@ -168,5 +183,20 @@ export default function LeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
-  return <div ref={el} className={["isolate", className].filter(Boolean).join(" ")} />;
+  return (
+    <div className={["relative isolate", className].filter(Boolean).join(" ")}>
+      <div ref={el} className="absolute inset-0" />
+      {interactive && (
+        <div className="absolute right-3 top-3 z-[500] flex flex-col gap-2">
+          <Button variant="glass" size="icon" aria-label="Rodar mapa" title="Rodar mapa" onClick={() => {
+            const current = map.current;
+            if (current) current.setBearing((current.getBearing() + 45) % 360);
+          }}><RotateCw /></Button>
+          <Button variant="glass" size="icon" aria-label="Repor norte" title={`Repor norte · ${bearing}°`} onClick={() => map.current?.setBearing(0)}>
+            <Compass />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
 }

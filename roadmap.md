@@ -23,3 +23,6 @@
 
 - [x] Compact homepage catalog and keep listing maps behind an open-map button
 - [ ] Verify updated catalog and map opening visually — blocked by the existing page-loading error
+- [ ] Add verified platform knowledge to the existing AI without replacing live search
+- [ ] Make the user's map point show their position and allow map rotation (latest clarification)
+- [ ] Review the automatic warning about publicly readable business phone numbers
