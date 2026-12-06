@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -11,7 +11,7 @@ import {
   Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
-import { hasCoords } from "@/lib/locapp";
+import { CATEGORIES, hasCoords } from "@/lib/locapp";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
 import { MapView } from "@/components/map/MapView";
@@ -57,9 +57,21 @@ function Home() {
   const { data: stats } = useSuspenseQuery(statsQuery());
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [featuredCategory, setFeaturedCategory] = useState(CATEGORIES[0]!);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
   const [order, setOrder] = useState<"recent" | "older" | "24h">("recent");
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setFeaturedCategory((current) => {
+        const choices = CATEGORIES.filter((category) => category.key !== current.key);
+        return choices[Math.floor(Math.random() * choices.length)] ?? current;
+      });
+    }, 7000);
+
+    return () => window.clearInterval(interval);
+  }, []);
 
   const markers = useMemo(
     () =>
@@ -111,7 +123,11 @@ function Home() {
             </form>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Button variant="glass" size="lg" onClick={() => openMap()}><Compass /> Ver mapa</Button>
-              <Button variant="glass" size="lg" asChild><Link to="/estabelecimentos" search={{ categoria: "atm" }}>ATM <ArrowRight /></Link></Button>
+              <Button variant="glass" size="lg" asChild>
+                <Link to="/estabelecimentos" search={{ categoria: featuredCategory.key }} aria-label={`Ver ${featuredCategory.label}`}>
+                  {featuredCategory.label} <ArrowRight />
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
