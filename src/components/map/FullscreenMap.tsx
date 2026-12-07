@@ -29,6 +29,7 @@ export function FullscreenMap({
   const [panelVisible, setPanelVisible] = useState(true);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
+  const [routeMode, setRouteMode] = useState<"foot" | "driving">("driving");
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export function FullscreenMap({
   const vendor = vendors.find((v) => v.id === selected) ?? null;
   const route =
     routing && geo.position && vendor && hasCoords(vendor)
-      ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number] }
+      ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
       : null;
 
   if (!open) return null;
@@ -106,6 +107,7 @@ export function FullscreenMap({
             setRouting(false);
           }}
           route={route}
+          onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
           onRouteInfo={(info, err) => {
             setRouteInfo(info);
             setRouteError(err ?? null);
@@ -154,7 +156,7 @@ export function FullscreenMap({
                     : geo.message && !geo.position
                       ? geo.message
                       : routeInfo
-                        ? <><strong>{(routeInfo.distanceM / 1000).toFixed(1)} km</strong> · cerca de <strong>{Math.max(1, Math.round(routeInfo.durationS / 60))} min</strong> de carro</>
+                        ? <><strong>{(routeInfo.distanceM / 1000).toFixed(1)} km</strong> · cerca de <strong>{Math.max(1, Math.round(routeInfo.durationS / 60))} min</strong> {routeMode === "foot" ? "a pé" : "de carro"}</>
                         : routeError ?? "A calcular o percurso…"}
                 </p>
               )}
