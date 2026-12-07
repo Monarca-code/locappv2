@@ -33,6 +33,7 @@ export default function LeafletMap({
   selectedId,
   onMarkerClick,
   userLocation,
+  onOrientationMessage,
   fitToMarkers = false,
   onMapClick,
   className,
@@ -54,6 +55,7 @@ export default function LeafletMap({
   const userMoved = useRef(false);
   const [bearing, setBearing] = useState(0);
 
+  const hasRoute = Boolean(route);
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current, {
@@ -141,13 +143,30 @@ export default function LeafletMap({
     g.clearLayers();
     if (userLocation) {
       userMoved.current = true;
-      L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
-        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -40] })
+      const marker = L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
         .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
         .addTo(g);
-      if (!route) m.flyTo(userLocation, 15, { duration: 0.9 });
+      const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
+      let tooltipTimer: number | undefined;
+      const closeTooltip = () => {
+        if (tooltipTimer !== undefined) window.clearTimeout(tooltipTimer);
+        tooltipTimer = undefined;
+        m.closeTooltip(tooltip);
+      };
+      marker.on("click", () => {
+        closeTooltip();
+        tooltip.setLatLng(marker.getLatLng()).openOn(m);
+        tooltipTimer = window.setTimeout(closeTooltip, 5000);
+      });
+      m.on("click", closeTooltip);
+      // Remove the map listener/timer with this location marker on rerender/unmount.
+      marker.once("remove", () => {
+        closeTooltip();
+        m.off("click", closeTooltip);
+      });
+      if (!hasRoute) m.flyTo(userLocation, 15, { duration: 0.9 });
     }
-  }, [userLocation]);
+  }, [userLocation, hasRoute]);
 
   // Live compass heading drawn as a light cone around the user's dot.
   const headingRef = useRef<number | null>(null);
@@ -158,7 +177,10 @@ export default function LeafletMap({
     if (!cone || headingRef.current == null) return;
     cone.hidden = false;
     cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
+    orientationMessageRef.current?.(null);
   }, []);
+  const orientationMessageRef = useRef(onOrientationMessage);
+  orientationMessageRef.current = onOrientationMessage;
   useEffect(() => {
     let lastAbsoluteAt = 0;
     const onOrient = (e: DeviceOrientationEvent) => {
@@ -182,7 +204,21 @@ export default function LeafletMap({
       window.removeEventListener("deviceorientation", onOrient as EventListener);
     };
   }, [paintCone]);
-  useEffect(paintCone, [bearing, userLocation]);
+  useEffect(() => {
+    paintCone();
+    if (!userLocation) return;
+    if (headingRef.current !== null) {
+      orientationMessageRef.current?.(null);
+      return;
+    }
+    orientationMessageRef.current?.("Localização obtida. A aguardar a bússola do dispositivo…");
+    const timer = window.setTimeout(() => {
+      if (headingRef.current === null) {
+        orientationMessageRef.current?.("O Chrome não enviou dados da bússola. Confirme Sensores de movimento nas permissões deste site e reabra o mapa.");
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [bearing, userLocation]);
 
   const routeKey = route ? `${route.from.join(",")};${route.to.join(",")}` : "";
   useEffect(() => {

@@ -31,6 +31,7 @@ export function FullscreenMap({
   const [routing, setRouting] = useState(false);
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
 
   function startRouting() {
     setRouting(true);
@@ -110,6 +111,7 @@ export function FullscreenMap({
             setRouteError(err ?? null);
           }}
           userLocation={geo.position}
+          onOrientationMessage={setOrientationMessage}
           fitToMarkers={!initialSelectedId}
         />
 
@@ -179,7 +181,7 @@ export function FullscreenMap({
           )}
           <div className={cn("glass pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-border p-2 pl-4")}>
             <p className="text-sm text-muted-foreground">
-              {geo.message ?? geo.orientationMessage ?? `${markers.length} estabelecimentos no mapa`}
+              {geo.message ?? geo.orientationMessage ?? orientationMessage ?? `${markers.length} estabelecimentos no mapa`}
             </p>
             <Button variant="hero" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
               {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />}

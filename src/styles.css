@@ -418,6 +418,9 @@
 .locapp-me-marker {
   display: grid;
   place-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .locapp-me-marker > * {
   grid-area: 1 / 1;
