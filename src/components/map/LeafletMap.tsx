@@ -154,6 +154,11 @@ export default function LeafletMap({
       const marker = L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
         .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
         .addTo(g);
+      // Access this marker's own DOM element after Leaflet inserts it.
+      // This avoids relying on a map-wide query that can run before the icon exists.
+      const markerElement = marker.getElement();
+      const coneElement = markerElement?.querySelector<HTMLElement>(".locapp-me-cone");
+      if (coneElement) coneElement.hidden = false;
       const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
       let tooltipTimer: number | undefined;
       const closeTooltip = () => {
