@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
-import { Compass, RotateCw } from "lucide-react";
+import { CarFront, Compass, Footprints, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps } from "./map-types";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,7 @@ export default function LeafletMap({
   className,
   route,
   onRouteInfo,
+  onRouteModeChange,
 }: LeafletMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -220,7 +221,7 @@ export default function LeafletMap({
     return () => window.clearTimeout(timer);
   }, [bearing, userLocation]);
 
-  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")}` : "";
+  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
   useEffect(() => {
     const m = map.current;
     const g = routeLayer.current;
@@ -230,8 +231,11 @@ export default function LeafletMap({
     let cancelled = false;
     const [fLat, fLng] = route.from;
     const [tLat, tLng] = route.to;
-    // Free OSRM road router: real streets, drawn inside the Locapp map.
-    fetch(`https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson`)
+    // OSRM-compatible public routers: car routes on OSRM, walking routes on the OSM foot router.
+    const routerBase = route.mode === "foot"
+      ? "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
+      : "https://router.project-osrm.org/route/v1/driving/";
+    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
         if (cancelled) return;
@@ -268,6 +272,16 @@ export default function LeafletMap({
           <Button variant="glass" size="icon" aria-label="Repor norte" title={`Repor norte · ${bearing}°`} onClick={() => map.current?.setBearing(0)}>
             <Compass />
           </Button>
+          {route && onRouteModeChange && (
+            <div className="flex flex-col gap-1 rounded-xl border border-border bg-background/90 p-1 shadow-lg backdrop-blur">
+              <Button type="button" size="sm" variant={route.mode === "foot" ? "hero" : "glass"} className="justify-start" onClick={() => onRouteModeChange("foot")} aria-pressed={route.mode === "foot"}>
+                <Footprints className="mr-1 h-4 w-4" /> Pedestre
+              </Button>
+              <Button type="button" size="sm" variant={route.mode === "driving" ? "hero" : "glass"} className="justify-start" onClick={() => onRouteModeChange("driving")} aria-pressed={route.mode === "driving"}>
+                <CarFront className="mr-1 h-4 w-4" /> Automóvel
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
