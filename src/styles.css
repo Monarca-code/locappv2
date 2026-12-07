@@ -429,8 +429,10 @@
   width: 96px;
   height: 96px;
   border-radius: 9999px;
-  background: conic-gradient(from -30deg, oklch(0.6 0.18 255 / 75%) 0deg 60deg, transparent 60deg);
-  mask: radial-gradient(circle, #000 40%, transparent 100%);
+  /* A solid triangular sector is more reliable than a masked conic gradient
+     across mobile Chromium/WebView rendering engines. Its tip starts at the dot. */
+  background: oklch(0.6 0.18 255 / 55%);
+  clip-path: polygon(50% 50%, 22% 0%, 78% 0%);
   transition: transform 120ms linear;
   pointer-events: none;
 }
