@@ -178,14 +178,20 @@ export default function LeafletMap({
 
   // Live compass heading drawn as a light cone around the user's dot.
   const headingRef = useRef<number | null>(null);
+  const userLocationRef = useRef(userLocation);
+  userLocationRef.current = userLocation;
   const bearingRef = useRef(0);
   bearingRef.current = bearing;
   const paintCone = useCallback(() => {
     const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
-    if (!cone || headingRef.current == null) return;
-    cone.hidden = false;
-    cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
-    orientationMessageRef.current?.(null);
+    if (!cone) return;
+    // Keep the direction sector visible whenever the user marker exists.
+    // If the device compass has not produced a heading yet, it points to map north.
+    cone.hidden = !userLocationRef.current;
+    if (headingRef.current != null) {
+      cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
+      orientationMessageRef.current?.(null);
+    }
   }, []);
   const orientationMessageRef = useRef(onOrientationMessage);
   orientationMessageRef.current = onOrientationMessage;
@@ -215,6 +221,9 @@ export default function LeafletMap({
   useEffect(() => {
     paintCone();
     if (!userLocation) return;
+    // Force the cone to render even on browsers that do not expose a compass sensor.
+    const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
+    if (cone) cone.hidden = false;
     if (headingRef.current !== null) {
       orientationMessageRef.current?.(null);
       return;

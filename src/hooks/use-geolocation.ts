@@ -1,11 +1,21 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Asks for GPS only when `locate()` is called by an explicit user action. */
+/** Starts continuous GPS tracking only after an explicit user action. */
 export function useGeolocation() {
   const [position, setPosition] = useState<[number, number] | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
+  const [tracking, setTracking] = useState(false);
+  const watchId = useRef<number | null>(null);
+
+  const stop = useCallback(() => {
+    if (watchId.current !== null && "geolocation" in navigator) {
+      navigator.geolocation.clearWatch(watchId.current);
+      watchId.current = null;
+    }
+    setTracking(false);
+  }, []);
 
   const locate = useCallback(() => {
     if (!("geolocation" in navigator)) {
@@ -13,6 +23,7 @@ export function useGeolocation() {
       setMessage("Este dispositivo não suporta localização.");
       return;
     }
+
     // iOS only allows compass access when asked from the same tap.
     const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
     if (DOE?.requestPermission) {
@@ -24,20 +35,41 @@ export function useGeolocation() {
     } else {
       setOrientationMessage(null);
     }
+
+    // Avoid creating multiple GPS watchers after repeated taps.
+    if (watchId.current !== null) {
+      navigator.geolocation.clearWatch(watchId.current);
+      watchId.current = null;
+    }
+
     setStatus("loading");
     setMessage(null);
-    navigator.geolocation.getCurrentPosition(
+    setTracking(true);
+    watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
         setPosition([pos.coords.latitude, pos.coords.longitude]);
         setStatus("idle");
+        setMessage(null);
       },
       (err) => {
-        setStatus("error");
-        setMessage(err.code === err.PERMISSION_DENIED ? "Permissão de localização recusada." : "Não foi possível obter a sua localização.");
+        if (err.code === err.PERMISSION_DENIED) {
+          if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+          watchId.current = null;
+          setTracking(false);
+          setStatus("error");
+          setMessage("Permissão de localização recusada.");
+        } else {
+          setStatus("error");
+          setMessage(err.code === err.TIMEOUT
+            ? "O GPS está a demorar a responder. A tentar obter a localização…"
+            : "Não foi possível atualizar a sua localização. Verifique o sinal GPS.");
+        }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 1000 },
     );
   }, []);
 
-  return { position, status, message, orientationMessage, locate };
+  useEffect(() => stop, [stop]);
+
+  return { position, status, message, orientationMessage, tracking, locate, stop };
 }
