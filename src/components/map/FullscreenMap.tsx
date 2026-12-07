@@ -179,7 +179,7 @@ export function FullscreenMap({
           )}
           <div className={cn("glass pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-border p-2 pl-4")}>
             <p className="text-sm text-muted-foreground">
-              {geo.message ?? `${markers.length} estabelecimentos no mapa`}
+              {geo.message ?? geo.orientationMessage ?? `${markers.length} estabelecimentos no mapa`}
             </p>
             <Button variant="hero" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
               {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />}

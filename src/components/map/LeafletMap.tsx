@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
@@ -153,28 +153,35 @@ export default function LeafletMap({
   const headingRef = useRef<number | null>(null);
   const bearingRef = useRef(0);
   bearingRef.current = bearing;
-  const paintCone = () => {
+  const paintCone = useCallback(() => {
     const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
     if (!cone || headingRef.current == null) return;
     cone.hidden = false;
     cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
-  };
+  }, []);
   useEffect(() => {
-    if (!userLocation) return;
+    let lastAbsoluteAt = 0;
     const onOrient = (e: DeviceOrientationEvent) => {
       const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
       let h: number | null = null;
       if (typeof ios === "number") h = ios;
-      else if (e.alpha != null && (e.absolute || e.type === "deviceorientationabsolute")) h = 360 - e.alpha;
+      else if (e.alpha != null) {
+        const absolute = e.absolute || e.type === "deviceorientationabsolute";
+        if (absolute) lastAbsoluteAt = Date.now();
+        if (absolute || Date.now() - lastAbsoluteAt > 1500) h = 360 - e.alpha;
+      }
       if (h == null) return;
       const so = (screen.orientation?.angle ?? 0) as number;
       headingRef.current = (h + so + 360) % 360;
       paintCone();
     };
-    const evt = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.addEventListener(evt, onOrient as EventListener);
-    return () => window.removeEventListener(evt, onOrient as EventListener);
-  }, [userLocation]);
+    window.addEventListener("deviceorientationabsolute", onOrient as EventListener);
+    window.addEventListener("deviceorientation", onOrient as EventListener);
+    return () => {
+      window.removeEventListener("deviceorientationabsolute", onOrient as EventListener);
+      window.removeEventListener("deviceorientation", onOrient as EventListener);
+    };
+  }, [paintCone]);
   useEffect(paintCone, [bearing, userLocation]);
 
   const routeKey = route ? `${route.from.join(",")};${route.to.join(",")}` : "";
