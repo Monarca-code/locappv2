@@ -19,7 +19,7 @@ const pinIcon = (active: boolean, category?: string | null) =>
   });
 
 const meIcon = () =>
-  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone" hidden></span><span class="locapp-me-dot"></span>', iconSize: [64, 64], iconAnchor: [32, 32] });
+  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone" hidden></span><span class="locapp-me-dot"></span>', iconSize: [96, 96], iconAnchor: [48, 48] });
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -142,7 +142,7 @@ export default function LeafletMap({
     if (userLocation) {
       userMoved.current = true;
       L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
-        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -14] })
+        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -40] })
         .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
         .addTo(g);
       if (!route) m.flyTo(userLocation, 15, { duration: 0.9 });
