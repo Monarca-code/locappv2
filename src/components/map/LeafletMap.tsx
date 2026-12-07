@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { Compass, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps } from "./map-types";
+import { cn } from "@/lib/utils";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { LUANDA_CENTER } from "@/lib/locapp";
 import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
@@ -185,7 +186,7 @@ export default function LeafletMap({
   }, [routeKey]);
 
   return (
-    <div className={["relative isolate", className].filter(Boolean).join(" ")}>
+    <div className={cn("isolate", className?.match(/\b(absolute|fixed)\b/) ? null : "relative", className)}>
       <div ref={el} className="absolute inset-0" />
       {interactive && (
         <div className="absolute right-3 top-3 z-[500] flex flex-col gap-2">
