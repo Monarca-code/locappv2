@@ -12,6 +12,9 @@ export function useGeolocation() {
       setMessage("Este dispositivo não suporta localização.");
       return;
     }
+    // iOS only allows compass access when asked from the same tap.
+    const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+    if (DOE?.requestPermission) DOE.requestPermission().catch(() => undefined);
     setStatus("loading");
     setMessage(null);
     navigator.geolocation.getCurrentPosition(

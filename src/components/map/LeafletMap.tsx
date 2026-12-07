@@ -19,7 +19,7 @@ const pinIcon = (active: boolean, category?: string | null) =>
   });
 
 const meIcon = () =>
-  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-dot"></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
+  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone" hidden></span><span class="locapp-me-dot"></span>', iconSize: [64, 64], iconAnchor: [32, 32] });
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -142,12 +142,40 @@ export default function LeafletMap({
     if (userLocation) {
       userMoved.current = true;
       L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
-        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -12] })
+        .bindTooltip("A sua posição", { permanent: true, direction: "top", offset: [0, -14] })
         .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
         .addTo(g);
       if (!route) m.flyTo(userLocation, 15, { duration: 0.9 });
     }
   }, [userLocation]);
+
+  // Live compass heading drawn as a light cone around the user's dot.
+  const headingRef = useRef<number | null>(null);
+  const bearingRef = useRef(0);
+  bearingRef.current = bearing;
+  const paintCone = () => {
+    const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
+    if (!cone || headingRef.current == null) return;
+    cone.hidden = false;
+    cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
+  };
+  useEffect(() => {
+    if (!userLocation) return;
+    const onOrient = (e: DeviceOrientationEvent) => {
+      const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
+      let h: number | null = null;
+      if (typeof ios === "number") h = ios;
+      else if (e.alpha != null && (e.absolute || e.type === "deviceorientationabsolute")) h = 360 - e.alpha;
+      if (h == null) return;
+      const so = (screen.orientation?.angle ?? 0) as number;
+      headingRef.current = (h + so + 360) % 360;
+      paintCone();
+    };
+    const evt = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(evt, onOrient as EventListener);
+    return () => window.removeEventListener(evt, onOrient as EventListener);
+  }, [userLocation]);
+  useEffect(paintCone, [bearing, userLocation]);
 
   const routeKey = route ? `${route.from.join(",")};${route.to.join(",")}` : "";
   useEffect(() => {
