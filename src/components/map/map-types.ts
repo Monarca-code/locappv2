@@ -22,8 +22,9 @@ export type LeafletMapProps = {
   fitToMarkers?: boolean | undefined;
   onMapClick?: (lat: number, lng: number) => void | undefined;
   className?: string | undefined;
-  /** Draws a driving route inside the map (from → to). */
-  route?: { from: [number, number]; to: [number, number] } | null | undefined;
+  /** Draws a route inside the map (from → to) using the selected travel profile. */
+  route?: { from: [number, number]; to: [number, number]; mode: "foot" | "driving" } | null | undefined;
+  onRouteModeChange?: ((mode: "foot" | "driving") => void) | undefined;
   onRouteInfo?: ((info: RouteInfo | null, error?: string) => void) | undefined;
 };
 
