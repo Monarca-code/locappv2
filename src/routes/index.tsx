@@ -4,12 +4,11 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Compass,
-  MapPinned,
   Search,
   Sparkles,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
-import { CATEGORIES, hasCoords } from "@/lib/locapp";
+import { hasCoords } from "@/lib/locapp";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
 import { MapView } from "@/components/map/MapView";
@@ -18,7 +17,6 @@ import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,15 +44,12 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const SUGGESTIONS = ["Farmácias abertas 24 horas", "Preço de termómetro digital", "Fraldas para bebé perto de mim"];
-
 function Home() {
   const { data: vendors } = useSuspenseQuery(vendorsQuery());
   const { data: products } = useSuspenseQuery(productsQuery({ limit: 12 }));
   const { data: stats } = useSuspenseQuery(statsQuery());
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const featuredCategory = CATEGORIES[0]!;
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
 
