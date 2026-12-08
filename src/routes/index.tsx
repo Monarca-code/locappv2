@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -57,21 +57,10 @@ function Home() {
   const { data: stats } = useSuspenseQuery(statsQuery());
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [featuredCategory, setFeaturedCategory] = useState(CATEGORIES[0]!);
+  const featuredCategory = CATEGORIES[0]!;
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
   const [order, setOrder] = useState<"recent" | "older" | "24h">("recent");
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setFeaturedCategory((current) => {
-        const choices = CATEGORIES.filter((category) => category.key !== current.key);
-        return choices[Math.floor(Math.random() * choices.length)] ?? current;
-      });
-    }, 7000);
-
-    return () => window.clearInterval(interval);
-  }, []);
 
   const markers = useMemo(
     () =>
