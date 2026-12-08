@@ -19,7 +19,12 @@ const pinIcon = (active: boolean, category?: string | null) =>
   });
 
 const meIcon = () =>
-  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone"></span><span class="locapp-me-dot"></span>', iconSize: [96, 96], iconAnchor: [48, 48] });
+  L.divIcon({
+    className: "locapp-me-marker",
+    html: '<svg class="locapp-me-cone" viewBox="0 0 96 96" aria-hidden="true"><path d="M48 48 L20 2 A54 54 0 0 1 76 2 Z" fill="#2583e8" fill-opacity="0.42" stroke="#2583e8" stroke-opacity="0.18" stroke-width="1"/></svg><span class="locapp-me-dot"></span>',
+    iconSize: [96, 96],
+    iconAnchor: [48, 48],
+  });
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
