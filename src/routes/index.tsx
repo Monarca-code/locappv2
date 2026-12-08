@@ -5,10 +5,8 @@ import {
   ArrowRight,
   Compass,
   MapPinned,
-  RefreshCw,
   Search,
   Sparkles,
-  Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { CATEGORIES, hasCoords } from "@/lib/locapp";
@@ -18,7 +16,6 @@ import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
-import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -60,7 +57,6 @@ function Home() {
   const featuredCategory = CATEGORIES[0]!;
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
-  const [order, setOrder] = useState<"recent" | "older" | "24h">("recent");
 
   const markers = useMemo(
     () =>
@@ -74,12 +70,6 @@ function Home() {
       })),
     [vendors],
   );
-
-  const ordered = useMemo(() => {
-    if (order === "24h") return vendors.filter((v) => v.open_24h);
-    if (order === "older") return [...vendors].reverse();
-    return vendors;
-  }, [vendors, order]);
 
   function submit(q: string) {
     const value = q.trim();
@@ -125,10 +115,7 @@ function Home() {
                 className="h-11 w-[calc((100vw-2.5rem)/2)] max-w-40 min-w-0 shrink-0 gap-1.5 px-2 text-sm sm:w-40 sm:gap-2 sm:px-4"
                 asChild
               >
-                <Link to="/estabelecimentos" search={{ categoria: featuredCategory.key }} aria-label={`Ver ${featuredCategory.label}`}>
-                  <span className="min-w-0 truncate">{featuredCategory.label}</span>
-                  <ArrowRight />
-                </Link>
+                <a href="#categorias"><span className="min-w-0 truncate">Explorar categorias</span><ArrowRight /></a>
               </Button>
             </div>
           </div>
@@ -136,7 +123,7 @@ function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="cat-title">
+      <section id="categorias" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="cat-title">
         <SectionHeading eyebrow="Categorias" title={<span id="cat-title">Explore por categoria</span>} description="Saúde, alimentação, comércio, alojamento e serviços. Novas áreas abrem à medida que as empresas se registam." />
         <CategoryGrid counts={stats.categories} />
       </section>
@@ -146,44 +133,17 @@ function Home() {
         <SectionHeading
           eyebrow="Perto de si"
           title={<span id="nearby-title">Estabelecimentos no país</span>}
-          description="Empresas com produtos publicados na Locapp. Deslize para ver mais."
-          action={
-            <div className="flex items-center gap-2">
-              <div className="flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Ordenar estabelecimentos">
-                {(
-                  [
-                    ["recent", "Recentes"],
-                    ["older", "Mais antigos"],
-                    ["24h", "24/24"],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={order === k}
-                    onClick={() => setOrder(k)}
-                    className={cn(
-                      "whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:px-3",
-                      order === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          }
+          description="Consulte os estabelecimentos registados e os dados publicados."
+          action={<Button variant="glass" asChild><Link to="/estabelecimentos">Ver todos <ArrowRight /></Link></Button>}
         />
-        {ordered.length ? (
+        {vendors.length ? (
           <CardRail>
-            {ordered.map((v) => (
+            {vendors.map((v) => (
               <VendorCard key={v.id} vendor={v} className="w-[80%] max-w-[19rem] shrink-0 snap-start sm:w-[19rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
             ))}
           </CardRail>
         ) : (
-          <EmptyState icon={<Store className="h-6 w-6" />} title="Ainda sem estabelecimentos nesta vista">
-            Experimente outra ordenação ou volte mais tarde.
-          </EmptyState>
+          <EmptyState title="Ainda não há estabelecimentos publicados">Os estabelecimentos aparecerão aqui quando forem aprovados e publicados.</EmptyState>
         )}
       </section>
 
@@ -208,7 +168,7 @@ function Home() {
             ))}
           </CardRail>
         ) : (
-          <EmptyState icon={<RefreshCw className="h-6 w-6" />} title="Ainda sem produtos publicados" />
+          <EmptyState title="Ainda não há produtos publicados" />
         )}
       </section>
 
