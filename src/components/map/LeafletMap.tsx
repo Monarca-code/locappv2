@@ -62,6 +62,7 @@ export default function LeafletMap({
   routeInfoRef.current = onRouteInfo;
   const userMoved = useRef(false);
   const [bearing, setBearing] = useState(0);
+  const paintConeRef = useRef<() => void>(() => {});
   const [showRouteModes, setShowRouteModes] = useState(false);
 
   useEffect(() => {
@@ -103,6 +104,7 @@ export default function LeafletMap({
     m.on("rotate", () => {
       userMoved.current = true;
       setBearing(Math.round(m.getBearing()));
+      requestAnimationFrame(() => paintConeRef.current());
     });
     m.on("dragstart", () => (userMoved.current = true));
     el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
@@ -220,12 +222,13 @@ export default function LeafletMap({
     const onOrient = (e: DeviceOrientationEvent) => {
       const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
       let h: number | null = null;
-      if (typeof ios === "number") h = ios;
-      else if (e.alpha != null) {
-        const absolute = e.absolute || e.type === "deviceorientationabsolute";
-        if (absolute) lastAbsoluteAt = Date.now();
-        if (absolute || Date.now() - lastAbsoluteAt > 1500) h = 360 - e.alpha;
+      if (typeof ios === "number" && Number.isFinite(ios)) {
+        h = ios;
+      } else if (e.alpha != null && Number.isFinite(e.alpha) && (e.absolute || e.type === "deviceorientationabsolute")) {
+        lastAbsoluteAt = Date.now();
+        h = 360 - e.alpha;
       }
+      // Never interpret relative alpha as geographic north: that can point users in the wrong direction.
       if (h == null) return;
       const so = (screen.orientation?.angle ?? 0) as number;
       headingRef.current = (h + so + 360) % 360;
