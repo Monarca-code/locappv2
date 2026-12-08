@@ -218,7 +218,6 @@ export default function LeafletMap({
   const orientationMessageRef = useRef(onOrientationMessage);
   orientationMessageRef.current = onOrientationMessage;
   useEffect(() => {
-    let lastAbsoluteAt = 0;
     const onOrient = (e: DeviceOrientationEvent) => {
       const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
       let h: number | null = null;
