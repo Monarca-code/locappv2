@@ -426,18 +426,19 @@
   grid-area: 1 / 1;
 }
 .locapp-me-cone {
-  width: 96px;
-  height: 96px;
-  border-radius: 9999px;
-  /* A solid triangular sector is more reliable than a masked conic gradient
-     across mobile Chromium/WebView rendering engines. Its tip starts at the dot. */
-  background: oklch(0.6 0.18 255 / 55%);
-  clip-path: polygon(50% 50%, 22% 0%, 78% 0%);
+  display: block;
+  width: 96px !important;
+  height: 96px !important;
+  max-width: none !important;
+  overflow: visible;
+  transform-origin: 50% 50%;
   transition: transform 120ms linear;
   pointer-events: none;
+  z-index: 0;
 }
-.locapp-me-cone[hidden] {
-  display: none;
+.locapp-me-dot {
+  position: relative;
+  z-index: 1;
 }
 
 /* Google sign-in button (Google brand guidelines, light theme) */
