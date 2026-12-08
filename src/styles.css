@@ -416,29 +416,25 @@
   box-shadow: 0 1px 4px oklch(0.2 0.05 255 / 45%);
 }
 .locapp-me-marker {
-  display: grid;
-  place-items: center;
+  width: 96px !important;
+  height: 96px !important;
+  margin: 0;
+  padding: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
+  pointer-events: none;
 }
-.locapp-me-marker > * {
-  grid-area: 1 / 1;
-}
-.locapp-me-cone {
+.locapp-me-svg {
   display: block;
   width: 96px !important;
   height: 96px !important;
   max-width: none !important;
   overflow: visible;
-  transform-origin: 50% 50%;
-  transition: transform 120ms linear;
   pointer-events: none;
-  z-index: 0;
 }
-.locapp-me-dot {
-  position: relative;
-  z-index: 1;
+.locapp-me-cone {
+  transition: none;
 }
 
 /* Google sign-in button (Google brand guidelines, light theme) */
