@@ -21,7 +21,7 @@ const pinIcon = (active: boolean, category?: string | null) =>
 const meIcon = () =>
   L.divIcon({
     className: "locapp-me-marker",
-    html: '<svg class="locapp-me-cone" viewBox="0 0 96 96" aria-hidden="true"><path d="M48 48 L20 2 A54 54 0 0 1 76 2 Z" fill="#2583e8" fill-opacity="0.42" stroke="#2583e8" stroke-opacity="0.18" stroke-width="1"/></svg><span class="locapp-me-dot"></span>',
+    html: '<svg class="locapp-me-svg" viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><path class="locapp-me-cone" d="M48 48 L20 2 A54 54 0 0 1 76 2 Z" fill="#2583e8" fill-opacity="0.42" stroke="#2583e8" stroke-opacity="0.18" stroke-width="1"/><circle cx="48" cy="48" r="8" fill="var(--success)" stroke="var(--background)" stroke-width="4"/></svg>',
     iconSize: [96, 96],
     iconAnchor: [48, 48],
   });
@@ -204,11 +204,12 @@ export default function LeafletMap({
   const bearingRef = useRef(0);
   bearingRef.current = bearing;
   const paintCone = useCallback(() => {
-    const cone = meMarkerRef.current?.getElement()?.querySelector<SVGSVGElement>(".locapp-me-cone");
+    const cone = meMarkerRef.current?.getElement()?.querySelector<SVGPathElement>(".locapp-me-cone");
     if (!cone) return;
-    // The cone is always visible while the GPS marker exists, even without compass data.
+    // Rotate the directional sector around the exact GPS coordinate (48,48).
     if (headingRef.current != null) {
-      cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
+      const angle = (headingRef.current - bearingRef.current + 360) % 360;
+      cone.setAttribute("transform", `rotate(${angle} 48 48)`);
       orientationMessageRef.current?.(null);
     }
   }, []);
