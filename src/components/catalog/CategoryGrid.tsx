@@ -7,32 +7,31 @@ import { cn } from "@/lib/utils";
 export function CategoryGrid({ counts, className }: { counts: Record<string, number>; className?: string }) {
   return (
     <div className={cn("grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-9", className)}>
-      {CATEGORIES.map((c) => {
+      {CATEGORIES.filter((c) => (counts[c.key] ?? 0) > 0).map((c) => {
         const n = counts[c.key] ?? 0;
-        const live = n > 0;
         return (
           <CategoryLink
             key={c.key}
             category={c.key}
             className={cn(
               "group bg-panel relative flex flex-col items-center gap-1.5 overflow-hidden rounded-xl border px-1.5 py-2.5 text-center transition-colors duration-150",
-              live ? "border-highlight/35 hover:border-highlight/60" : "border-border hover:border-highlight/40",
+              "border-highlight/35 hover:border-highlight/60",
             )}
           >
             <span
               className={cn(
                 "grid h-7 w-7 shrink-0 place-items-center rounded-lg",
-                live ? "bg-primary text-primary-foreground" : "bg-surface-raised text-muted-foreground",
+                "bg-primary text-primary-foreground",
               )}
             >
               <CategoryIcon category={c.key} className="h-4 w-4" />
             </span>
             <span className="w-full min-w-0">
-              <span className={cn("line-clamp-2 break-words font-display text-[0.68rem] font-semibold leading-tight sm:text-xs", live ? "text-foreground" : "text-foreground/80")}>
+              <span className="line-clamp-2 break-words font-display text-[0.68rem] font-semibold leading-tight text-foreground sm:text-xs">
                 {c.label}
               </span>
               <span className="mt-0.5 block truncate text-[0.62rem] leading-tight text-muted-foreground">
-                {live ? `${n} estab.` : "Em breve"}
+                {`${n} ${n === 1 ? "estabelecimento" : "estabelecimentos"}`}
               </span>
             </span>
           </CategoryLink>
