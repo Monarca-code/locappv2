@@ -19,7 +19,7 @@ const pinIcon = (active: boolean, category?: string | null) =>
   });
 
 const meIcon = () =>
-  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone" hidden></span><span class="locapp-me-dot"></span>', iconSize: [96, 96], iconAnchor: [48, 48] });
+  L.divIcon({ className: "locapp-me-marker", html: '<span class="locapp-me-cone"></span><span class="locapp-me-dot"></span>', iconSize: [96, 96], iconAnchor: [48, 48] });
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -154,11 +154,7 @@ export default function LeafletMap({
       const marker = L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
         .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
         .addTo(g);
-      // Access this marker's own DOM element after Leaflet inserts it.
-      // This avoids relying on a map-wide query that can run before the icon exists.
-      const markerElement = marker.getElement();
-      const coneElement = markerElement?.querySelector<HTMLElement>(".locapp-me-cone");
-      if (coneElement) coneElement.hidden = false;
+      // The cone is visible by default; the location marker only exists while GPS is active.
       const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
       let tooltipTimer: number | undefined;
       const closeTooltip = () => {
@@ -190,9 +186,7 @@ export default function LeafletMap({
   const paintCone = useCallback(() => {
     const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
     if (!cone) return;
-    // Keep the direction sector visible whenever the user marker exists.
-    // If the device compass has not produced a heading yet, it points to map north.
-    cone.hidden = !userLocationRef.current;
+    // The cone is always visible while the GPS marker exists, even without compass data.
     if (headingRef.current != null) {
       cone.style.transform = `rotate(${headingRef.current - bearingRef.current}deg)`;
       orientationMessageRef.current?.(null);
@@ -226,9 +220,7 @@ export default function LeafletMap({
   useEffect(() => {
     paintCone();
     if (!userLocation) return;
-    // Force the cone to render even on browsers that do not expose a compass sensor.
-    const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
-    if (cone) cone.hidden = false;
+    // The cone is rendered by default whenever the GPS marker is mounted.
     if (headingRef.current !== null) {
       orientationMessageRef.current?.(null);
       return;
