@@ -50,6 +50,8 @@ export default function LeafletMap({
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const meLayer = useRef<L.LayerGroup | null>(null);
+  const meMarkerRef = useRef<L.Marker | null>(null);
+  const hasCenteredOnUserRef = useRef(false);
   const clickRef = useRef(onMarkerClick);
   clickRef.current = onMarkerClick;
   const mapClickRef = useRef(onMapClick);
@@ -153,43 +155,56 @@ export default function LeafletMap({
     const m = map.current;
     const g = meLayer.current;
     if (!m || !g) return;
-    g.clearLayers();
-    if (userLocation) {
-      userMoved.current = true;
-      const marker = L.marker(userLocation, { icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000 })
-        .bindPopup(`<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`)
-        .addTo(g);
-      // The cone is visible by default; the location marker only exists while GPS is active.
-      const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
-      let tooltipTimer: number | undefined;
-      const closeTooltip = () => {
-        if (tooltipTimer !== undefined) window.clearTimeout(tooltipTimer);
-        tooltipTimer = undefined;
-        m.closeTooltip(tooltip);
-      };
-      marker.on("click", () => {
-        closeTooltip();
-        tooltip.setLatLng(marker.getLatLng()).openOn(m);
-        tooltipTimer = window.setTimeout(closeTooltip, 5000);
-      });
-      m.on("click", closeTooltip);
-      // Remove the map listener/timer with this location marker on rerender/unmount.
-      marker.once("remove", () => {
-        closeTooltip();
-        m.off("click", closeTooltip);
-      });
-      if (!hasRoute) m.flyTo(userLocation, 15, { duration: 0.9 });
+    if (!userLocation) {
+      if (meMarkerRef.current) {
+        g.removeLayer(meMarkerRef.current);
+        meMarkerRef.current = null;
+      }
+      hasCenteredOnUserRef.current = false;
+      return;
+    }
+    // Keep one marker mounted while GPS samples arrive: no flicker and no detached cone.
+    if (meMarkerRef.current) {
+      meMarkerRef.current.setLatLng(userLocation);
+      return;
+    }
+    const marker = L.marker(userLocation, {
+      icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000,
+    }).bindPopup(
+      `<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`,
+    ).addTo(g);
+    meMarkerRef.current = marker;
+    const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
+    let tooltipTimer: number | undefined;
+    const closeTooltip = () => {
+      if (tooltipTimer !== undefined) window.clearTimeout(tooltipTimer);
+      tooltipTimer = undefined;
+      m.closeTooltip(tooltip);
+    };
+    marker.on("click", () => {
+      closeTooltip();
+      tooltip.setLatLng(marker.getLatLng()).openOn(m);
+      tooltipTimer = window.setTimeout(closeTooltip, 5000);
+    });
+    m.on("click", closeTooltip);
+    marker.once("remove", () => {
+      closeTooltip();
+      m.off("click", closeTooltip);
+      meMarkerRef.current = null;
+    });
+    // Only the first GPS fix recentres the map. Subsequent fixes move the marker only.
+    if (!hasCenteredOnUserRef.current && !hasRoute) {
+      hasCenteredOnUserRef.current = true;
+      m.flyTo(userLocation, Math.max(m.getZoom(), 15), { duration: 0.8 });
     }
   }, [userLocation, hasRoute]);
 
   // Live compass heading drawn as a light cone around the user's dot.
   const headingRef = useRef<number | null>(null);
-  const userLocationRef = useRef(userLocation);
-  userLocationRef.current = userLocation;
   const bearingRef = useRef(0);
   bearingRef.current = bearing;
   const paintCone = useCallback(() => {
-    const cone = el.current?.querySelector<HTMLElement>(".locapp-me-cone");
+    const cone = meMarkerRef.current?.getElement()?.querySelector<SVGSVGElement>(".locapp-me-cone");
     if (!cone) return;
     // The cone is always visible while the GPS marker exists, even without compass data.
     if (headingRef.current != null) {
