@@ -203,14 +203,13 @@ export default function LeafletMap({
 
   // Live compass heading drawn as a light cone around the user's dot.
   const headingRef = useRef<number | null>(null);
-  const bearingRef = useRef(0);
-  bearingRef.current = bearing;
   const paintCone = useCallback(() => {
     const cone = meMarkerRef.current?.getElement()?.querySelector<SVGPathElement>(".locapp-me-cone");
     if (!cone) return;
     // Rotate the directional sector around the exact GPS coordinate (48,48).
     if (headingRef.current != null) {
-      const angle = (headingRef.current - bearingRef.current + 360) % 360;
+      const mapBearing = map.current?.getBearing() ?? 0;
+      const angle = (headingRef.current - mapBearing + 360) % 360;
       cone.setAttribute("transform", `rotate(${angle} 48 48)`);
       orientationMessageRef.current?.(null);
     }
