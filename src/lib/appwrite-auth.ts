@@ -82,7 +82,7 @@ export async function signIn(email: string, password: string) {
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
 
-export async function signUp(email: string, password: string, name = "") {
+export async function signUp(email: string, password: string, accountType: "personal" | "business" = "personal", name = "") {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedName = name.trim();
 
@@ -96,7 +96,7 @@ export async function signUp(email: string, password: string, name = "") {
   await signIn(normalizedEmail, password);
 }
 
-export async function signOut() {
+export async function updateAccountType(accountType: "personal" | "business") {\n  await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });\n  window.dispatchEvent(new Event("locapp:auth-changed"));\n}\n\nexport async function signOut() {
   await request("/account/sessions/current", "DELETE");
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
