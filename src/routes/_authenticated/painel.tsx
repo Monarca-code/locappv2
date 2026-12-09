@@ -84,6 +84,12 @@ function Dashboard() {
 
   const vendorQ = useMyVendors(user.id);
   const vendors = vendorQ.data ?? [];
+  const isBusinessAccount = user.prefs?.locapp_account_type === "business" || vendors.length > 0;
+  useEffect(() => {
+    if (!vendorQ.isLoading && !isBusinessAccount) {
+      navigate({ to: "/conta", replace: true });
+    }
+  }, [vendorQ.isLoading, isBusinessAccount, navigate]);
   const vendor = vendors.find((v) => v.id === selectedId) ?? vendors[0] ?? null;
   const profile = businessProfile(vendor?.category);
   const vendorImg = useSignedUrls(vendor?.image_url ? [vendor.image_url] : []);
