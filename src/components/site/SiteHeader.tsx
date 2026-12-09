@@ -33,25 +33,25 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-5">
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
           <Logo />
         </Link>
 
-        <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
+        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 lg:flex" aria-label="Navegação principal">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               activeOptions={{ exact: item.to === "/" }}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground"
+              className="whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-2.5"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AreaPicker />
           <Notifications />
           <AccountButton />
