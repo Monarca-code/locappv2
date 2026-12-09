@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/painel")({
+  validateSearch: (search: Record<string, unknown>) => ({ publicar: search.publicar === true || search.publicar === "true" }),
   head: () => ({
     meta: [
       { title: "Painel da empresa | Locapp" },
@@ -58,10 +59,17 @@ type View = "dashboard" | "produtos" | "stock" | "perfil" | "novo";
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [view, setView] = useState<View>("dashboard");
   const [showProductForm, setShowProductForm] = useState(false);
+  useEffect(() => {
+    if (search.publicar) {
+      setView("produtos");
+      setShowProductForm(true);
+    }
+  }, [search.publicar]);
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [toDelete, setToDelete] = useState<ProductRow | null>(null);
   const [term, setTerm] = useState("");
