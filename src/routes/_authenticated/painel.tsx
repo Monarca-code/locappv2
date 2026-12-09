@@ -237,7 +237,7 @@ function Dashboard() {
 
   return (
     <div data-business={info.key} className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="bg-panel h-fit min-w-0 rounded-3xl border border-border p-3 sm:p-4 lg:sticky lg:top-24">
+      <aside className="bg-panel hidden h-fit min-w-0 rounded-3xl border border-border p-3 sm:p-4 lg:sticky lg:top-24 lg:block">
         {vendors.length > 1 ? (
           <div className="pb-3">
             <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Estabelecimento</p>
@@ -294,6 +294,17 @@ function Dashboard() {
       </aside>
 
       <div className="min-w-0">
+        <details className="mb-4 rounded-2xl border border-border bg-panel p-3 lg:hidden">
+          <summary className="cursor-pointer list-none text-sm font-semibold">Gestão do estabelecimento · {title ?? "Painel"}</summary>
+          <nav className="mt-3 grid grid-cols-2 gap-2" aria-label="Gestão do estabelecimento">
+            {NAV.map(({ key, label, icon: Icon }) => (
+              <button key={key} type="button" onClick={() => setView(key)} className={cn("flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm", view === key ? "bg-type text-primary-foreground" : "bg-background text-muted-foreground")}>
+                <Icon className="h-4 w-4" /> {label}
+              </button>
+            ))}
+            <button type="button" onClick={() => setView("novo")} className="flex items-center gap-2 rounded-xl bg-background px-3 py-2.5 text-left text-sm text-primary"><Plus className="h-4 w-4"/> Adicionar estabelecimento</button>
+          </nav>
+        </details>
         {view !== "novo" && (
           <section className="mb-5 overflow-hidden rounded-3xl border border-border bg-card sm:mb-6">
             <div className="h-2 bg-type" />
