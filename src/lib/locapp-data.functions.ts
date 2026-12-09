@@ -291,10 +291,37 @@ async function listEventRows(queries: string[]): Promise<Row[]> {
   return all;
 }
 
+async function listEventVoteRows(queries: string[]): Promise<Row[]> {
+  const { endpoint, database } = config();
+  const all: Row[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const url = new URL(`${endpoint}/tablesdb/${database}/tables/event_votes/rows`);
+    url.searchParams.set("total", "false");
+    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
+    for (const query of queries) url.searchParams.append("queries[]", query);
+    const result = await appwrite(url.toString());
+    const rows = Array.isArray(result.rows) ? result.rows as Row[] : [];
+    all.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return all;
+}
+
 export const listPublicEvents = createServerFn({ method: "GET", strict: false })
-  .handler(async () => {
+  .validator(z.object({ jwt: z.string().min(10).optional() }))
+  .handler(async ({ data }) => {
     const rows = await listEventRows([JSON.stringify({ method: "equal", attribute: "status", values: ["published"] })]);
-    return rows.map((row) => ({ id: row.$id, ...dataOf(row) }));
+    const userId = data.jwt ? await authorize(data.jwt) : null;
+    const likedIds = new Set<string>();
+    if (userId) {
+      const votes = await listEventVoteRows([JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] })]);
+      for (const vote of votes) {
+        const eventId = String(dataOf(vote).event_id ?? "");
+        if (eventId) likedIds.add(eventId);
+      }
+    }
+    return rows.map((row) => ({ id: row.$id, ...dataOf(row), liked_by_me: likedIds.has(row.$id) }));
   });
 
 export const createEvent = createServerFn({ method: "POST" })
@@ -325,14 +352,30 @@ export const voteForEvent = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const event = await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`) as Row;
     if (String(dataOf(event).status) !== "published") throw new Error("Este evento não está disponível para votação.");
-    const created = await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
-      rowId: crypto.randomUUID(),
-      permissions: [`read("any")`],
-      data: { event_id: data.eventId, user_id: userId, created_at: new Date().toISOString() },
-    });
-    const count = Number(dataOf(event).votes_count ?? 0) + 1;
+
+    const existingVotes = await listEventVoteRows([
+      JSON.stringify({ method: "equal", attribute: "event_id", values: [data.eventId] }),
+      JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] }),
+    ]);
+    const now = new Date().toISOString();
+    const currentCount = Math.max(0, Number(dataOf(event).votes_count ?? 0));
+    let liked: boolean;
+
+    if (existingVotes.length > 0) {
+      await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows/${encodeURIComponent(existingVotes[0].$id)}`, "DELETE");
+      liked = false;
+    } else {
+      await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
+        rowId: crypto.randomUUID(),
+        permissions: [`read("any")`],
+        data: { event_id: data.eventId, user_id: userId, created_at: now },
+      });
+      liked = true;
+    }
+
+    const count = Math.max(0, currentCount + (liked ? 1 : -1));
     await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`, "PATCH", {
-      data: { votes_count: count, updated_at: new Date().toISOString() },
+      data: { votes_count: count, updated_at: now },
     });
-    return { voteId: created.$id, votes_count: count };
+    return { liked, votes_count: count };
   });
