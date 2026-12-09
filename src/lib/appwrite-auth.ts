@@ -94,9 +94,16 @@ export async function signUp(email: string, password: string, accountType: "pers
   });
 
   await signIn(normalizedEmail, password);
+  await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });
+  window.dispatchEvent(new Event("locapp:auth-changed"));
 }
 
-export async function updateAccountType(accountType: "personal" | "business") {\n  await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });\n  window.dispatchEvent(new Event("locapp:auth-changed"));\n}\n\nexport async function signOut() {
+export async function updateAccountType(accountType: "personal" | "business") {
+  await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });
+  window.dispatchEvent(new Event("locapp:auth-changed"));
+}
+
+export async function signOut() {
   await request("/account/sessions/current", "DELETE");
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
