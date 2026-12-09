@@ -43,7 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/painel")({
-  validateSearch: (search: Record<string, unknown>) => ({ publicar: search.publicar === true || search.publicar === "true" }),
+  validateSearch: (search: Record<string, unknown>) => ({ publicar: search.publicar === true || search.publicar === "true", secao: search.secao === "produtos" || search.secao === "stock" || search.secao === "perfil" ? search.secao : "dashboard" }),
   head: () => ({
     meta: [
       { title: "Painel da empresa | Locapp" },
@@ -62,14 +62,19 @@ function Dashboard() {
   const search = Route.useSearch();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [view, setView] = useState<View>("dashboard");
-  const [showProductForm, setShowProductForm] = useState(false);
+  const [view, setView] = useState<View>(search.publicar ? "produtos" : search.secao);
+  const [showProductForm, setShowProductForm] = useState(search.publicar);
+  const [editingProfile, setEditingProfile] = useState(false);
   useEffect(() => {
     if (search.publicar) {
       setView("produtos");
       setShowProductForm(true);
+    } else {
+      setView(search.secao);
+      setShowProductForm(false);
+      setEditingProfile(false);
     }
-  }, [search.publicar]);
+  }, [search.publicar, search.secao]);
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [toDelete, setToDelete] = useState<ProductRow | null>(null);
   const [term, setTerm] = useState("");
@@ -314,7 +319,7 @@ function Dashboard() {
             <button type="button" onClick={() => setView("novo")} className="flex items-center gap-2 rounded-xl bg-background px-3 py-2.5 text-left text-sm text-primary"><Plus className="h-4 w-4"/> Adicionar estabelecimento</button>
           </nav>
         </details>
-        {view !== "novo" && (
+        {(view === "dashboard" || view === "perfil") && (
           <section className="mb-5 overflow-hidden rounded-3xl border border-border bg-card sm:mb-6">
             <div className="h-2 bg-type" />
             <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
@@ -465,7 +470,24 @@ function Dashboard() {
 
         {view === "perfil" && (
           <section className="bg-panel rounded-3xl border border-border p-4 sm:p-8">
-            <VendorForm key={vendor.id} userId={user.id} vendor={vendor} />
+            {!editingProfile ? (
+              <>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-display text-lg font-semibold">Dados do estabelecimento</h3><p className="mt-1 text-sm text-muted-foreground">Informações atualmente apresentadas no perfil público da Locapp.</p></div>
+                  <Button type="button" onClick={() => setEditingProfile(true)}><Pencil className="mr-2 h-4 w-4" /> Editar perfil</Button>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {([ ["Nome", vendor.business_name], ["Categoria", info.singular], ["Tipo de negócio", vendor.business_type], ["Descrição", vendor.description], ["Telefone", vendor.phone], ["WhatsApp", vendor.whatsapp], ["Endereço", vendor.address], ["Município", vendor.municipality], ["Província", vendor.province], ["Funcionamento", vendor.open_24h ? "Aberto 24 horas" : "Horário normal"], ["Verificação", vendor.verification_status === "verified" ? "Verificado" : "Verificação pendente"], ["Localização", vendor.latitude != null && vendor.longitude != null ? `${vendor.latitude}, ${vendor.longitude}` : "Não definida"] ] as const).map(([label, value]) => (
+                    <div key={label} className="min-w-0 rounded-xl border border-border bg-background p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium">{value || "Não informado"}</p></div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="mb-5 flex items-center justify-between gap-3"><h3 className="font-display text-lg font-semibold">Editar perfil do estabelecimento</h3><Button type="button" variant="ghost" onClick={() => setEditingProfile(false)}>Cancelar</Button></div>
+                <VendorForm key={vendor.id} userId={user.id} vendor={vendor} onSaved={() => { setEditingProfile(false); vendorQ.refetch(); }} />
+              </>
+            )}
           </section>
         )}
       </div>
