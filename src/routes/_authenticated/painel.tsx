@@ -394,7 +394,7 @@ function Dashboard() {
               <Button variant="outline" onClick={() => setView("perfil")}><Settings className="mr-2 h-4 w-4"/> Editar perfil da empresa</Button>
               <Button variant="outline" onClick={() => setView("produtos")}><Package className="mr-2 h-4 w-4"/> Gestão de produtos</Button>
               {profile.stockLabel && <Button variant="outline" onClick={() => setView("stock")}><Boxes className="mr-2 h-4 w-4"/> Gestão de stock</Button>}
-            </div>>
+            </div>
           </>
         )}
 
