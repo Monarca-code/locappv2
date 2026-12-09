@@ -20,6 +20,7 @@ export type AppwriteUser = {
   id: string;
   email: string;
   name?: string;
+  phone?: string;
   status?: boolean;
   prefs?: Record<string, unknown>;
 };
@@ -95,6 +96,24 @@ export async function signUp(email: string, password: string, accountType: "pers
 
   await signIn(normalizedEmail, password);
   await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });
+  window.dispatchEvent(new Event("locapp:auth-changed"));
+}
+
+export async function updateAccountProfile(name: string, phone: string) {
+  const normalizedName = name.trim();
+  const normalizedPhone = phone.trim();
+  if (!normalizedName) throw new Error("Informe o seu nome.");
+
+  await request("/account/name", "PATCH", { name: normalizedName });
+
+  const current = await request<AppwriteUser>("/account");
+  await request("/account/prefs", "PATCH", {
+    prefs: {
+      ...(current.prefs ?? {}),
+      phone: normalizedPhone,
+    },
+  });
+
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
 
