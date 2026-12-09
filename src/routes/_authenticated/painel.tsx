@@ -198,7 +198,7 @@ function Dashboard() {
   const stockTotal = products.reduce((s, p) => s + (p.stock_quantity ?? 0), 0);
 
   const NAV: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
-    { key: "dashboard", label: "Painel", icon: LayoutDashboard },
+    { key: "dashboard", label: "Gestão da empresa", icon: LayoutDashboard },
     ...(profile.canPublishItems ? [{ key: "produtos" as const, label: profile.itemsNav, icon: Package }] : []),
     ...(profile.canPublishItems && profile.stockLabel ? [{ key: "stock" as const, label: "Stock", icon: Boxes }] : []),
     { key: "perfil", label: "Perfil do estabelecimento", icon: Settings },
@@ -397,18 +397,17 @@ function Dashboard() {
         )}
 
         {view === "dashboard" && profile.canPublishItems && (
-          <>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <StatCard label="Total" value={products.length} />
-              <StatCard label="Publicados" value={published} />
-              <StatCard label="Rascunhos" value={products.length - published} />
+          <section className="bg-panel rounded-3xl border border-border p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-semibold">Dados da empresa</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Consulte os dados do estabelecimento. Para alterar informações, abra a edição do perfil.</p>
+              </div>
+              <Button type="button" onClick={() => setView("perfil")}>
+                <Pencil className="mr-2 h-4 w-4" /> Editar
+              </Button>
             </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setView("perfil")}><Settings className="mr-2 h-4 w-4"/> Editar perfil da empresa</Button>
-              <Button variant="outline" onClick={() => setView("produtos")}><Package className="mr-2 h-4 w-4"/> Gestão de produtos</Button>
-              {profile.stockLabel && <Button variant="outline" onClick={() => setView("stock")}><Boxes className="mr-2 h-4 w-4"/> Gestão de stock</Button>}
-            </div>
-          </>
+          </section>
         )}
 
         {view === "produtos" && (
