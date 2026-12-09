@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Boxes, CalendarDays, House, LayoutDashboard, LogIn, LogOut, Package, Plus, Search, Settings, Store, UserRound, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,12 +6,22 @@ import { useAuth } from "@/hooks/use-auth";
 import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { ThemeSetting } from "@/components/site/ThemeToggle";
 import { cn } from "@/lib/utils";
+import { useMyVendors } from "@/hooks/use-my-vendors";
+import { useSignedUrls } from "@/lib/media";
 
 const itemClass =
   "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-medium text-muted-foreground transition-colors data-[status=active]:text-highlight";
 
 export function MobileBottomNav() {
   const { user } = useAuth();
+  const vendors = useMyVendors(user?.id);
+  const prefs = (user?.prefs ?? {}) as Record<string, unknown>;
+  const profilePhoto = typeof prefs.avatar_url === "string" ? prefs.avatar_url : typeof prefs.picture === "string" ? prefs.picture : null;
+  const vendorPath = vendors.data?.find((vendor) => vendor.image_url)?.image_url ?? null;
+  const signed = useSignedUrls(!profilePhoto && vendorPath ? [vendorPath] : []);
+  const profileImage = profilePhoto ?? (vendorPath ? signed.data?.[vendorPath] : null) ?? null;
+  const [brokenProfileImage, setBrokenProfileImage] = useState(false);
+  useEffect(() => setBrokenProfileImage(false), [profileImage]);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [profileOpen, setProfileOpen] = useState(false);
   const qc = useQueryClient();
@@ -124,7 +134,11 @@ export function MobileBottomNav() {
             <span>Eventos</span>
           </Link>
           <button type="button" onClick={() => setProfileOpen((v) => !v)} className={cn(itemClass, profileOpen && "text-highlight")} aria-label="Abrir perfil" aria-expanded={profileOpen}>
-            <UserRound className="h-5 w-5" />
+            {user && profileImage && !brokenProfileImage ? (
+              <img src={profileImage} alt="" referrerPolicy="no-referrer" onError={() => setBrokenProfileImage(true)} className="h-6 w-6 rounded-full border border-border object-cover" />
+            ) : (
+              <UserRound className="h-5 w-5" />
+            )}
             <span>Perfil</span>
           </button>
         </div>
