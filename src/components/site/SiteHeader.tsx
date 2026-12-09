@@ -75,7 +75,7 @@ export function SiteHeader() {
             type="button"
             ref={menuButtonRef}
             onClick={() => (open ? closeMenu() : setOpen(true))}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 lg:hidden"
+            className="hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
           >
