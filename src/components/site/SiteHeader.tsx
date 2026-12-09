@@ -3,13 +3,14 @@ import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
+  BriefcaseBusiness,
   ChevronDown,
-  Home,
+  Info,
   LayoutDashboard,
   Map,
   MapPin,
   Menu,
-  Package,
+  Pill,
   Sparkles,
   UserRound,
   X,
@@ -20,7 +21,6 @@ import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Logo } from "./Logo";
-import { ThemeSetting } from "./ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyVendors } from "@/hooks/use-my-vendors";
 import { useSignedUrls } from "@/lib/media";
@@ -163,10 +163,20 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
           })}
         </MenuGroup>
 
-        <MenuGroup title="Aparência">
-          <ThemeSetting tabIndex={tab} />
+        <MenuGroup title="Mais na Locapp">
+          <Link to="/farmacias" onClick={onNavigate} tabIndex={tab} className={itemClass}>
+            <Pill className="h-[18px] w-[18px] shrink-0 text-highlight" />
+            <span>Farmácias</span>
+          </Link>
+          <Link to="/para-negocios" onClick={onNavigate} tabIndex={tab} className={itemClass}>
+            <BriefcaseBusiness className="h-[18px] w-[18px] shrink-0 text-highlight" />
+            <span>Área para negócios</span>
+          </Link>
+          <Link to="/sobre" onClick={onNavigate} tabIndex={tab} className={itemClass}>
+            <Info className="h-[18px] w-[18px] shrink-0 text-highlight" />
+            <span>Sobre a Locapp</span>
+          </Link>
         </MenuGroup>
-
       </nav>
 
     </>
