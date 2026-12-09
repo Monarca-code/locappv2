@@ -124,13 +124,6 @@ export function SiteHeader() {
   );
 }
 
-const EXPLORE = [
-  { to: "/", label: "Início", icon: Home },
-  { to: "/estabelecimentos", label: "Todos os estabelecimentos", icon: Map },
-  { to: "/produtos", label: "Produtos e preços", icon: Package },
-  { to: "/pesquisa-ia", label: "Pesquisa IA", icon: Sparkles },
-] as const;
-
 const itemClass =
   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition hover:bg-surface-raised hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground";
 
@@ -153,15 +146,6 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
   return (
     <>
       <nav aria-label="Menu principal">
-        <MenuGroup title="Explorar">
-          {EXPLORE.map((item) => (
-            <Link key={item.to} to={item.to} activeOptions={{ exact: true, includeSearch: false }} className={itemClass} tabIndex={tab} onClick={onNavigate}>
-              <item.icon className="h-[18px] w-[18px] shrink-0 text-highlight" />
-              {item.label}
-            </Link>
-          ))}
-        </MenuGroup>
-
         <MenuGroup title="Estabelecimentos">
           {CATEGORIES.map((c) => {
             const n = counts?.[c.key] ?? 0;
@@ -343,7 +327,7 @@ function AccountButton() {
     <Link
       to={user ? "/painel" : "/auth"}
       className={cn(
-        "grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full transition-colors",
+        "hidden h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid",
         user && photo && !broken ? "border border-border bg-surface" : "bg-primary text-primary-foreground hover:bg-primary/90",
       )}
       aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
