@@ -52,7 +52,7 @@ function AccountPage() {
     { label: "Nome", value: name.trim() || "Não informado", icon: UserRound },
     { label: "E-mail", value: user.email || "Não informado", icon: Mail },
     { label: "Telefone", value: phone.trim() || "Não informado", icon: Phone },
-    { label: "Tipo de conta", value: prefs.locapp_account_type === "business" ? "Conta empresarial" : "Conta pessoal", icon: ShieldCheck },
+    { label: "Tipo de conta", value: isBusinessAccount ? "Conta empresarial" : "Conta pessoal", icon: ShieldCheck },
   ];
 
   return (
