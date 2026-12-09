@@ -38,7 +38,7 @@ function AddPage() {
           <h2 className="mt-4 font-display text-xl font-bold">Publicar produto ou serviço</h2>
           <p className="mt-2 min-h-12 text-sm text-muted-foreground">Disponível para contas empresariais com estabelecimento registado e tipo autorizado.</p>
           {isBusiness ? (
-            <Button asChild className="mt-4"><Link to="/painel">Abrir publicação empresarial <ArrowRight className="ml-2 h-4 w-4"/></Link></Button>
+            <Button asChild className="mt-4"><Link to="/painel" search={{ publicar: true }}>Abrir publicação empresarial <ArrowRight className="ml-2 h-4 w-4"/></Link></Button>
           ) : (
             <Button asChild variant="outline" className="mt-4"><Link to="/para-negocios"><Store className="mr-2 h-4 w-4"/> Criar conta empresarial</Link></Button>
           )}
