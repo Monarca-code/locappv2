@@ -30,12 +30,12 @@ export const Route = createFileRoute("/auth")({
       { title: "Entrar ou criar conta | Locapp" },
       {
         name: "description",
-        content: "Aceda à sua conta Locapp para gerir a sua empresa e publicar produtos.",
+        content: "Aceda à sua conta pessoal Locapp para explorar estabelecimentos e serviços.",
       },
       { property: "og:title", content: "Entrar na Locapp" },
       {
         property: "og:description",
-        content: "Crie a conta da sua empresa e publique produtos em Luanda.",
+        content: "Crie a sua conta pessoal e explore a Locapp.",
       },
     ],
   }),
@@ -53,7 +53,6 @@ function AuthPage() {
   const [mode, setMode] = useState<"entrar" | "registar" | "recuperar">(search.modo ?? "entrar");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [accountType, setAccountType] = useState<"personal" | "business">("personal");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const to = safeRedirect(search.redirect);
@@ -87,7 +86,7 @@ function AuthPage() {
         await signIn(email, password);
         toast.success("Sessão iniciada");
       } else if (mode === "registar") {
-        await signUp(email, password, accountType);
+        await signUp(email, password, "personal");
         toast.success("Conta criada e sessão iniciada.");
       } else {
         await sendPasswordRecovery(email, `${window.location.origin}/reset-password`);
@@ -126,13 +125,13 @@ function AuthPage() {
       <div className="hidden lg:block">
         <p className="eyebrow">Conta Locapp</p>
         <h1 className="mt-3 font-display text-5xl font-extrabold leading-tight">
-          Gerir a sua empresa <span className="text-gradient">nunca foi tão simples.</span>
+          Explore Luanda <span className="text-gradient">com a Locapp.</span>
         </h1>
         <ul className="mt-8 space-y-4 text-foreground/85">
           {[
-            "Publique produtos e preços em minutos",
-            "Fotografias diretamente do telemóvel",
-            "Só a sua conta edita os seus produtos",
+            "Descubra estabelecimentos e serviços perto de si",
+            "Consulte produtos, preços e informações",
+            "Crie uma conta empresarial quando quiser divulgar o seu negócio",
           ].map((t) => (
             <li key={t} className="flex items-center gap-3">
               <ShieldCheck className="h-5 w-5 text-highlight" /> {t}
@@ -235,19 +234,6 @@ function AuthPage() {
             )}
             <form onSubmit={submit} className={cn("space-y-4", mode === "recuperar" && "mt-6")}>
               {mode === "registar" && (
-                <fieldset className="space-y-2">
-                  <Label>Que tipo de conta pretende criar?</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => setAccountType("personal")} className={cn("rounded-xl border p-3 text-left text-sm transition", accountType === "personal" ? "border-highlight bg-highlight/10 text-foreground" : "border-border text-muted-foreground")}>
-                      <span className="block font-semibold">Pessoal</span>
-                      <span className="mt-1 block text-xs">Pesquisar, explorar e participar em eventos.</span>
-                    </button>
-                    <button type="button" onClick={() => setAccountType("business")} className={cn("rounded-xl border p-3 text-left text-sm transition", accountType === "business" ? "border-highlight bg-highlight/10 text-foreground" : "border-border text-muted-foreground")}>
-                      <span className="block font-semibold">Empresarial</span>
-                      <span className="mt-1 block text-xs">Gerir estabelecimentos e publicações comerciais.</span>
-                    </button>
-                  </div>
-                </fieldset>
               )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>
@@ -258,7 +244,7 @@ function AuthPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nome@empresa.ao"
+                  placeholder="seuemail@exemplo.com"
                 />
               </div>
               {mode !== "recuperar" && (
