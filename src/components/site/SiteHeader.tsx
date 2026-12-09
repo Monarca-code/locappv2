@@ -1,25 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
-  BriefcaseBusiness,
   ChevronDown,
-  Info,
   LayoutDashboard,
   Map,
   MapPin,
-  Menu,
-  Pill,
   Sparkles,
   UserRound,
-  X,
 } from "lucide-react";
 import { statsQuery } from "@/lib/queries";
-import { ANGOLA_PROVINCES, CATEGORIES, formatDate } from "@/lib/locapp";
+import { ANGOLA_PROVINCES, formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
-import { CategoryIcon } from "@/components/catalog/CategoryIcon";
-import { CategoryLink } from "@/components/catalog/CategoryGrid";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyVendors } from "@/hooks/use-my-vendors";
@@ -37,149 +30,33 @@ const NAV = [
 ] as const;
 
 export function SiteHeader() {
-  const [open, setOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const { user } = useAuth();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-  // Move focus out of the drawer before aria-hidden is applied.
-  const closeMenu = useCallback(() => {
-    menuButtonRef.current?.focus();
-    setOpen(false);
-  }, []);
-
-  useEffect(() => {
-    closeMenu();
-  }, [pathname, closeMenu]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, closeMenu]);
-
   return (
-    <>
-      <header className="glass sticky top-0 z-50 border-b border-border/70">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <button
-            type="button"
-            ref={menuButtonRef}
-            onClick={() => (open ? closeMenu() : setOpen(true))}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 lg:hidden"
-            aria-label={open ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={open}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+    <header className="glass sticky top-0 z-50 border-b border-border/70">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
+          <Logo />
+        </Link>
 
-          <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
-            <Logo />
-          </Link>
+        <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
+          {NAV.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: item.to === "/" }}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
-          <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                activeOptions={{ exact: item.to === "/" }}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
-            <AreaPicker />
-            <Notifications />
-            <AccountButton />
-          </div>
+        <div className="ml-auto flex items-center gap-2">
+          <AreaPicker />
+          <Notifications />
+          <AccountButton />
         </div>
-      </header>
-
-      {/* Mobile side menu — sits below the header, never covers it */}
-      <div
-        className={cn(
-          "fixed inset-x-0 bottom-0 top-16 z-40 bg-background/80 transition-opacity lg:hidden",
-          open ? "opacity-100" : "pointer-events-none opacity-0",
-        )}
-        onClick={closeMenu}
-        aria-hidden="true"
-      />
-      <aside
-        className={cn(
-          "bg-panel fixed bottom-0 left-0 top-16 z-40 flex w-[min(21rem,88vw)] flex-col overflow-y-auto overscroll-contain border-r border-border px-3 pb-6 pt-4 transition-transform duration-300 lg:hidden",
-          open ? "translate-x-0" : "-translate-x-full",
-        )}
-        aria-label="Menu"
-        aria-hidden={!open}
-      >
-        <SideMenu open={open} onNavigate={closeMenu} />
-      </aside>
-    </>
-  );
-}
-
-const itemClass =
-  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition hover:bg-surface-raised hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground";
-
-function MenuGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mt-5 first:mt-0">
-      <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-highlight/80">{title}</p>
-      <div className="flex flex-col gap-0.5">{children}</div>
-    </div>
-  );
-}
-
-function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
-  // Counts load after hydration so the server and first client render match.
-  const hydrated = useHydrated();
-  const { data: stats } = useQuery({ ...statsQuery(), enabled: hydrated });
-  const counts = hydrated ? stats?.categories : undefined;
-  const tab = open ? 0 : -1;
-
-  return (
-    <>
-      <nav aria-label="Menu principal">
-        <MenuGroup title="Estabelecimentos">
-          {CATEGORIES.map((c) => {
-            const n = counts?.[c.key] ?? 0;
-            return (
-              <CategoryLink key={c.key} category={c.key} className={itemClass} tabIndex={tab} onClick={onNavigate}>
-                <CategoryIcon category={c.key} className="h-[18px] w-[18px] shrink-0 text-highlight" />
-                <span className="flex-1 truncate">{c.label}</span>
-                {!counts ? null : n > 0 ? (
-                  <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs font-semibold text-foreground">{n}</span>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground/80">Em breve</span>
-                )}
-              </CategoryLink>
-            );
-          })}
-        </MenuGroup>
-
-        <MenuGroup title="Mais na Locapp">
-          <Link to="/farmacias" onClick={onNavigate} tabIndex={tab} className={itemClass}>
-            <Pill className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            <span>Farmácias</span>
-          </Link>
-          <Link to="/para-negocios" onClick={onNavigate} tabIndex={tab} className={itemClass}>
-            <BriefcaseBusiness className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            <span>Área para negócios</span>
-          </Link>
-          <Link to="/sobre" onClick={onNavigate} tabIndex={tab} className={itemClass}>
-            <Info className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            <span>Sobre a Locapp</span>
-          </Link>
-        </MenuGroup>
-      </nav>
-
-    </>
+      </div>
+    </header>
   );
 }
 
