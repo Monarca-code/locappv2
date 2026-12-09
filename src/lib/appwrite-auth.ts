@@ -66,7 +66,10 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
 export async function getCurrentUser(): Promise<AppwriteUser | null> {
   try {
     const user = await request<Omit<AppwriteUser, "id">>("/account");
-    return { ...user, id: user.$id };
+    const prefs = user.prefs ?? {};
+    const phone = user.phone?.trim() || (typeof prefs.phone === "string" ? prefs.phone : "") || (typeof prefs.telefone === "string" ? prefs.telefone : "");
+    const name = user.name?.trim() || (typeof prefs.name === "string" ? prefs.name : "") || (typeof prefs.full_name === "string" ? prefs.full_name : "");
+    return { ...user, name, phone, id: user.$id };
   } catch (error) {
     if ((error as { code?: number }).code === 401) return null;
     throw error;
