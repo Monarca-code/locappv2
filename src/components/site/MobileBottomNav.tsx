@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, House, LogIn, LogOut, Plus, Search, Settings, Store, UserRound, X } from "lucide-react";
+import { Boxes, CalendarDays, House, LayoutDashboard, LogIn, LogOut, Package, Plus, Search, Settings, Store, UserRound, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
@@ -59,9 +59,19 @@ export function MobileBottomNav() {
                   <Link to="/conta" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
                     <Settings className="h-4 w-4 text-highlight" /> Minha conta
                   </Link>
-                  {isBusiness && <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
-                    <Store className="h-4 w-4 text-highlight" /> Gestão da empresa · Produtos · Stock
-                  </Link>}
+                  {isBusiness && (
+                    <>
+                      <Link to="/painel" search={{ secao: "dashboard" }} onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                        <LayoutDashboard className="h-4 w-4 text-highlight" /> Gestão da empresa
+                      </Link>
+                      <Link to="/painel" search={{ secao: "produtos" }} onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                        <Package className="h-4 w-4 text-highlight" /> Produtos
+                      </Link>
+                      <Link to="/painel" search={{ secao: "stock" }} onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                        <Boxes className="h-4 w-4 text-highlight" /> Stock
+                      </Link>
+                    </>
+                  )}
                 </>
               ) : (
                 <Link to="/auth" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
