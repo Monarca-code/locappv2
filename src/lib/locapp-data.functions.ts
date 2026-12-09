@@ -257,3 +257,82 @@ export const deleteProduct = createServerFn({ method: "POST" })
     }
     return true;
   });
+
+
+const eventPayload = z.object({
+  title: z.string().trim().min(3).max(180),
+  description: z.string().trim().min(10).max(5000),
+  category: z.string().max(80).optional(),
+  image_url: z.string().url().max(1200).optional().or(z.literal("")),
+  start_at: z.string().datetime(),
+  end_at: z.string().datetime().optional().or(z.literal("")),
+  location_name: z.string().trim().min(2).max(180),
+  address: z.string().max(500).optional(),
+  province: z.string().max(100).optional(),
+  municipality: z.string().max(100).optional(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+async function listEventRows(queries: string[]): Promise<Row[]> {
+  const { endpoint, database } = config();
+  const all: Row[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const url = new URL(`${endpoint}/tablesdb/${database}/tables/events/rows`);
+    url.searchParams.set("total", "false");
+    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
+    for (const query of queries) url.searchParams.append("queries[]", query);
+    const result = await appwrite(url.toString());
+    const rows = Array.isArray(result.rows) ? result.rows as Row[] : [];
+    all.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return all;
+}
+
+export const listPublicEvents = createServerFn({ method: "GET", strict: false })
+  .handler(async () => {
+    const rows = await listEventRows([JSON.stringify({ method: "equal", attribute: "status", values: ["published"] })]);
+    return rows.map((row) => ({ id: row.$id, ...dataOf(row) }));
+  });
+
+export const createEvent = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), payload: eventPayload }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const p = data.payload;
+    const now = new Date().toISOString();
+    const created = await appwrite(`/tablesdb/${config().database}/tables/events/rows`, "POST", {
+      rowId: crypto.randomUUID(),
+      permissions: [`read("any")`, `update("user:${userId}")`, `delete("user:${userId}")`],
+      data: {
+        owner_id: userId, title: p.title, description: p.description,
+        category: p.category || "", image_url: p.image_url || "",
+        start_at: p.start_at, end_at: p.end_at || null,
+        location_name: p.location_name, address: p.address || "",
+        province: p.province || "", municipality: p.municipality || "",
+        latitude: p.latitude, longitude: p.longitude,
+        status: "published", votes_count: 0, created_at: now, updated_at: now,
+      },
+    });
+    return String(created.$id ?? "");
+  });
+
+export const voteForEvent = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), eventId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const event = await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`) as Row;
+    if (String(dataOf(event).status) !== "published") throw new Error("Este evento não está disponível para votação.");
+    const created = await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
+      rowId: crypto.randomUUID(),
+      permissions: [`read("any")`],
+      data: { event_id: data.eventId, user_id: userId, created_at: new Date().toISOString() },
+    });
+    const count = Number(dataOf(event).votes_count ?? 0) + 1;
+    await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`, "PATCH", {
+      data: { votes_count: count, updated_at: new Date().toISOString() },
+    });
+    return { voteId: created.$id, votes_count: count };
+  });
