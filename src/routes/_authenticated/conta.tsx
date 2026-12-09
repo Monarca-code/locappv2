@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Mail, Phone, ShieldCheck, Store, UserRound } from "lucide-react";
+import { ChevronDown, Mail, Phone, ShieldCheck, Store, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ function AccountPage() {
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
   const [saving, setSaving] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
 
   function changeVendor(vendorId: string) {
     window.localStorage.setItem(`locapp:vendor:${user.id}`, vendorId);
@@ -82,21 +83,34 @@ function AccountPage() {
         </section>
       )}
       <section className="bg-panel mt-6 rounded-3xl border border-border p-4 sm:p-7">
-        <h2 className="font-display text-lg font-bold">Dados pessoais</h2>
-        <p className="mt-1 text-sm text-muted-foreground">O nome é guardado na conta Appwrite e o telefone nas preferências privadas da sua conta.</p>
-        <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="account-name">Nome completo</Label>
-            <Input id="account-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="O seu nome completo" required />
+<div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold">Dados pessoais</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Consulte os dados associados à sua conta.</p>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="account-phone">Telefone</Label>
-            <Input id="account-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+244 9XX XXX XXX" />
+          <Button type="button" variant="outline" aria-expanded={editProfileOpen} aria-controls="account-profile-editor" onClick={() => setEditProfileOpen((value) => !value)}>
+            {editProfileOpen ? "Fechar edição" : "Editar dados"}
+            <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${editProfileOpen ? "rotate-180" : ""}`} />
+          </Button>
+        </div>
+        {editProfileOpen && (
+          <div id="account-profile-editor" className="mt-4 rounded-2xl border border-border bg-background p-4">
+            <p className="text-sm text-muted-foreground">Atualize o seu nome e telefone. O nome é guardado na conta Appwrite e o telefone nas preferências privadas.</p>
+            <form onSubmit={saveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="account-name">Nome completo</Label>
+                <Input id="account-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="O seu nome completo" required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="account-phone">Telefone</Label>
+                <Input id="account-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+244 9XX XXX XXX" />
+              </div>
+              <div className="sm:col-span-2">
+                <Button type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar dados pessoais"}</Button>
+              </div>
+            </form>
           </div>
-          <div className="sm:col-span-2">
-            <Button type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar dados pessoais"}</Button>
-          </div>
-        </form>
+        )}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {details.map(({ label, value, icon: Icon }) => (
             <div key={label} className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-background p-4">
