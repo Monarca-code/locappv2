@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useHydrated, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   ChevronDown,
   Home,
   LayoutDashboard,
-  LogIn,
-  LogOut,
   Map,
   MapPin,
   Menu,
   Package,
   Sparkles,
-  Store,
   UserRound,
   X,
 } from "lucide-react";
-import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { statsQuery } from "@/lib/queries";
 import { ANGOLA_PROVINCES, CATEGORIES, formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
@@ -148,22 +144,11 @@ function MenuGroup({ title, children }: { title: string; children: React.ReactNo
 }
 
 function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
-  const { user } = useAuth();
   // Counts load after hydration so the server and first client render match.
   const hydrated = useHydrated();
   const { data: stats } = useQuery({ ...statsQuery(), enabled: hydrated });
   const counts = hydrated ? stats?.categories : undefined;
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   const tab = open ? 0 : -1;
-
-  async function signOut() {
-    onNavigate();
-    await qc.cancelQueries();
-    qc.clear();
-    await appwriteSignOut();
-    navigate({ to: "/auth", replace: true });
-  }
 
   return (
     <>
@@ -178,7 +163,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
         </MenuGroup>
 
         <MenuGroup title="Estabelecimentos">
-          {CATEGORIES.filter((c) => c.key !== "farmacia").map((c) => {
+          {CATEGORIES.map((c) => {
             const n = counts?.[c.key] ?? 0;
             return (
               <CategoryLink key={c.key} category={c.key} className={itemClass} tabIndex={tab} onClick={onNavigate}>
@@ -192,23 +177,6 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
               </CategoryLink>
             );
           })}
-        </MenuGroup>
-
-        <MenuGroup title="Zonas do país">
-          <div className="flex flex-wrap gap-1.5 px-3 pt-1">
-            {ANGOLA_PROVINCES.map((m) => (
-              <Link
-                key={m}
-                to="/estabelecimentos"
-                search={{ q: m }}
-                tabIndex={tab}
-                onClick={onNavigate}
-                className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-highlight/50 hover:text-foreground"
-              >
-                {m}
-              </Link>
-            ))}
-          </div>
         </MenuGroup>
 
         <MenuGroup title="Aparência">
@@ -229,7 +197,7 @@ function AreaPicker() {
         <button
           type="button"
           className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60"
-          aria-label="Escolher zona do país"
+          aria-label="Escolher localidade"
         >
           <MapPin className="h-4 w-4 text-highlight" />
           Localidades
@@ -247,7 +215,7 @@ function AreaPicker() {
         </Link>
         <div className="my-1 h-px bg-border" />
         <div className="grid grid-cols-2 gap-0.5">
-          {MUNICIPALITIES.filter((m) => m !== "Luanda").map((m) => (
+          {ANGOLA_PROVINCES.map((m) => (
             <Link
               key={m}
               to="/estabelecimentos"
