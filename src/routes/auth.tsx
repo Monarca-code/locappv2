@@ -53,6 +53,7 @@ function AuthPage() {
   const [mode, setMode] = useState<"entrar" | "registar" | "recuperar">(search.modo ?? "entrar");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [accountType, setAccountType] = useState<"personal" | "business">("personal");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const to = safeRedirect(search.redirect);
@@ -86,7 +87,7 @@ function AuthPage() {
         await signIn(email, password);
         toast.success("Sessão iniciada");
       } else if (mode === "registar") {
-        await signUp(email, password);
+        await signUp(email, password, accountType);
         toast.success("Conta criada e sessão iniciada.");
       } else {
         await sendPasswordRecovery(email, `${window.location.origin}/reset-password`);
@@ -148,10 +149,10 @@ function AuthPage() {
               {mode === "entrar"
                 ? "Entrar"
                 : mode === "registar"
-                  ? "Criar conta empresarial"
+                  ? "Criar conta"
                   : "Recuperar palavra-passe"}
             </h2>
-            <p className="text-sm text-muted-foreground">Para empresas e prestadores de serviços</p>
+            <p className="text-sm text-muted-foreground">Para explorar, participar em eventos ou gerir um negócio</p>
           </div>
         </div>
 
@@ -233,6 +234,21 @@ function AuthPage() {
               </>
             )}
             <form onSubmit={submit} className={cn("space-y-4", mode === "recuperar" && "mt-6")}>
+              {mode === "registar" && (
+                <fieldset className="space-y-2">
+                  <Label>Que tipo de conta pretende criar?</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setAccountType("personal")} className={cn("rounded-xl border p-3 text-left text-sm transition", accountType === "personal" ? "border-highlight bg-highlight/10 text-foreground" : "border-border text-muted-foreground")}>
+                      <span className="block font-semibold">Pessoal</span>
+                      <span className="mt-1 block text-xs">Pesquisar, explorar e participar em eventos.</span>
+                    </button>
+                    <button type="button" onClick={() => setAccountType("business")} className={cn("rounded-xl border p-3 text-left text-sm transition", accountType === "business" ? "border-highlight bg-highlight/10 text-foreground" : "border-border text-muted-foreground")}>
+                      <span className="block font-semibold">Empresarial</span>
+                      <span className="mt-1 block text-xs">Gerir estabelecimentos e publicações comerciais.</span>
+                    </button>
+                  </div>
+                </fieldset>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>
                 <Input
