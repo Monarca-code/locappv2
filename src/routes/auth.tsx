@@ -233,8 +233,6 @@ function AuthPage() {
               </>
             )}
             <form onSubmit={submit} className={cn("space-y-4", mode === "recuperar" && "mt-6")}>
-              {mode === "registar" && (
-              )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>
                 <Input
