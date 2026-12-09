@@ -449,3 +449,19 @@
   color: var(--google-light-text);
 }
 
+
+
+/* Feedback breve ao gostar/remover gosto de um evento */
+@keyframes locapp-like-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.4) rotate(-8deg); }
+  75% { transform: scale(0.92) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+@keyframes locapp-unlike-pop {
+  0% { transform: scale(1.18); }
+  55% { transform: scale(0.78); }
+  100% { transform: scale(1); }
+}
+.animate-like-pop { animation: locapp-like-pop 320ms ease-out; }
+.animate-unlike-pop { animation: locapp-unlike-pop 220ms ease-out; }
