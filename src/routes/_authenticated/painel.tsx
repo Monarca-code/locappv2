@@ -194,7 +194,6 @@ function Dashboard() {
     );
   }
 
-  const published = products.filter((p) => p.status === "published").length;
   const stockTotal = products.reduce((s, p) => s + (p.stock_quantity ?? 0), 0);
 
   const NAV: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
@@ -328,7 +327,6 @@ function Dashboard() {
                   {vendorImgUrl ? <img src={vendorImgUrl} alt={vendor.business_name} className="h-full w-full object-cover" /> : <CategoryIcon category={info.key} className="h-7 w-7" />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-type">Painel · {info.singular}</p>
                   <h1 className="truncate font-display text-xl font-extrabold sm:text-2xl">{vendor.business_name}</h1>
                   {vendor.municipality && (
                     <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
@@ -511,15 +509,6 @@ function Dashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-panel min-w-0 rounded-2xl border border-border p-3 sm:p-4">
-      <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold text-type sm:text-3xl">{value}</p>
     </div>
   );
 }
