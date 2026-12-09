@@ -308,7 +308,7 @@ function Dashboard() {
 
       <div className="min-w-0">
         <details className="mb-4 rounded-2xl border border-border bg-panel p-3 lg:hidden">
-          <summary className="cursor-pointer list-none text-sm font-semibold">Gestão do estabelecimento · {title ?? "Painel"}</summary>
+          <summary className="cursor-pointer list-none text-sm font-semibold">{title ?? "Painel"}</summary>
           <nav className="mt-3 grid grid-cols-2 gap-2" aria-label="Gestão do estabelecimento">
             {NAV.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => setView(key)} className={cn("flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm", view === key ? "bg-type text-primary-foreground" : "bg-background text-muted-foreground")}>
