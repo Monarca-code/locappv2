@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Grid2X2, House, LogIn, LogOut, Plus, Search, Settings, Store, UserRound, X } from "lucide-react";
+import { CalendarDays, House, LogIn, LogOut, Plus, Search, Settings, Store, UserRound, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
@@ -19,7 +19,7 @@ export function MobileBottomNav() {
 
   if (pathname === "/auth" || pathname.startsWith("/reset-password")) return null;
 
-  const addTo = user ? "/painel" : "/para-negocios";
+  const isBusiness = user?.prefs?.locapp_account_type === "business";
 
   async function signOut() {
     setProfileOpen(false);
@@ -57,11 +57,11 @@ export function MobileBottomNav() {
               {user ? (
                 <>
                   <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
-                    <Settings className="h-4 w-4 text-highlight" /> Conta e painel
+                    <Settings className="h-4 w-4 text-highlight" /> Minha conta
                   </Link>
-                  <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
-                    <Store className="h-4 w-4 text-highlight" /> Painel da empresa
-                  </Link>
+                  {isBusiness && <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                    <Store className="h-4 w-4 text-highlight" /> Gestão da empresa · Produtos · Stock
+                  </Link>}
                 </>
               ) : (
                 <Link to="/auth" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
@@ -103,15 +103,15 @@ export function MobileBottomNav() {
             <Search className="h-5 w-5" />
             <span>Pesquisa</span>
           </Link>
-          <Link to={addTo} className={cn(itemClass, "text-highlight")} aria-label={user ? "Adicionar publicação" : "Registar negócio"}>
+          <Link to="/adicionar" className={cn(itemClass, "text-highlight")} aria-label="Adicionar">
             <span className="grid h-9 w-9 -translate-y-1 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
               <Plus className="h-5 w-5" />
             </span>
-            <span className="-mt-1">{user ? "Adicionar" : "Registar"}</span>
+            <span className="-mt-1">Adicionar</span>
           </Link>
-          <Link to="/estabelecimentos" className={itemClass} activeOptions={{ includeSearch: false }} aria-label="Categorias">
-            <Grid2X2 className="h-5 w-5" />
-            <span>Categorias</span>
+          <Link to="/eventos" className={itemClass} aria-label="Eventos">
+            <CalendarDays className="h-5 w-5" />
+            <span>Eventos</span>
           </Link>
           <button type="button" onClick={() => setProfileOpen((v) => !v)} className={cn(itemClass, profileOpen && "text-highlight")} aria-label="Abrir perfil" aria-expanded={profileOpen}>
             <UserRound className="h-5 w-5" />
