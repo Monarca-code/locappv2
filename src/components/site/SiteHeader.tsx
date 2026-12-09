@@ -3,10 +3,8 @@ import { Link, useHydrated, useNavigate, useRouterState } from "@tanstack/react-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
-  Briefcase,
   ChevronDown,
   Home,
-  Info,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -21,7 +19,7 @@ import {
 } from "lucide-react";
 import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { statsQuery } from "@/lib/queries";
-import { CATEGORIES, MUNICIPALITIES, formatDate } from "@/lib/locapp";
+import { ANGOLA_PROVINCES, CATEGORIES, formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryIcon } from "@/components/catalog/CategoryIcon";
 import { CategoryLink } from "@/components/catalog/CategoryGrid";
@@ -75,7 +73,7 @@ export function SiteHeader() {
             type="button"
             ref={menuButtonRef}
             onClick={() => (open ? closeMenu() : setOpen(true))}
-            className="hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 lg:hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
           >
@@ -198,7 +196,7 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
 
         <MenuGroup title="Zonas do país">
           <div className="flex flex-wrap gap-1.5 px-3 pt-1">
-            {MUNICIPALITIES.filter((m) => m !== "Luanda").map((m) => (
+            {ANGOLA_PROVINCES.map((m) => (
               <Link
                 key={m}
                 to="/estabelecimentos"
@@ -213,52 +211,12 @@ function SideMenu({ open, onNavigate }: { open: boolean; onNavigate: () => void 
           </div>
         </MenuGroup>
 
-        <MenuGroup title="Para empresas">
-          <Link to={user ? "/painel" : "/auth"} className={itemClass} tabIndex={tab} onClick={onNavigate}>
-            <LayoutDashboard className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            Painel da empresa
-          </Link>
-          <Link to="/para-negocios" className={itemClass} tabIndex={tab} onClick={onNavigate}>
-            <Briefcase className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            Registar o meu negócio
-          </Link>
-        </MenuGroup>
-
         <MenuGroup title="Aparência">
           <ThemeSetting tabIndex={tab} />
         </MenuGroup>
 
-        <MenuGroup title="Locapp">
-          <Link to="/sobre" className={itemClass} tabIndex={tab} onClick={onNavigate}>
-            <Info className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            Sobre nós
-          </Link>
-          <Link to="/sobre" hash="contacto" className={itemClass} tabIndex={tab} onClick={onNavigate}>
-            <Store className="h-[18px] w-[18px] shrink-0 text-highlight" />
-            Contacto, termos e privacidade
-          </Link>
-        </MenuGroup>
       </nav>
 
-      <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
-        {user ? (
-          <>
-            <p className="text-xs text-muted-foreground">Sessão iniciada como</p>
-            <p className="truncate text-sm font-semibold">{user.email}</p>
-            <button type="button" onClick={signOut} tabIndex={tab} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-highlight">
-              <LogOut className="h-4 w-4" /> Sair da conta
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="font-display text-sm font-semibold">Tem um negócio?</p>
-            <p className="mt-1 text-sm text-muted-foreground">Publique produtos, preços e a sua localização na Locapp.</p>
-            <Link to="/auth" tabIndex={tab} onClick={onNavigate} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-highlight">
-              <LogIn className="h-4 w-4" /> Entrar ou criar conta
-            </Link>
-          </>
-        )}
-      </div>
     </>
   );
 }
@@ -270,16 +228,16 @@ function AreaPicker() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60 sm:inline-flex"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60"
           aria-label="Escolher zona do país"
         >
           <MapPin className="h-4 w-4 text-highlight" />
-          No país
+          Localidades
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 rounded-2xl border-border bg-popover p-2">
-        <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-highlight/80">Explorar por zona</p>
+        <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-highlight/80">Localidades</p>
         <Link
           to="/estabelecimentos"
           onClick={() => setOpen(false)}
