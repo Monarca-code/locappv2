@@ -56,7 +56,7 @@ export function MobileBottomNav() {
             <div className="space-y-1">
               {user ? (
                 <>
-                  <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                  <Link to="/conta" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
                     <Settings className="h-4 w-4 text-highlight" /> Minha conta
                   </Link>
                   {isBusiness && <Link to="/painel" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
