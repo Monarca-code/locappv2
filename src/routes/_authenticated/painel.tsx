@@ -61,6 +61,7 @@ function Dashboard() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [view, setView] = useState<View>("dashboard");
+  const [showProductForm, setShowProductForm] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [toDelete, setToDelete] = useState<ProductRow | null>(null);
   const [term, setTerm] = useState("");
@@ -212,7 +213,7 @@ function Dashboard() {
                 {p.status === "published" ? "Publicado" : "Rascunho"}
               </Badge>
               <div className="flex shrink-0 gap-1">
-                <IconAction label="Editar" onClick={() => { setEditing(p); setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                <IconAction label="Editar" onClick={() => { setEditing(p); setView("produtos"); setShowProductForm(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                   <Pencil className="h-4 w-4" />
                 </IconAction>
                 <IconAction label={p.status === "published" ? "Pausar" : "Publicar"} onClick={() => toggle.mutate(p)}>
@@ -389,22 +390,28 @@ function Dashboard() {
               <StatCard label="Publicados" value={published} />
               <StatCard label="Rascunhos" value={products.length - published} />
             </div>
-            <div className="mt-5 grid grid-cols-1 gap-5 sm:mt-6 sm:gap-6 xl:grid-cols-2">
-              <section className="bg-panel min-w-0 rounded-3xl border border-border p-4 sm:p-6">
-                <h3 className="mb-4 font-display text-lg font-semibold">{editing ? `Editar: ${editing.name}` : `Publicar ${profile.newWord} ${profile.item}`}</h3>
-                <ProductForm userId={user.id} vendor={vendor} editing={editing} onDone={() => setEditing(null)} />
-              </section>
-              <section className="bg-panel min-w-0 rounded-3xl border border-border p-4 sm:p-6">
-                <h3 className="font-display text-lg font-semibold">Publicações recentes</h3>
-                <p className="mb-4 text-sm text-muted-foreground">{profile.stockLabel ? `Stock total registado: ${stockTotal} un.` : `${published} publicados no catálogo.`}</p>
-                {productsQ.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-highlight" /> : list}
-              </section>
-            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setView("perfil")}><Settings className="mr-2 h-4 w-4"/> Editar perfil da empresa</Button>
+              <Button variant="outline" onClick={() => setView("produtos")}><Package className="mr-2 h-4 w-4"/> Gestão de produtos</Button>
+              {profile.stockLabel && <Button variant="outline" onClick={() => setView("stock")}><Boxes className="mr-2 h-4 w-4"/> Gestão de stock</Button>}
+            </div>>
           </>
         )}
 
         {view === "produtos" && (
           <section className="bg-panel rounded-3xl border border-border p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">Edite, publique, pause ou elimine os produtos existentes.</p>
+              <Button onClick={() => { setEditing(null); setShowProductForm((v) => !v); }}>
+                <Plus className="mr-2 h-4 w-4"/> {showProductForm ? "Fechar formulário" : "Publicar novo produto"}
+              </Button>
+            </div>
+            {showProductForm && (
+              <div className="mb-6 rounded-2xl border border-border bg-background p-4 sm:p-5">
+                <h3 className="mb-4 font-display text-lg font-semibold">{editing ? "Editar produto" : "Novo produto"}</h3>
+                <ProductForm userId={user.id} vendor={vendor} editing={editing} onDone={() => { setEditing(null); setShowProductForm(false); }} />
+              </div>
+            )}
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
               <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3">
                 <Search className="h-4 w-4 text-muted-foreground" />
