@@ -32,7 +32,10 @@ function EventsPage() {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
 
-  const events = useQuery({ queryKey: ["public-events"], queryFn: () => listPublicEvents() });
+  const events = useQuery({
+    queryKey: ["public-events", user?.$id ?? "anonymous"],
+    queryFn: async () => listPublicEvents({ data: user ? { jwt: await createAccessToken() } : {} }),
+  });
   const publish = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Entre na sua conta para publicar um evento.");
@@ -56,8 +59,11 @@ function EventsPage() {
       const jwt = await createAccessToken();
       return voteForEvent({ data: { jwt, eventId } });
     },
-    onSuccess: () => { toast.success("Voto registado."); qc.invalidateQueries({ queryKey: ["public-events"] }); },
-    onError: (e) => toast.error(/unique|duplicate|already exists/i.test(e instanceof Error ? e.message : "") ? "Já votou neste evento." : e instanceof Error ? e.message : "Não foi possível votar."),
+    onSuccess: (result) => {
+      toast.success(result.liked ? "Gostou deste evento." : "Gosto removido.");
+      qc.invalidateQueries({ queryKey: ["public-events"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível atualizar o gosto."),
   });
 
   function locate() {
@@ -101,7 +107,19 @@ function EventsPage() {
             <h2 className="mt-3 font-display text-xl font-bold">{event.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{event.description}</p>
             <p className="mt-4 flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 text-highlight"/>{event.location_name}{event.address ? ` · ${event.address}` : ""}</p>
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-3"><span className="text-sm text-muted-foreground">{Number(event.votes_count ?? 0)} votos</span><Button size="sm" variant="outline" disabled={vote.isPending} onClick={()=>user ? vote.mutate(event.id) : navigate({to:"/auth",search:{modo:"entrar",redirect:"/eventos"}})}><ThumbsUp className="mr-2 h-4 w-4"/> Votar</Button></div>
+            <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+              <span className="text-sm text-muted-foreground">{Number(event.votes_count ?? 0)} gostos</span>
+              <Button
+                size="sm"
+                variant={event.liked_by_me ? "default" : "outline"}
+                aria-pressed={Boolean(event.liked_by_me)}
+                disabled={vote.isPending}
+                onClick={() => user ? vote.mutate(event.id) : navigate({to:"/auth",search:{modo:"entrar",redirect:"/eventos"}})}
+              >
+                <ThumbsUp className={`mr-2 h-4 w-4 transition-transform duration-200 ${event.liked_by_me ? "fill-current animate-like-pop" : "animate-unlike-pop"}`} />
+                {event.liked_by_me ? "Gostei" : "Gostar"}
+              </Button>
+            </div>
           </article>
         ))}
         {!events.isLoading && !events.data?.length && <div className="col-span-full rounded-3xl border border-dashed border-border py-14 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 font-semibold">Ainda não há eventos publicados</p><p className="mt-1 text-sm text-muted-foreground">Seja o primeiro a partilhar um evento real.</p></div>}
