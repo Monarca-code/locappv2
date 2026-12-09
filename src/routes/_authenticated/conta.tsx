@@ -1,8 +1,13 @@
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Mail, Phone, ShieldCheck, Store, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyVendors } from "@/hooks/use-my-vendors";
+import { updateAccountProfile } from "@/lib/appwrite-auth";
 import { categoryInfo } from "@/lib/locapp";
 
 export const Route = createFileRoute("/_authenticated/conta")({
@@ -15,23 +20,43 @@ function AccountPage() {
   const navigate = useNavigate();
   const vendorsQ = useMyVendors(user.id);
   const vendors = vendorsQ.data ?? [];
+  const prefs = user.prefs ?? {};
+  const initialName = user.name?.trim() || (typeof prefs.name === "string" ? prefs.name : "") || (typeof prefs.full_name === "string" ? prefs.full_name : "");
+  const initialPhone = user.phone?.trim() || (typeof prefs.phone === "string" ? prefs.phone : "") || (typeof prefs.telefone === "string" ? prefs.telefone : "");
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState(initialPhone);
+  const [saving, setSaving] = useState(false);
 
   function changeVendor(vendorId: string) {
     window.localStorage.setItem(`locapp:vendor:${user.id}`, vendorId);
     navigate({ to: "/painel" });
   }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await updateAccountProfile(name, phone);
+      toast.success("Dados pessoais atualizados.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível atualizar os dados.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const details = [
-    { label: "Nome", value: user.name || "Não informado", icon: UserRound },
+    { label: "Nome", value: name.trim() || "Não informado", icon: UserRound },
     { label: "E-mail", value: user.email || "Não informado", icon: Mail },
-    { label: "Telefone", value: user.phone || "Não informado", icon: Phone },
-    { label: "Tipo de conta", value: user.prefs?.locapp_account_type === "business" ? "Conta empresarial" : "Conta pessoal", icon: ShieldCheck },
+    { label: "Telefone", value: phone.trim() || "Não informado", icon: Phone },
+    { label: "Tipo de conta", value: prefs.locapp_account_type === "business" ? "Conta empresarial" : "Conta pessoal", icon: ShieldCheck },
   ];
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="eyebrow">Área pessoal</p>
       <h1 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">Minha conta</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Consulte os dados pessoais associados à sua conta Locapp. Estes dados são independentes do perfil público dos seus estabelecimentos.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Consulte e atualize os dados pessoais associados à sua conta Locapp. Estes dados são independentes do perfil público dos seus estabelecimentos.</p>
       {vendors.length > 0 && (
         <section className="bg-panel mt-6 rounded-3xl border border-border p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -57,7 +82,22 @@ function AccountPage() {
         </section>
       )}
       <section className="bg-panel mt-6 rounded-3xl border border-border p-4 sm:p-7">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <h2 className="font-display text-lg font-bold">Dados pessoais</h2>
+        <p className="mt-1 text-sm text-muted-foreground">O nome é guardado na conta Appwrite e o telefone nas preferências privadas da sua conta.</p>
+        <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="account-name">Nome completo</Label>
+            <Input id="account-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="O seu nome completo" required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="account-phone">Telefone</Label>
+            <Input id="account-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+244 9XX XXX XXX" />
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar dados pessoais"}</Button>
+          </div>
+        </form>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {details.map(({ label, value, icon: Icon }) => (
             <div key={label} className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-background p-4">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-raised text-type"><Icon className="h-5 w-5" /></span>
