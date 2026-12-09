@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyVendors } from "@/hooks/use-my-vendors";
-import { updateAccountProfile } from "@/lib/appwrite-auth";
+import { updateAccountProfile, updateAccountType } from "@/lib/appwrite-auth";
 import { categoryInfo } from "@/lib/locapp";
 
 export const Route = createFileRoute("/_authenticated/conta")({
@@ -27,6 +27,8 @@ function AccountPage() {
   const [phone, setPhone] = useState(initialPhone);
   const [saving, setSaving] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [creatingBusiness, setCreatingBusiness] = useState(false);
+  const isBusinessAccount = prefs.locapp_account_type === "business" || vendors.length > 0;
 
   function changeVendor(vendorId: string) {
     window.localStorage.setItem(`locapp:vendor:${user.id}`, vendorId);
@@ -58,7 +60,7 @@ function AccountPage() {
       <p className="eyebrow">Área pessoal</p>
       <h1 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">Minha conta</h1>
       <p className="mt-2 text-sm text-muted-foreground">Consulte e atualize os dados pessoais associados à sua conta Locapp. Estes dados são independentes do perfil público dos seus estabelecimentos.</p>
-      {vendors.length > 0 && (
+      {isBusinessAccount && vendors.length > 0 && (
         <section className="bg-panel mt-6 rounded-3xl border border-border p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -119,9 +121,30 @@ function AccountPage() {
             </div>
           ))}
         </div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link to="/painel"><Store className="mr-2 h-4 w-4" /> Gestão da empresa</Link></Button>
-        </div>
+        {isBusinessAccount ? (
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link to="/painel"><Store className="mr-2 h-4 w-4" /> Gestão da empresa</Link></Button>
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-border bg-background p-4 sm:p-5">
+            <h3 className="font-display font-semibold">Tem uma empresa ou estabelecimento?</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Crie uma área empresarial para registar o seu estabelecimento e gerir as informações que serão apresentadas na Locapp.</p>
+            <Button type="button" className="mt-4" disabled={creatingBusiness} onClick={async () => {
+              setCreatingBusiness(true);
+              try {
+                await updateAccountType("business");
+                toast.success("Área empresarial ativada.");
+                navigate({ to: "/painel" });
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Não foi possível ativar a área empresarial.");
+              } finally {
+                setCreatingBusiness(false);
+              }
+            }}>
+              <Store className="mr-2 h-4 w-4" /> {creatingBusiness ? "A preparar..." : "Criar conta empresarial"}
+            </Button>
+          </div>
+        )}
       </section>
     </main>
   );
