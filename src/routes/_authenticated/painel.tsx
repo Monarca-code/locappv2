@@ -43,7 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/painel")({
-  validateSearch: (search: Record<string, unknown>) => ({ publicar: search.publicar === true || search.publicar === "true", secao: search.secao === "produtos" || search.secao === "stock" || search.secao === "perfil" ? search.secao : "dashboard" }),
+  validateSearch: (search: Record<string, unknown>) => ({ publicar: search.publicar === true || search.publicar === "true", secao: search.secao === "produtos" || search.secao === "stock" || search.secao === "perfil" || search.secao === "novo" ? search.secao : "dashboard" }),
   head: () => ({
     meta: [
       { title: "Painel da empresa | Locapp" },
