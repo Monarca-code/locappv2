@@ -174,17 +174,30 @@ export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = 
   restaurante: ["Carne", "Peixe", "Tradicional", "Acompanhamentos", "Bebidas", "Sobremesas", "Outros"],
 };
 
-export const MUNICIPALITIES = [
-  "Luanda",
-  "Belas",
-  "Talatona",
-  "Viana",
-  "Cacuaco",
-  "Cazenga",
-  "Kilamba Kiaxi",
+/** Províncias de Angola (divisão político-administrativa atual). */
+export const ANGOLA_PROVINCES = [
+  "Bengo",
+  "Benguela",
+  "Bié",
+  "Cabinda",
+  "Cuando",
+  "Cubango",
+  "Cuanza Norte",
+  "Cuanza Sul",
+  "Cunene",
+  "Huambo",
+  "Huíla",
   "Icolo e Bengo",
-  "Quissama",
-];
+  "Luanda",
+  "Lunda Norte",
+  "Lunda Sul",
+  "Malanje",
+  "Moxico",
+  "Moxico Leste",
+  "Namibe",
+  "Uíge",
+  "Zaire",
+] as const;
 
 export function formatPrice(value: number | null | undefined, currency = "Kz") {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Preço sob consulta";
