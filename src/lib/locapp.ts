@@ -199,6 +199,19 @@ export const ANGOLA_PROVINCES = [
   "Zaire",
 ] as const;
 
+/** Mantido para compatibilidade com formulários que ainda selecionam municípios de Luanda. */
+export const MUNICIPALITIES = [
+  "Luanda",
+  "Belas",
+  "Talatona",
+  "Viana",
+  "Cacuaco",
+  "Cazenga",
+  "Kilamba Kiaxi",
+  "Icolo e Bengo",
+  "Quissama",
+];
+
 export function formatPrice(value: number | null | undefined, currency = "Kz") {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Preço sob consulta";
   return `${new Intl.NumberFormat("pt-AO", { maximumFractionDigits: 0 }).format(Number(value))} ${currency}`;
