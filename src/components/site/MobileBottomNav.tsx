@@ -78,8 +78,8 @@ export function MobileBottomNav() {
                   <LogIn className="h-4 w-4 text-highlight" /> Entrar ou criar conta
                 </Link>
               )}
-              <Link to="/para-negocios" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
-                <Store className="h-4 w-4 text-highlight" /> Registar um estabelecimento
+              <Link to={isBusiness ? "/painel" : "/para-negocios"} search={isBusiness ? { secao: "novo" } : undefined} onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                <Store className="h-4 w-4 text-highlight" /> {isBusiness ? "Adicionar outro estabelecimento" : "Registar um estabelecimento"}
               </Link>
               <Link to="/sobre" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
                 <UserRound className="h-4 w-4 text-highlight" /> Sobre a Locapp e contactos
