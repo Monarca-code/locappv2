@@ -38,6 +38,8 @@ export function FullscreenMap({
   const [routeSelectedIndex, setRouteSelectedIndex] = useState(0);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
+  const [showMapNotice, setShowMapNotice] = useState(true);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
 
   function startRouting() {
     setRouting(true);
@@ -55,8 +57,17 @@ export function FullscreenMap({
     setPanelExpanded(false);
     if (startRoute && initialSelectedId) startRouting();
     else setRouting(false);
+    setShowMapNotice(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialSelectedId, startRoute]);
+
+  useEffect(() => {
+    if (!open || !("permissions" in navigator) || !("geolocation" in navigator)) return;
+    let cancelled = false;
+    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((permission) => { if (!cancelled && permission.state === "granted") geo.locate(); }).catch(() => undefined);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,14 +142,14 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col items-center gap-3 p-4 sm:items-start">
           {vendor && panelVisible && (
-            <aside onTouchStart={(e) => { touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-t-3xl rounded-b-2xl border border-border p-4 transition-all duration-200", panelExpanded ? "max-h-[78vh] overflow-y-auto" : "max-h-[42vh] overflow-hidden")}>
-              <button type="button" className="mx-auto mb-3 flex w-full flex-col items-center gap-1 text-xs text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
+            <aside onTouchStart={(e) => { touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-t-2xl rounded-b-xl border border-border px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] transition-all duration-200", panelExpanded ? "max-h-[min(72dvh,620px)] overflow-y-auto" : "max-h-32 overflow-hidden")}>
+              <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
-                  <h3 className="truncate font-display text-lg font-semibold">{vendor.business_name}</h3>
-                  {vendor.business_type && <p className="text-sm text-highlight/90">{vendor.business_type}</p>}
-                  {businessProfile(vendor.category).key === "atm" && (
+                  <h3 className="truncate font-display text-base font-semibold">{vendor.business_name}</h3>
+                  {panelExpanded && vendor.business_type && <p className="text-xs text-highlight/90">{vendor.business_type}</p>}
+                  {panelExpanded && businessProfile(vendor.category).key === "atm" && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
                         {atmCashStatusLabel(vendor.atm_cash_status)}
@@ -153,9 +164,9 @@ export function FullscreenMap({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              {vendor.description && <p className="mt-3 text-sm text-muted-foreground">{vendor.description}</p>}
-              {gallery.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2">{gallery.map((path) => <img key={path} src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full rounded-xl object-cover"/>)}</div>}
-              <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+              {panelExpanded && vendor.description && <p className="mt-2 text-sm text-muted-foreground">{vendor.description}</p>}
+              {panelExpanded && gallery.length > 0 && <div className="mt-2 grid grid-cols-3 gap-2">{gallery.map((path) => <button key={path} type="button" onClick={() => setExpandedImage(gallerySigned.data?.[path] ?? null)} className="overflow-hidden rounded-lg" aria-label="Ampliar fotografia"><img src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full object-cover"/></button>)}</div>}
+              {panelExpanded && <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
                 {[vendor.address, vendor.municipality].filter(Boolean).join(" — ") || "Morada não indicada"}
                 {geo.position && hasCoords(vendor) && (
@@ -164,7 +175,7 @@ export function FullscreenMap({
                   </span>
                 )}
               </p>
-              {routing && routeOptions.length > 1 && <div className="mt-3 space-y-1.5"><p className="text-xs font-semibold text-muted-foreground">Rotas alternativas</p>{routeOptions.map((option,index) => <button key={index} type="button" onClick={() => { setRouteSelectedIndex(index); setRouteInfo({distanceM:option.distanceM,durationS:option.durationS}); }} className={cn("flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm",routeSelectedIndex===index?"border-primary bg-primary/10":"border-border bg-background")}><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:["#1769d2","#3989e8","#79b5f5"][index]}}/>Rota {index+1}</span><span className="font-medium">{(option.distanceM/1000).toFixed(1)} km · {Math.max(1,Math.round(option.durationS/60))} min</span></button>)}</div>}
+              {panelExpanded && routing && routeOptions.length > 1 && <div className="mt-3 space-y-1.5"><p className="text-xs font-semibold text-muted-foreground">Rotas alternativas</p>{routeOptions.map((option,index) => <button key={index} type="button" onClick={() => { setRouteSelectedIndex(index); setRouteInfo({distanceM:option.distanceM,durationS:option.durationS}); }} className={cn("flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm",routeSelectedIndex===index?"border-primary bg-primary/10":"border-border bg-background")}><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:["#1769d2","#3989e8","#79b5f5"][index]}}/>Rota {index+1}</span><span className="font-medium">{(option.distanceM/1000).toFixed(1)} km · {Math.max(1,Math.round(option.durationS/60))} min</span></button>)}</div>}
               {routing && (
                 <p className="mt-3 rounded-xl bg-surface-raised px-3 py-2 text-sm" aria-live="polite">
                   {geo.status === "loading"
@@ -176,7 +187,7 @@ export function FullscreenMap({
                         : routeError ?? "A calcular o percurso…"}
                 </p>
               )}
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <Button variant="hero" size="sm" asChild>
                   <Link to="/empresa/$id" params={{ id: vendor.id }} onClick={onClose}>
                     {businessProfile(vendor.category).canPublishItems ? "Ver produtos" : "Ver estabelecimento"} <ArrowUpRight />
@@ -188,7 +199,7 @@ export function FullscreenMap({
                   </Button>
                 )}
                 {vendor.phone && (
-                  <Button variant="glass" size="sm" asChild>
+                  <Button variant="glass" size="sm" className={panelExpanded ? "" : "hidden"} asChild>
                     <a href={`tel:${vendor.phone}`}>
                       <Phone /> Ligar
                     </a>
@@ -197,17 +208,21 @@ export function FullscreenMap({
               </div>
             </aside>
           )}
-          <div className={cn("glass pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-border p-2 pl-4")}>
-            <p className="text-sm text-muted-foreground">
-              {geo.message ?? geo.orientationMessage ?? orientationMessage ?? `${markers.length} estabelecimentos no mapa`}
-            </p>
-            <Button variant="hero" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
-              {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />}
-              Usar a minha localização
-            </Button>
-          </div>
+          {(geo.message || geo.orientationMessage || orientationMessage) && showMapNotice && (
+            <div className="glass pointer-events-auto flex max-w-[min(92vw,22rem)] items-start gap-2 rounded-xl border border-border px-3 py-2 text-[11px] shadow-lg">
+              <p className="min-w-0 flex-1 text-muted-foreground">{geo.message ?? geo.orientationMessage ?? orientationMessage}</p>
+              <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
+            </div>
+          )}
+          <div className="pointer-events-auto self-end rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] text-muted-foreground shadow backdrop-blur">{markers.length} locais no mapa</div>iv>
         </div>
       </div>
+      {expandedImage && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/95 p-2 sm:p-6" role="dialog" aria-modal="true" aria-label="Fotografia ampliada" onClick={() => setExpandedImage(null)}>
+          <button type="button" onClick={() => setExpandedImage(null)} className="absolute right-3 top-3 z-10 rounded-full bg-black/60 p-2 text-white" aria-label="Fechar fotografia"><X className="h-6 w-6"/></button>
+          <img src={expandedImage} alt="Fotografia ampliada do estabelecimento" className="max-h-[96dvh] max-w-full object-contain" onClick={(e) => e.stopPropagation()}/>
+        </div>
+      )}
     </div>
   );
 }
