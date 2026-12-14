@@ -118,7 +118,9 @@ export function FullscreenMap({
           }}
           route={route}
           onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
-          routeSelectedIndex={routeSelectedIndex}\n          onRouteOptions={setRouteOptions}\n          onRouteInfo={(info, err) => {
+          routeSelectedIndex={routeSelectedIndex}
+          onRouteOptions={setRouteOptions}
+          onRouteInfo={(info, err) => {
             setRouteInfo(info);
             setRouteError(err ?? null);
           }}
