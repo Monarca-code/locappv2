@@ -380,3 +380,49 @@ export const voteForEvent = createServerFn({ method: "POST" })
     });
     return { liked, votes_count: count };
   });
+
+async function listRatingRows(queries: string[]): Promise<Row[]> {
+  const { endpoint, database } = config();
+  const url = new URL(`${endpoint}/tablesdb/${database}/tables/vendor_ratings/rows`);
+  url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [100] }));
+  for (const query of queries) url.searchParams.append("queries[]", query);
+  const result = await appwrite(url.toString());
+  return Array.isArray(result.rows) ? result.rows as Row[] : [];
+}
+
+export const listVendorRatings = createServerFn({ method: "GET" })
+  .validator(z.object({ vendorId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const rows = await listRatingRows([JSON.stringify({ method: "equal", attribute: "vendor_id", values: [data.vendorId] })]);
+    const ratings = rows.map((row) => {
+      const d = dataOf(row);
+      return { id: row.$id, rating: Number(d.rating), comment: String(d.comment ?? ""), created_at: String(d.created_at ?? row.$createdAt ?? "") };
+    });
+    const average = ratings.length ? ratings.reduce((sum, item) => sum + item.rating, 0) / ratings.length : null;
+    return { ratings, average, count: ratings.length };
+  });
+
+export const saveVendorRating = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1), rating: z.number().int().min(1).max(5), comment: z.string().trim().max(1000).default("") }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    const vendor = await getRow("vendors", data.vendorId);
+    if (!["approved", "verified"].includes(String(dataOf(vendor).verification_status ?? "").toLowerCase())) {
+      throw new Error("Só é possível avaliar estabelecimentos publicados.");
+    }
+    const existing = await listRatingRows([
+      JSON.stringify({ method: "equal", attribute: "vendor_id", values: [data.vendorId] }),
+      JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] }),
+    ]);
+    const now = new Date().toISOString();
+    if (existing.length) {
+      await appwrite(`/tablesdb/${config().database}/tables/vendor_ratings/rows/${encodeURIComponent(existing[0].$id)}`, "PATCH", { data: { rating: data.rating, comment: data.comment, updated_at: now } });
+      return existing[0].$id;
+    }
+    const created = await appwrite(`/tablesdb/${config().database}/tables/vendor_ratings/rows`, "POST", {
+      rowId: crypto.randomUUID(),
+      permissions: [`read("any")`],
+      data: { vendor_id: data.vendorId, user_id: userId, rating: data.rating, comment: data.comment, created_at: now, updated_at: now },
+    });
+    return String(created.$id ?? "");
+  });
