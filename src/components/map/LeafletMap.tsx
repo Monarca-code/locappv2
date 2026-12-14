@@ -256,42 +256,50 @@ export default function LeafletMap({
     return () => window.clearTimeout(timer);
   }, [bearing, userLocation]);
 
-  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
+  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode};${routeSelectedIndex}` : "";
   useEffect(() => {
     const m = map.current;
     const g = routeLayer.current;
     if (!m || !g) return;
     g.clearLayers();
-    if (!route) return;
+    if (!route) { onRouteOptions?.([]); return; }
     let cancelled = false;
     const [fLat, fLng] = route.from;
     const [tLat, tLng] = route.to;
-    // OSRM-compatible public routers: car routes on OSRM, walking routes on the OSM foot router.
     const routerBase = route.mode === "foot"
       ? "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
       : "https://router.project-osrm.org/route/v1/driving/";
-    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson`)
+    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=true`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
         if (cancelled) return;
-        const best = d.routes?.[0];
-        if (d.code !== "Ok" || !best) throw new Error("no-route");
-        const pts = best.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
-        L.polyline(pts, { className: "locapp-route-casing", weight: 9 }).addTo(g);
-        const line = L.polyline(pts, { className: "locapp-route", weight: 5 }).addTo(g);
-        userMoved.current = true;
-        m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
-        routeInfoRef.current?.({ distanceM: best.distance, durationS: best.duration });
+        if (d.code !== "Ok" || !d.routes?.length) throw new Error("no-route");
+        const options = d.routes.slice(0, 3).map((item) => ({
+          distanceM: item.distance, durationS: item.duration,
+          coordinates: item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+        }));
+        onRouteOptions?.(options);
+        options.forEach((option, index) => {
+          const active = index === routeSelectedIndex;
+          const line = L.polyline(option.coordinates, {
+            color: ["#1769d2", "#3989e8", "#79b5f5"][index] ?? "#79b5f5",
+            weight: active ? 7 : 4, opacity: active ? 1 : 0.62,
+          }).addTo(g);
+          if (active) {
+            userMoved.current = true;
+            m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
+            routeInfoRef.current?.({ distanceM: option.distanceM, durationS: option.durationS });
+          }
+        });
       })
       .catch(() => {
         if (cancelled) return;
-        L.polyline([route.from, route.to], { className: "locapp-route", weight: 4, dashArray: "6 8" }).addTo(g);
+        onRouteOptions?.([]);
+        L.polyline([route.from, route.to], { color: "#1769d2", weight: 4, dashArray: "6 8" }).addTo(g);
         m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
-        routeInfoRef.current?.(null, "Não foi possível calcular o percurso pelas ruas. Mostramos a linha direta.");
+        routeInfoRef.current?.(null, "Não foi possível calcular percursos alternativos pelas ruas. Mostramos a linha direta.");
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
