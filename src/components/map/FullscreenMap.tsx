@@ -174,7 +174,7 @@ export function FullscreenMap({
                     {distanceKm(geo.position, [vendor.latitude, vendor.longitude]).toFixed(1)} km
                   </span>
                 )}
-              </p>
+              </p>}
               {panelExpanded && routing && routeOptions.length > 1 && <div className="mt-3 space-y-1.5"><p className="text-xs font-semibold text-muted-foreground">Rotas alternativas</p>{routeOptions.map((option,index) => <button key={index} type="button" onClick={() => { setRouteSelectedIndex(index); setRouteInfo({distanceM:option.distanceM,durationS:option.durationS}); }} className={cn("flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm",routeSelectedIndex===index?"border-primary bg-primary/10":"border-border bg-background")}><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:["#1769d2","#3989e8","#79b5f5"][index]}}/>Rota {index+1}</span><span className="font-medium">{(option.distanceM/1000).toFixed(1)} km · {Math.max(1,Math.round(option.durationS/60))} min</span></button>)}</div>}
               {routing && (
                 <p className="mt-3 rounded-xl bg-surface-raised px-3 py-2 text-sm" aria-live="polite">
