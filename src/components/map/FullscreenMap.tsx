@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Crosshair, Loader2, MapPin, Navigation, Phone, X } from "lucide-react";
 import { MapView } from "./MapView";
@@ -9,6 +9,7 @@ import { useGeolocation } from "@/hooks/use-geolocation";
 import { atmCashStatusLabel, distanceKm, formatDateTime, hasCoords, type PublicVendor } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { cn } from "@/lib/utils";
+import { useSignedUrls } from "@/lib/media";
 import type { RouteInfo } from "./map-types";
 
 export function FullscreenMap({
@@ -27,6 +28,8 @@ export function FullscreenMap({
 }) {
   const [selected, setSelected] = useState<string | null>(initialSelectedId ?? null);
   const [panelVisible, setPanelVisible] = useState(true);
+  const [panelExpanded, setPanelExpanded] = useState(false);
+  const touchStartY = useRef<number | null>(null);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
   const [routeMode, setRouteMode] = useState<"foot" | "driving">("driving");
@@ -45,6 +48,7 @@ export function FullscreenMap({
     if (!open) return;
     setSelected(initialSelectedId ?? null);
     setPanelVisible(true);
+    setPanelExpanded(false);
     if (startRoute && initialSelectedId) startRouting();
     else setRouting(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +123,8 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col items-center gap-3 p-4 sm:items-start">
           {vendor && panelVisible && (
-            <aside className="bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-3xl border border-border p-5">
+            <aside onTouchStart={(e) => { touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md rounded-t-3xl rounded-b-2xl border border-border p-4 transition-all duration-200", panelExpanded ? "max-h-[78vh] overflow-y-auto" : "max-h-[42vh] overflow-hidden")}>
+              <button type="button" className="mx-auto mb-3 flex w-full flex-col items-center gap-1 text-xs text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
@@ -140,6 +145,8 @@ export function FullscreenMap({
                   <X className="h-4 w-4" />
                 </button>
               </div>
+              {vendor.description && <p className="mt-3 text-sm text-muted-foreground">{vendor.description}</p>}
+              {gallery.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2">{gallery.map((path) => <img key={path} src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full rounded-xl object-cover"/>)}</div>}
               <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
                 {[vendor.address, vendor.municipality].filter(Boolean).join(" — ") || "Morada não indicada"}
