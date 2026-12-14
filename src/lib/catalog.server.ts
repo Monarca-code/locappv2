@@ -90,6 +90,7 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
     atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
     atm_cash_checked_at: nullableText(d.atm_cash_checked_at),
     image_url: nullableText(d.image_url),
+    gallery_urls: imageList(d.gallery_urls).slice(0, 5),
     verification_status: text(d.verification_status),
     is_demo: false,
     updated_at: nullableText(d.updated_at) ?? nullableText(row.$updatedAt) ?? nullableText(d.created_at),
