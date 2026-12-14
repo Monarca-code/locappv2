@@ -102,6 +102,7 @@ const vendorPayload = z.object({
   longitude: z.number().finite(),
   open_24h: z.boolean().optional(),
   image_url: z.string().nullable(),
+  gallery_urls: z.array(z.string().min(1)).max(5).default([]),
 });
 const productPayload = z.object({
   name: z.string().trim().min(1).max(1000),
@@ -166,7 +167,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
-      latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "",
+      latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
