@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/site/BackLink";
 import { ShareButton } from "@/components/site/ShareButton";
+import { useSignedUrls } from "@/lib/media";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/empresa/$id")({
@@ -62,6 +63,8 @@ function CompanyPage() {
   if (!data) return null;
   const { vendor, products } = data;
   const profile = businessProfile(vendor.category);
+  const gallery = vendor.gallery_urls ?? [];
+  const gallerySigned = useSignedUrls(gallery);
   const ratings = useQuery({ queryKey: ["vendor-ratings", id], queryFn: () => listVendorRatings({ data: { vendorId: id } }) });
   const submitRating = useMutation({ mutationFn: async () => { if (!user) throw new Error("Entre na sua conta para avaliar."); const jwt = await createAccessToken(); return saveVendorRating({ data: { jwt, vendorId: id, rating, comment } }); }, onSuccess: () => { toast.success("Avaliação guardada."); setComment(""); qc.invalidateQueries({ queryKey: ["vendor-ratings", id] }); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível avaliar.") });
   const img = mediaUrl(vendor.image_url);
@@ -153,6 +156,7 @@ function CompanyPage() {
         </div>
       </section>
 
+      {gallery.length > 0 && <section className="mt-8"><h2 className="mb-4 font-display text-xl font-bold">Fotografias do estabelecimento</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">{gallery.map((path) => <img key={path} src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full rounded-2xl border border-border object-cover"/>)}</div></section>}
       {profile.canPublishItems && <section className="mt-12">
         <div className="mb-5 flex items-end justify-between">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Produtos publicados</h2>
