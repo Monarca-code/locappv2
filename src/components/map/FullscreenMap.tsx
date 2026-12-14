@@ -62,6 +62,16 @@ export function FullscreenMap({
   }, [open, initialSelectedId, startRoute]);
 
   useEffect(() => {
+    if (!open || !("permissions" in navigator) || !("geolocation" in navigator)) return;
+    let cancelled = false;
+    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((permission) => {
+      if (!cancelled && permission.state === "granted") geo.locate();
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -110,6 +120,12 @@ export function FullscreenMap({
       </header>
 
       <div className="relative flex-1">
+        {(geo.message || geo.orientationMessage || orientationMessage) && showMapNotice && (
+          <div className="glass pointer-events-auto absolute left-2 right-2 top-2 z-[650] mx-auto flex max-w-md items-start gap-2 rounded-xl border border-border px-3 py-2 text-[11px] shadow-lg sm:left-auto sm:right-4 sm:top-4">
+            <p className="min-w-0 flex-1 text-muted-foreground">{geo.message ?? geo.orientationMessage ?? orientationMessage}</p>
+            <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
+          </div>
+        )}
         <MapView
           className="absolute inset-0"
           markers={markers}
