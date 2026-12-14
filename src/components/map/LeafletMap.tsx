@@ -45,6 +45,8 @@ export default function LeafletMap({
   route,
   onRouteInfo,
   onRouteModeChange,
+  routeSelectedIndex = 0,
+  onRouteOptions,
 }: LeafletMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
