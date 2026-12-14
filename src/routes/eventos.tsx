@@ -79,12 +79,12 @@ function EventsPage() {
     <main className="mx-auto max-w-5xl px-4 py-8 pb-28 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="eyebrow">Comunidade Locapp</p><h1 className="mt-2 font-display text-3xl font-extrabold">Eventos</h1><p className="mt-2 text-sm text-muted-foreground">Descubra o que acontece perto de si e participe com o seu voto.</p></div>
-        <Button onClick={() => user ? setShowForm(v => !v) : navigate({ to: "/auth", search: { modo: "entrar", redirect: "/eventos?novo=1" } })}><Plus className="mr-2 h-4 w-4"/> Publicar evento</Button>
+        <Button onClick={() => user ? setShowForm(v => !v) : navigate({ to: "/auth", search: { modo: "entrar", redirect: "/eventos?novo=1" } })}><Plus className="mr-2 h-4 w-4"/> {user ? "Publicar evento" : "Entrar para publicar"}</Button>
       </div>
-      {showForm && (
+      {showForm && user && (
         <section className="mt-6 rounded-3xl border border-border bg-card p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">Novo evento</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Qualquer conta autenticada pode publicar eventos. A localização é obrigatória.</p>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">Apenas utilizadores com sessão iniciada podem publicar eventos. A localização é obrigatória.</p>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={e => {e.preventDefault(); publish.mutate();}}>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-title">Título</Label><Input id="event-title" required minLength={3} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)}/></div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-description">Descrição</Label><Textarea id="event-description" required minLength={10} value={description} onChange={e=>setDescription(e.target.value)}/></div>
