@@ -180,26 +180,12 @@ export default function LeafletMap({
     }
     const marker = L.marker(userLocation, {
       icon: meIcon(), title: "A sua posição", alt: "A sua posição", zIndexOffset: 2000,
-    }).bindPopup(
-      `<strong>A sua posição</strong><br/>${userLocation[0].toFixed(5)}, ${userLocation[1].toFixed(5)}`,
-    ).addTo(g);
+    }).addTo(g);
     meMarkerRef.current = marker;
-    const tooltip = L.tooltip({ direction: "top", offset: [0, -40] }).setContent("A sua posição");
-    let tooltipTimer: number | undefined;
-    const closeTooltip = () => {
-      if (tooltipTimer !== undefined) window.clearTimeout(tooltipTimer);
-      tooltipTimer = undefined;
-      m.closeTooltip(tooltip);
-    };
-    marker.on("click", () => {
-      closeTooltip();
-      tooltip.setLatLng(marker.getLatLng()).openOn(m);
-      tooltipTimer = window.setTimeout(closeTooltip, 5000);
+    marker.on("click", (event) => {
+      L.DomEvent.stopPropagation(event);
     });
-    m.on("click", closeTooltip);
     marker.once("remove", () => {
-      closeTooltip();
-      m.off("click", closeTooltip);
       meMarkerRef.current = null;
     });
     // Only the first GPS fix recentres the map. Subsequent fixes move the marker only.
