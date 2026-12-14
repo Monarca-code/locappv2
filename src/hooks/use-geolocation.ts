@@ -24,18 +24,6 @@ export function useGeolocation() {
       return;
     }
 
-    // iOS only allows compass access when asked from the same tap.
-    const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
-    if (DOE?.requestPermission) {
-      DOE.requestPermission()
-        .then((permission) => {
-          setOrientationMessage(permission === "granted" ? null : "Permita a orientação do dispositivo para ver o cone de direção.");
-        })
-        .catch(() => setOrientationMessage("A orientação foi bloqueada. Verifique as permissões de movimento do navegador."));
-    } else {
-      setOrientationMessage(null);
-    }
-
     // Avoid creating multiple GPS watchers after repeated taps.
     if (watchId.current !== null) {
       navigator.geolocation.clearWatch(watchId.current);
