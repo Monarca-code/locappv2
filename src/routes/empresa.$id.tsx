@@ -60,13 +60,13 @@ function CompanyPage() {
   const qc = useQueryClient();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const gallerySigned = useSignedUrls(data?.vendor.gallery_urls ?? []);
+  const ratings = useQuery({ queryKey: ["vendor-ratings", id], queryFn: () => listVendorRatings({ data: { vendorId: id } }) });
+  const submitRating = useMutation({ mutationFn: async () => { if (!user) throw new Error("Entre na sua conta para avaliar."); const jwt = await createAccessToken(); return saveVendorRating({ data: { jwt, vendorId: id, rating, comment } }); }, onSuccess: () => { toast.success("Avaliação guardada."); setComment(""); qc.invalidateQueries({ queryKey: ["vendor-ratings", id] }); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível avaliar.") });
   if (!data) return null;
   const { vendor, products } = data;
   const profile = businessProfile(vendor.category);
   const gallery = vendor.gallery_urls ?? [];
-  const gallerySigned = useSignedUrls(gallery);
-  const ratings = useQuery({ queryKey: ["vendor-ratings", id], queryFn: () => listVendorRatings({ data: { vendorId: id } }) });
-  const submitRating = useMutation({ mutationFn: async () => { if (!user) throw new Error("Entre na sua conta para avaliar."); const jwt = await createAccessToken(); return saveVendorRating({ data: { jwt, vendorId: id, rating, comment } }); }, onSuccess: () => { toast.success("Avaliação guardada."); setComment(""); qc.invalidateQueries({ queryKey: ["vendor-ratings", id] }); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível avaliar.") });
   const img = mediaUrl(vendor.image_url);
 
   return (
