@@ -42,6 +42,8 @@ export function FullscreenMap({
   function startRouting() {
     setRouting(true);
     setRouteInfo(null);
+    setRouteOptions([]);
+    setRouteSelectedIndex(0);
     setRouteError(null);
     if (!geo.position) geo.locate();
   }
@@ -83,6 +85,8 @@ export function FullscreenMap({
     [vendors],
   );
   const vendor = vendors.find((v) => v.id === selected) ?? null;
+  const gallery = vendor?.gallery_urls ?? [];
+  const gallerySigned = useSignedUrls(gallery);
   const route =
     routing && geo.position && vendor && hasCoords(vendor)
       ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
