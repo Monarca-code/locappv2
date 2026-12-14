@@ -214,7 +214,7 @@ export function FullscreenMap({
               <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
             </div>
           )}
-          <div className="pointer-events-auto self-end rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] text-muted-foreground shadow backdrop-blur">{markers.length} locais no mapa</div>iv>
+          <div className="pointer-events-auto self-end rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] text-muted-foreground shadow backdrop-blur">{markers.length} locais no mapa</div>
         </div>
       </div>
       {expandedImage && (
