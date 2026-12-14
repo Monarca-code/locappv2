@@ -132,7 +132,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
-        image_url: d.image_url ?? null, verification_status: d.verification_status,
+        image_url: d.image_url ?? null, gallery_urls: Array.isArray(d.gallery_urls) ? d.gallery_urls.slice(0, 5) : [], verification_status: d.verification_status,
         is_demo: false, created_at: d.created_at ?? row.$createdAt,
         updated_at: row.$updatedAt ?? d.created_at,
       };
