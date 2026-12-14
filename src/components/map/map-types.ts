@@ -19,6 +19,7 @@ export type LeafletMapProps = {
   onMarkerClick?: (id: string) => void | undefined;
   userLocation?: [number, number] | null | undefined;
   onOrientationMessage?: (message: string | null) => void | undefined;
+  onLocateUser?: (() => void) | undefined;
   fitToMarkers?: boolean | undefined;
   onMapClick?: (lat: number, lng: number) => void | undefined;
   className?: string | undefined;
