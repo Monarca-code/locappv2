@@ -42,6 +42,7 @@ export function FullscreenMap({
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
 
   function startRouting() {
+    setPanelExpanded(true);
     setRouting(true);
     setRouteInfo(null);
     setRouteOptions([]);
@@ -138,7 +139,10 @@ export function FullscreenMap({
           route={route}
           onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
           routeSelectedIndex={routeSelectedIndex}
-          onRouteOptions={setRouteOptions}
+          onRouteOptions={(options) => {
+            setRouteOptions(options);
+            if (options.length > 1) setPanelExpanded(true);
+          }}
           onRouteInfo={(info, err) => {
             setRouteInfo(info);
             setRouteError(err ?? null);
@@ -150,7 +154,7 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-2 pb-0 pt-2">
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md translate-y-2 rounded-2xl border border-border px-3 pt-1.5 pb-2 transition-all duration-200", panelExpanded ? "max-h-[min(68dvh,600px)] overflow-y-auto" : "max-h-[104px] overflow-hidden")}>
+            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md translate-y-0 rounded-2xl border border-border px-3 pt-1.5 pb-2 transition-all duration-200", panelExpanded ? "max-h-[min(68dvh,600px)] overflow-y-auto" : "max-h-[104px] overflow-hidden")}>
               <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
