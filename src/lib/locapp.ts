@@ -16,6 +16,7 @@ export type VendorRow = {
   atm_cash_status: "has_money" | "no_money" | null;
   atm_cash_checked_at: string | null;
   image_url: string | null;
+  gallery_urls?: string[];
   verification_status: string;
   is_demo: boolean;
   created_at: string;
@@ -64,7 +65,7 @@ export type PublicVendor = Pick<
   | "is_demo"
   | "updated_at"
   | "created_at"
-> & { product_count?: number };
+> & { product_count?: number; gallery_urls?: string[] };
 
 export type PublicProduct = Pick<
   ProductRow,
