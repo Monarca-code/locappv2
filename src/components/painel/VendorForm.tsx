@@ -36,10 +36,12 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     vendor?.latitude != null && vendor?.longitude != null ? [vendor.latitude, vendor.longitude] : null,
   );
   const [imagePath, setImagePath] = useState<string | null>(vendor?.image_url ?? null);
+  const [galleryPaths, setGalleryPaths] = useState<string[]>(vendor?.gallery_urls ?? []);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const geo = useGeolocation();
-  const signed = useSignedUrls(imagePath ? [imagePath] : []);
+  const signed = useSignedUrls([...(imagePath ? [imagePath] : []), ...galleryPaths]);
 
   useEffect(() => {
     if (geo.position) setCoords(geo.position);
@@ -60,8 +62,10 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         latitude: coords?.[0] ?? null,
         longitude: coords?.[1] ?? null,
         image_url: imagePath,
+        gallery_urls: galleryPaths,
       };
       if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
+      if (galleryPaths.length > 0 && galleryPaths.length < 3) throw new Error("Adicione pelo menos 3 fotografias do estabelecimento (máximo 5).");
       const jwt = await createAccessToken();
       return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...payload, latitude: payload.latitude, longitude: payload.longitude } as typeof payload & { latitude: number; longitude: number } } });
     },
@@ -84,6 +88,20 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     } finally {
       setUploading(false);
     }
+  }
+
+  async function onGalleryFiles(files?: FileList | null) {
+    if (!files?.length) return;
+    const incoming = Array.from(files);
+    if (galleryPaths.length + incoming.length > 5) { toast.error("A galeria aceita no máximo 5 fotografias."); return; }
+    setUploading(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of incoming) uploaded.push(await uploadImage(userId, file, "empresa"));
+      setGalleryPaths((current) => [...current, ...uploaded].slice(0, 5));
+      toast.success(`${uploaded.length} fotografia(s) adicionada(s).`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro ao carregar fotografias."); }
+    finally { setUploading(false); if (galleryRef.current) galleryRef.current.value = ""; }
   }
 
   function submit(e: FormEvent) {
@@ -115,6 +133,16 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           </div>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
+        {vendor && <section className="space-y-3 rounded-2xl border border-border bg-background p-4">
+          <div><h3 className="font-semibold">Fotografias do estabelecimento</h3><p className="text-xs text-muted-foreground">Adicione entre 3 e 5 fotografias do espaço, interior ou exterior.</p></div>
+          <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={(e) => onGalleryFiles(e.target.files)} />
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{galleryPaths.map((path) => <div key={path} className="relative aspect-square overflow-hidden rounded-xl border border-border">
+            <img src={signed.data?.[path] ?? ""} alt="Fotografia do estabelecimento" className="h-full w-full object-cover" />
+            <button type="button" aria-label="Remover fotografia" onClick={() => setGalleryPaths((items) => items.filter((item) => item !== path))} className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white">×</button>
+          </div>)}
+          {galleryPaths.length < 5 && <button type="button" onClick={() => galleryRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-primary/50 text-xs text-primary"><ImagePlus className="h-5 w-5"/>Adicionar</button>}</div>
+          <p className="text-xs text-muted-foreground">{galleryPaths.length}/5 fotografias selecionadas</p>
+        </section>}
         <Field label="Nome comercial *" id="bn">
           <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Ex.: Farmácia Central" />
         </Field>
