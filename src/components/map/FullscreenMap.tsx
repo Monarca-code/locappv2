@@ -42,7 +42,6 @@ export function FullscreenMap({
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
 
   function startRouting() {
-    setPanelExpanded(true);
     setRouting(true);
     setRouteInfo(null);
     setRouteOptions([]);
@@ -139,10 +138,7 @@ export function FullscreenMap({
           route={route}
           onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
           routeSelectedIndex={routeSelectedIndex}
-          onRouteOptions={(options) => {
-            setRouteOptions(options);
-            if (options.length > 1) setPanelExpanded(true);
-          }}
+          onRouteOptions={setRouteOptions}
           onRouteInfo={(info, err) => {
             setRouteInfo(info);
             setRouteError(err ?? null);
