@@ -26,6 +26,9 @@ export type LeafletMapProps = {
   route?: { from: [number, number]; to: [number, number]; mode: "foot" | "driving" } | null | undefined;
   onRouteModeChange?: ((mode: "foot" | "driving") => void) | undefined;
   onRouteInfo?: ((info: RouteInfo | null, error?: string) => void) | undefined;
+  routeSelectedIndex?: number | undefined;
+  onRouteOptions?: ((routes: RouteOption[]) => void) | undefined;
 };
 
 export type RouteInfo = { distanceM: number; durationS: number };
+export type RouteOption = RouteInfo & { coordinates: [number, number][] };
