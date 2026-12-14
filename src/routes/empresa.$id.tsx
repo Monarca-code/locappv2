@@ -1,8 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck } from "lucide-react";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck, Star } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
+import { listVendorRatings, saveVendorRating } from "@/lib/locapp-data.functions";
+import { createAccessToken } from "@/lib/appwrite-auth";
+import { useAuth } from "@/hooks/use-auth";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import { atmCashStatusLabel, formatDate, formatDateTime, hasCoords, mediaUrl, whatsappUrl, businessTypeLabel } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { MapView } from "@/components/map/MapView";
@@ -50,9 +55,15 @@ function CompanyPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(vendorQuery(id));
   const [routeOpen, setRouteOpen] = useState(false);
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
   if (!data) return null;
   const { vendor, products } = data;
   const profile = businessProfile(vendor.category);
+  const ratings = useQuery({ queryKey: ["vendor-ratings", id], queryFn: () => listVendorRatings({ data: { vendorId: id } }) });
+  const submitRating = useMutation({ mutationFn: async () => { if (!user) throw new Error("Entre na sua conta para avaliar."); const jwt = await createAccessToken(); return saveVendorRating({ data: { jwt, vendorId: id, rating, comment } }); }, onSuccess: () => { toast.success("Avaliação guardada."); setComment(""); qc.invalidateQueries({ queryKey: ["vendor-ratings", id] }); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível avaliar.") });
   const img = mediaUrl(vendor.image_url);
 
   return (
@@ -158,6 +169,11 @@ function CompanyPage() {
         )}
         <p className="mt-6 text-sm text-muted-foreground">Confirme sempre o preço e a disponibilidade diretamente com a empresa.</p>
       </section>}
+      <section className="mt-12 rounded-3xl border border-border bg-panel p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-xl font-bold">Avaliações</h2><p className="mt-1 text-sm text-muted-foreground">Opiniões de utilizadores registados.</p></div><div className="flex items-center gap-2"><Star className="h-5 w-5 fill-amber-400 text-amber-400"/><strong>{ratings.data?.average?.toFixed(1) ?? "—"}</strong><span className="text-sm text-muted-foreground">({ratings.data?.count ?? 0})</span></div></div>
+        <div className="mt-5 rounded-2xl border border-border bg-background p-4"><p className="text-sm font-semibold">A sua avaliação</p><div className="my-3 flex gap-1" role="group" aria-label="Classificação de 1 a 5 estrelas">{[1,2,3,4,5].map((n) => <button key={n} type="button" aria-label={`${n} estrelas`} aria-pressed={rating===n} onClick={() => setRating(n)}><Star className={`h-7 w-7 ${n<=rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}/></button>)}</div><Textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Partilhe a sua experiência (opcional)" disabled={!user}/><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{user ? "A avaliação fica associada à sua conta." : "Inicie sessão para avaliar esta empresa."}</span><Button size="sm" disabled={!user || submitRating.isPending} onClick={() => submitRating.mutate()}>{submitRating.isPending ? "A guardar…" : "Enviar avaliação"}</Button></div></div>
+        <div className="mt-4 space-y-3">{ratings.data?.ratings.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-center justify-between gap-2"><div className="flex gap-0.5">{[1,2,3,4,5].map((n) => <Star key={n} className={`h-4 w-4 ${n<=item.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}/>)}</div><time className="text-xs text-muted-foreground">{item.created_at ? new Date(item.created_at).toLocaleDateString("pt-AO") : ""}</time></div>{item.comment && <p className="mt-2 whitespace-pre-wrap text-sm">{item.comment}</p>}</article>)}</div>
+      </section>
       <FullscreenMap open={routeOpen} onClose={() => setRouteOpen(false)} vendors={[vendor]} initialSelectedId={vendor.id} startRoute />
     </div>
   );
