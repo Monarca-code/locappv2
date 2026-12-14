@@ -39,6 +39,7 @@ export default function LeafletMap({
   onMarkerClick,
   userLocation,
   onOrientationMessage,
+  onLocateUser,
   fitToMarkers = false,
   onMapClick,
   className,
@@ -54,6 +55,7 @@ export default function LeafletMap({
   const meLayer = useRef<L.LayerGroup | null>(null);
   const meMarkerRef = useRef<L.Marker | null>(null);
   const hasCenteredOnUserRef = useRef(false);
+  const recenterOnNextFixRef = useRef(false);
   const clickRef = useRef(onMarkerClick);
   clickRef.current = onMarkerClick;
   const mapClickRef = useRef(onMapClick);
@@ -170,6 +172,10 @@ export default function LeafletMap({
     // Keep one marker mounted while GPS samples arrive: no flicker and no detached cone.
     if (meMarkerRef.current) {
       meMarkerRef.current.setLatLng(userLocation);
+      if (recenterOnNextFixRef.current) {
+        recenterOnNextFixRef.current = false;
+        m.flyTo(userLocation, Math.max(m.getZoom(), 16), { duration: 0.8 });
+      }
       return;
     }
     const marker = L.marker(userLocation, {
@@ -314,7 +320,14 @@ export default function LeafletMap({
             const current = map.current;
             if (current) current.setBearing((current.getBearing() + 45) % 360);
           }}><RotateCw /></Button>
-          <Button variant="glass" size="icon" aria-label="Repor norte" title={`Repor norte · ${bearing}°`} onClick={() => map.current?.setBearing(0)}>
+          <Button variant="glass" size="icon" aria-label="Ir para a minha localização" title="A minha localização" onClick={() => {
+            recenterOnNextFixRef.current = true;
+            onLocateUser?.();
+            if (userLocation) {
+              recenterOnNextFixRef.current = false;
+              map.current?.flyTo(userLocation, Math.max(map.current.getZoom(), 16), { duration: 0.8 });
+            }
+          }}>
             <Compass />
           </Button>
           {route && onRouteModeChange && (
