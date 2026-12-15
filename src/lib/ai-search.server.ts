@@ -180,9 +180,40 @@ function answerPriceIntent(docs: Doc[], question: string) {
  return { answer, sources: selected, answeredAt: new Date().toISOString() };
 }
 
-function rank(docs: Doc[], question: string) {
+type QueryUnderstanding = { searchTerms: string[]; catalogIntent: boolean; productCategory: string | null };
+
+async function understandQuery(question: string, apiKey: string): Promise<QueryUnderstanding | null> {
+  // Let the language model interpret natural language instead of relying only on
+  // manually maintained keyword and synonym lists. Failure is non-fatal: lexical
+  // retrieval remains available as a fallback.
+  try {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "Interpreta a intenção de pesquisa do utilizador numa plataforma local. Não respondas à pergunta. Extrai conceitos e termos que permitam localizar registos relevantes, incluindo sinónimos, características relacionadas e categoria provável. Não inventes marcas ou especificações. Devolve exclusivamente JSON válido com: searchTerms (até 12 termos/frases curtos), catalogIntent (booleano: pergunta procura informação em publicações/empresas/serviços/eventos da plataforma) e productCategory (categoria geral do produto em palavras simples, ou null)." }] },
+        contents: [{ role: "user", parts: [{ text: question }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 180, responseMimeType: "application/json" },
+      }),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const raw = (payload.candidates?.[0]?.content?.parts ?? []).map((part) => part.text ?? "").join("").trim();
+    const parsed = JSON.parse(raw.replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "")) as Partial<QueryUnderstanding>;
+    return {
+      searchTerms: Array.isArray(parsed.searchTerms) ? parsed.searchTerms.filter((term): term is string => typeof term === "string").slice(0, 12) : [],
+      catalogIntent: parsed.catalogIntent === true,
+      productCategory: typeof parsed.productCategory === "string" ? parsed.productCategory : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function rank(docs: Doc[], question: string, semanticTerms: string[] = []) {
   const vocabulary = new Set(docs.flatMap((doc) => tokens(doc.text)));
-  const query = queryTerms(question, vocabulary);
+  const query = [...new Set([...queryTerms(question, vocabulary), ...semanticTerms.flatMap((term) => tokens(term))])];
   if (!query.length) return [];
   return docs.map((doc) => {
     const titleTerms = new Set(tokens(doc.title));
@@ -328,9 +359,24 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
+ const understanding = await understandQuery(question, apiKey);
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
- const ranked=rank(all,question).slice(0,8);
+ const semanticTerms = understanding?.searchTerms ?? [];
+ let ranked=rank(all,question,semanticTerms).slice(0,8);
+ // If the wording is semantically clear but has little lexical overlap with a
+ // listing, use the model's inferred product category to recover relevant
+ // published records without fabricating missing specifications.
+ if (!ranked.length && understanding?.productCategory) {
+  const category = norm(understanding.productCategory);
+  const categoryMatches = all.filter((doc) =>
+   doc.kind === "produto" && (
+    norm([doc.title, doc.summary, doc.text].join(" ")).includes(category) ||
+    semanticTerms.some((term) => norm([doc.title, doc.summary, doc.text].join(" ")).includes(norm(term)))
+   )
+  );
+  ranked = categoryMatches.slice(0,8);
+ }
  if(isVendorDirectoryQuestion(question)) {
   const categoryFilter=getVendorCategoryFilter(question);
   const allVendors=all.filter((doc)=>doc.kind==="empresa");
