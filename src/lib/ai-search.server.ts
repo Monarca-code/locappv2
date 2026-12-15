@@ -368,13 +368,13 @@ export async function runAiSearch(question:string){
  // listing, use the model's inferred product category to recover relevant
  // published records without fabricating missing specifications.
  if (!ranked.length && understanding?.productCategory) {
-  const category = norm(understanding.productCategory);
-  const categoryMatches = all.filter((doc) =>
-   doc.kind === "produto" && (
-    norm([doc.title, doc.summary, doc.text].join(" ")).includes(category) ||
-    semanticTerms.some((term) => norm([doc.title, doc.summary, doc.text].join(" ")).includes(norm(term)))
-   )
-  );
+  const categoryTerms = tokens(understanding.productCategory);
+  const inferredTerms = [...new Set([...categoryTerms, ...semanticTerms.flatMap((term) => tokens(term))])];
+  const categoryMatches = all.filter((doc) => {
+   if (doc.kind !== "produto") return false;
+   const documentTerms = new Set(tokens([doc.title, doc.summary, doc.text].join(" ")));
+   return inferredTerms.some((term) => documentTerms.has(term));
+  });
   ranked = categoryMatches.slice(0,8);
  }
  if(isVendorDirectoryQuestion(question)) {
