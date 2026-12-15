@@ -81,9 +81,9 @@ type PriceIntent = "cheapest" | "most_expensive" | "compare" | null;
 
 function detectPriceIntent(question: string): PriceIntent {
  const q = norm(question);
- if (/\\b(mais barato|mais barata|barato|barata|menor preco|preco mais baixo|mais economico|mais economica|custa menos|mais acessivel|baixo custo)\\b/.test(q)) return "cheapest";
- if (/\\b(mais caro|mais cara|caro|cara|maior preco|preco mais alto|custa mais)\\b/.test(q)) return "most_expensive";
- if (/\\b(comparar|compare|comparacao|comparativo|diferenca de preco|ordenar por preco|lista de precos)\\b/.test(q)) return "compare";
+ if (/\b(mais barato|mais barata|barato|barata|menor preco|preco mais baixo|mais economico|mais economica|custa menos|mais acessivel|baixo custo|mais em conta|em conta)\b/.test(q)) return "cheapest";
+ if (/\b(mais caro|mais cara|caro|cara|maior preco|preco mais alto|custa mais)\b/.test(q)) return "most_expensive";
+ if (/\b(comparar|compare|comparacao|comparativo|diferenca de preco|ordenar por preco|lista de precos)\b/.test(q)) return "compare";
  return null;
 }
 
@@ -127,7 +127,9 @@ function answerPriceIntent(docs: Doc[], question: string) {
  if (category) candidates = candidates.filter((doc) => productMatchesCategory(doc, category));
  else {
   const matched = rank(docs, question).filter((doc) => doc.kind === "produto");
+  const asksForAnyProduct = /\b(produto|produtos|artigo|artigos)\b/.test(norm(question));
   if (matched.length) candidates = candidates.filter((doc) => matched.some((item) => item.id === doc.id));
+  else if (!asksForAnyProduct) return null;
  }
  if (!candidates.length) return null;
  candidates.sort((a, b) => intent === "most_expensive" ? (b.price! - a.price!) : (a.price! - b.price!));
