@@ -27,6 +27,8 @@ const TABLE_IDS = {
   status: "status_idx",
   listings: "listings",
   services: "services",
+  events: "events",
+  vendor_ratings: "vendor_ratings",
 } as const;
 
 export async function listRows(tableName: keyof typeof TABLE_IDS): Promise<AppwriteRow[]> {
