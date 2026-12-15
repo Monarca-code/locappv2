@@ -30,7 +30,10 @@ function publicRecordFacts(record: Record<string, unknown>): string {
       const label = FIELD_LABELS[key] ?? key.replace(/_/g, " ");
       const rendered = Array.isArray(value) ? value.filter(Boolean).join(", ") :
         typeof value === "boolean" ? (value ? "Sim" : "Não") : String(value);
-      return rendered ? label + ": " + rendered : "";
+      const displayValue = key === "atm_cash_status"
+        ? value === "has_money" ? "Tem dinheiro" : value === "no_money" ? "Sem dinheiro" : "Sem confirmação"
+        : rendered;
+      return displayValue ? label + ": " + displayValue : "";
     })
     .filter(Boolean)
     .join(" · ");
@@ -151,7 +154,7 @@ function answerPriceIntent(docs: Doc[], question: string) {
  if (category) candidates = candidates.filter((doc) => productMatchesCategory(doc, category));
  else {
   const matched = rank(docs, question).filter((doc) => doc.kind === "produto" || doc.kind === "serviço");
-  const asksForAnyProduct = /\b(produto|produtos|artigo|artigos)\b/.test(norm(question));
+  const asksForAnyProduct = /\b(produto|produtos|artigo|artigos|servico|servicos)\b/.test(norm(question));
   if (matched.length) candidates = candidates.filter((doc) => matched.some((item) => item.id === doc.id));
   else if (!asksForAnyProduct) return null;
  }
@@ -165,7 +168,7 @@ function answerPriceIntent(docs: Doc[], question: string) {
   intent === "most_expensive" ? "O produto mais caro" : "Comparação de preços";
  const lines = selected.map((doc, index) =>
   (intent === "compare" ? (index + 1) + ". " : "- ") + "**" + doc.title + "** — " +
-  formatAiPrice(doc.price!, doc.currency) + (doc.vendorName ? " · " + doc.vendorName : "")
+  formatAiPrice(doc.price!, doc.currency) + (doc.vendorName ? " · " + doc.vendorName : "") + (doc.summary ? " · " + doc.summary : "")
  );
  const answer = intent === "cheapest"
   ? "**" + heading + " de " + categoryLabel + ":**\n\n" + lines[0] +
@@ -358,7 +361,7 @@ export async function runAiSearch(question:string){
  let answer="";
  let usedSourceNumbers:number[]=[];
  try{
-  const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM},{text:SITE_KNOWLEDGE_INSTRUCTIONS}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nCONTEXTO DE REGISTOS PUBLICADOS DA LOCAPP (pode estar vazio; usa-o apenas para confirmar dados específicos da plataforma):\n${JSON.stringify(context)}\n\nResponde seguindo rigorosamente o formato JSON pedido.`}]}],generationConfig:{temperature:0.1,maxOutputTokens:450,responseMimeType:"application/json"}});
+  const requestBody=JSON.stringify({systemInstruction:{parts:[{text:SYSTEM},{text:SITE_KNOWLEDGE_INSTRUCTIONS}]},contents:[{role:"user",parts:[{text:`PERGUNTA:\n${question}\n\nCONTEXTO DE REGISTOS PUBLICADOS DA LOCAPP (pode estar vazio; usa-o apenas para confirmar dados específicos da plataforma):\n${JSON.stringify(context)}\n\nResponde seguindo rigorosamente o formato JSON pedido.`}]}],generationConfig:{temperature:0.1,maxOutputTokens:900,responseMimeType:"application/json"}});
   const callModel=async(model:string,timeoutMs:number)=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,{
    method:"POST",headers:{"Content-Type":"application/json"},body:requestBody,signal:AbortSignal.timeout(timeoutMs)
   });
