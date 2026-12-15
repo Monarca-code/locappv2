@@ -32,6 +32,11 @@ const ALIASES: Record<string, string[]> = {
   hotel: ["hotel","hoteis","alojamento","hospedagem","pousada","pousadas"],
   preco: ["preco","precos","custa","custam","valor","valores","quanto"],
   disponibilidade: ["disponivel","disponibilidade","stock","estoque","existencia","existencias"],
+  computador: ["computador","computadores","pc","pcs","portatil","portateis","laptop","laptops","notebook","notebooks","desktop","desktops"],
+  telemovel: ["telemovel","telemoveis","celular","celulares","smartphone","smartphones","iphone","android"],
+  eletronica: ["eletronica","eletronico","eletronicos","aparelho","aparelhos","tecnologia"],
+  roupa: ["roupa","roupas","vestuario","vestuario","camisa","camisas","calca","calcas","sapato","sapatos"],
+  carro: ["carro","carros","automovel","automoveis","viatura","viaturas"],
 };
 const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const str = (v: unknown) => typeof v === "string" ? v : "";
@@ -72,6 +77,80 @@ function queryTerms(question: string, vocabulary: Set<string>) {
   }
   return [...expanded];
 }
+type PriceIntent = "cheapest" | "most_expensive" | "compare" | null;
+
+function detectPriceIntent(question: string): PriceIntent {
+ const q = norm(question);
+ if (/\\b(mais barato|mais barata|barato|barata|menor preco|preco mais baixo|mais economico|mais economica|custa menos|mais acessivel|baixo custo)\\b/.test(q)) return "cheapest";
+ if (/\\b(mais caro|mais cara|caro|cara|maior preco|preco mais alto|custa mais)\\b/.test(q)) return "most_expensive";
+ if (/\\b(comparar|compare|comparacao|comparativo|diferenca de preco|ordenar por preco|lista de precos)\\b/.test(q)) return "compare";
+ return null;
+}
+
+const PRODUCT_CATEGORY_TERMS: Record<string, string[]> = {
+ computador: ["computador","computadores","pc","pcs","portatil","portateis","laptop","laptops","notebook","notebooks","desktop","desktops"],
+ telemovel: ["telemovel","telemoveis","celular","celulares","smartphone","smartphones","iphone","android"],
+ eletronica: ["eletronica","eletronico","eletronicos","aparelho","aparelhos","tecnologia"],
+ roupa: ["roupa","roupas","vestuario","camisa","camisas","calca","calcas","sapato","sapatos"],
+ carro: ["carro","carros","automovel","automoveis","viatura","viaturas"],
+};
+
+function detectProductCategory(question: string): string | null {
+ const q = tokens(question);
+ for (const [category, aliases] of Object.entries(PRODUCT_CATEGORY_TERMS)) {
+  const terms = aliases.flatMap((alias) => tokens(alias));
+  if (q.some((term) => terms.includes(term))) return category;
+ }
+ return null;
+}
+
+function productMatchesCategory(doc: Doc, category: string): boolean {
+ const aliases = PRODUCT_CATEGORY_TERMS[category] ?? [category];
+ const summary = tokens(doc.summary ?? "");
+ const titleAndText = tokens(doc.text);
+ const categoryTerms = aliases.flatMap((alias) => tokens(alias));
+ // Prefer the product's declared category in the summary; use the text only
+ // as a fallback for older records with an empty category field.
+ return summary.some((term) => categoryTerms.includes(term)) ||
+  (!summary.length && titleAndText.some((term) => categoryTerms.includes(term)));
+}
+
+function formatAiPrice(price: number, currency: string): string {
+ return new Intl.NumberFormat("pt-AO", { maximumFractionDigits: 0 }).format(price) + " " + currency;
+}
+
+function answerPriceIntent(docs: Doc[], question: string) {
+ const intent = detectPriceIntent(question);
+ if (!intent) return null;
+ const category = detectProductCategory(question);
+ let candidates = docs.filter((doc) => doc.kind === "produto" && doc.price !== null && Number.isFinite(doc.price) && doc.price >= 0);
+ if (category) candidates = candidates.filter((doc) => productMatchesCategory(doc, category));
+ else {
+  const matched = rank(docs, question).filter((doc) => doc.kind === "produto");
+  if (matched.length) candidates = candidates.filter((doc) => matched.some((item) => item.id === doc.id));
+ }
+ if (!candidates.length) return null;
+ candidates.sort((a, b) => intent === "most_expensive" ? (b.price! - a.price!) : (a.price! - b.price!));
+ const selected = candidates.slice(0, 5);
+ const categoryLabel = category === "computador" ? "computadores" :
+  category === "telemovel" ? "telemóveis" : category === "eletronica" ? "artigos de electrónica" :
+  category === "roupa" ? "artigos de vestuário" : category === "carro" ? "viaturas" : "produtos";
+ const heading = intent === "cheapest" ? "O produto mais barato" :
+  intent === "most_expensive" ? "O produto mais caro" : "Comparação de preços";
+ const lines = selected.map((doc, index) =>
+  (intent === "compare" ? (index + 1) + ". " : "- ") + "**" + doc.title + "** — " +
+  formatAiPrice(doc.price!, doc.currency) + (doc.vendorName ? " · " + doc.vendorName : "")
+ );
+ const answer = intent === "cheapest"
+  ? "**" + heading + " de " + categoryLabel + ":**\n\n" + lines[0] +
+   (selected.length > 1 ? "\n\nOutras opções, por ordem crescente de preço:\n" + lines.slice(1).join("\n") : "")
+  : intent === "most_expensive"
+   ? "**" + heading + " de " + categoryLabel + ":**\n\n" + lines[0] +
+    (selected.length > 1 ? "\n\nOutras opções, por ordem decrescente de preço:\n" + lines.slice(1).join("\n") : "")
+   : "**" + heading + " — " + categoryLabel + ":**\n\n" + lines.join("\n");
+ return { answer, sources: selected, answeredAt: new Date().toISOString() };
+}
+
 function rank(docs: Doc[], question: string) {
   const vocabulary = new Set(docs.flatMap((doc) => tokens(doc.text)));
   const query = queryTerms(question, vocabulary);
@@ -201,6 +280,8 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
+ const priceAnswer = answerPriceIntent(all, question);
+ if(priceAnswer) return priceAnswer;
  const ranked=rank(all,question).slice(0,8);
  if(isVendorDirectoryQuestion(question)) {
   const categoryFilter=getVendorCategoryFilter(question);
