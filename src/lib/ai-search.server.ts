@@ -433,7 +433,7 @@ export async function runAiSearch(question:string){
   const categoryFilter=getVendorCategoryFilter(question);
   const allVendors=all.filter((doc)=>doc.kind==="empresa");
   const vendors=categoryFilter
-   ? allVendors.filter((vendor)=>norm(vendor.summary).split(/[·,]/).some((part)=>norm(part).trim()===categoryFilter))
+   ? allVendors.filter((vendor)=>norm(vendor.summary).split(/[·,]/).some((part)=>normalizeCategoryKey(part)===normalizeCategoryKey(categoryFilter)))
    : allVendors;
   const categoryLabel=categoryFilter==="atm"?"Multicaixa/ATM":categoryFilter==="farmacia"?"farmácias":categoryFilter==="restaurante"?"restaurantes":categoryFilter==="supermercado"?"supermercados":categoryFilter==="hotel"?"hotéis":categoryFilter==="hospital"?"hospitais":categoryFilter==="clinica"?"clínicas":categoryFilter==="loja"?"lojas":categoryFilter==="oficina"?"oficinas":categoryFilter==="reboque"?"serviços de reboque":null;
   if(!vendors.length) return {
