@@ -71,7 +71,7 @@ const str = (v: unknown) => typeof v === "string" ? v : "";
 const nullableStr = (v: unknown) => typeof v === "string" && v.trim() ? v : null;
 const nullableNum = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function tokens(value: string) {
-  return norm(value).split(/\s+/).filter((word) => word.length > 2 && !STOP.has(word))
+  return norm(value).split(/\s+/).filter((word) => word.length > 1 && !STOP.has(word))
     .map((word) => word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word);
 }
 function editDistance(a: string, b: string) {
@@ -163,7 +163,7 @@ function answerPriceIntent(docs: Doc[], question: string) {
  const selected = candidates.slice(0, 5);
  const categoryLabel = category === "computador" ? "computadores" :
   category === "telemovel" ? "telemóveis" : category === "eletronica" ? "artigos de electrónica" :
-  category === "roupa" ? "artigos de vestuário" : category === "carro" ? "viaturas" : "produtos";
+  category === "roupa" ? "artigos de vestuário" : category === "carro" ? "viaturas" : selected.every((doc) => doc.kind === "serviço") ? "serviços" : "produtos";
  const heading = intent === "cheapest" ? "O produto mais barato" :
   intent === "most_expensive" ? "O produto mais caro" : "Comparação de preços";
  const lines = selected.map((doc, index) =>
