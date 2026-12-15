@@ -13,15 +13,90 @@ const MODEL =
     : configuredModel;
 type Doc = AiSource & { text: string };
 type Row = { $id: string; $createdAt?: string; $updatedAt?: string; data?: Record<string, unknown>; [key: string]: unknown };
-const STOP = new Set(["para","como","onde","qual","quais","que","uma","uns","dos","das","por","com","sem","sobre","esta","ser","ter","mais","menos","quero","saber","pode","podem","encontrar","existe","existem","tem","perto","mim","preciso","procuro"]);
-const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const STOP = new Set([
+  "para","como","onde","qual","quais","que","uma","uns","dos","das","por","com","sem","sobre",
+  "esta","este","ser","ter","mais","menos","quero","saber","pode","podem","locapp","encontrar",
+  "existe","existem","tem","têm","perto","mim","preciso","procuro","gostaria","favor","mostra",
+  "mostrar","diz","dizer","indica","indicar","ha","há","me","um","de","da","do","em","no","na",
+  "nos","nas","ao","aos","as","os","e","ou","a","o"
+]);
+const ALIASES: Record<string, string[]> = {
+  farmacia: ["farmacia","farmacias","drogaria","drogarias","medicamento","medicamentos","remedio","remedios"],
+  medicamento: ["medicamento","medicamentos","remedio","remedios","farmaco","farmacos"],
+  restaurante: ["restaurante","restaurantes","comida","refeicao","refeicoes","prato","pratos","cantina","lanchonete"],
+  supermercado: ["supermercado","supermercados","mercearia","mercearias","minimercado","minimercados"],
+  loja: ["loja","lojas","comercio","estabelecimento","estabelecimentos","venda","vendas"],
+  hospital: ["hospital","hospitais","clinica","clinicas","centro medico","centro de saude","posto medico"],
+  atm: ["atm","multicaixa","caixa automatico","caixas automaticos","levantamento","levantamentos","dinheiro","numerario"],
+  reboque: ["reboque","reboques","guincho","guinchos","assistencia rodoviaria","socorro automovel"],
+  hotel: ["hotel","hoteis","alojamento","hospedagem","pousada","pousadas"],
+  preco: ["preco","precos","custa","custam","valor","valores","quanto"],
+  disponibilidade: ["disponivel","disponibilidade","stock","estoque","existencia","existencias"],
+};
+const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const str = (v: unknown) => typeof v === "string" ? v : "";
 const nullableStr = (v: unknown) => typeof v === "string" && v.trim() ? v : null;
 const nullableNum = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : null;
-function terms(q: string) { return norm(q).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.length > 4 && w.endsWith("s") ? w.slice(0,-1) : w); }
+function tokens(value: string) {
+  return norm(value).split(/\\s+/).filter((word) => word.length > 2 && !STOP.has(word))
+    .map((word) => word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word);
+}
+function editDistance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(current[j - 1]! + 1, previous[j]! + 1, previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[b.length]!;
+}
+function queryTerms(question: string, vocabulary: Set<string>) {
+  const original = tokens(question);
+  const expanded = new Set(original);
+  for (const term of original) {
+    const aliasGroup = Object.values(ALIASES).find((group) => group.includes(term));
+    for (const alias of aliasGroup ?? []) for (const word of tokens(alias)) expanded.add(word);
+    if (vocabulary.has(term) || term.length < 5) continue;
+    let best = "";
+    let bestDistance = 3;
+    for (const candidate of vocabulary) {
+      if (Math.abs(candidate.length - term.length) > 2) continue;
+      const distance = editDistance(term, candidate);
+      if (distance < bestDistance) { best = candidate; bestDistance = distance; }
+      if (distance === 1) break;
+    }
+    if (best && bestDistance <= (term.length >= 8 ? 2 : 1)) expanded.add(best);
+  }
+  return [...expanded];
+}
 function rank(docs: Doc[], question: string) {
- const t=terms(question); if(!t.length) return [];
- return docs.map(doc=>{let score=0;const title=norm(doc.title),body=norm(doc.text);for(const term of t){if(title.includes(term))score+=4;if(body.includes(term))score+=1;}return {doc,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.doc);
+  const vocabulary = new Set(docs.flatMap((doc) => tokens(doc.text)));
+  const query = queryTerms(question, vocabulary);
+  if (!query.length) return [];
+  return docs.map((doc) => {
+    const titleTerms = new Set(tokens(doc.title));
+    const summaryTerms = new Set(tokens([doc.summary, doc.vendorName].filter(Boolean).join(" ")));
+    const bodyTerms = new Set(tokens(doc.text));
+    let score = 0;
+    let matched = 0;
+    for (const term of query) {
+      const inTitle = titleTerms.has(term);
+      const inSummary = summaryTerms.has(term);
+      const inBody = bodyTerms.has(term);
+      if (inTitle || inSummary || inBody) matched++;
+      if (inTitle) score += 6;
+      else if (inSummary) score += 3;
+      else if (inBody) score += 1;
+    }
+    const coverage = matched / query.length;
+    return { doc, score: score * (0.65 + coverage * 0.35), coverage };
+  }).filter((item) => item.score >= 2 && item.coverage >= 0.05)
+    .sort((a, b) => b.score - a.score || b.coverage - a.coverage)
+    .slice(0, 8)
+    .map((item) => item.doc);
 }
 async function loadDocs(): Promise<Doc[]> {
  const [vendorRows,productRows,contentRows]=await Promise.all([listRows("vendors"),listRows("products"),listRows("contents")]) as [Row[],Row[],Row[]];
