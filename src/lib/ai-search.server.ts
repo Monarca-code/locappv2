@@ -33,12 +33,12 @@ const ALIASES: Record<string, string[]> = {
   preco: ["preco","precos","custa","custam","valor","valores","quanto"],
   disponibilidade: ["disponivel","disponibilidade","stock","estoque","existencia","existencias"],
 };
-const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const str = (v: unknown) => typeof v === "string" ? v : "";
 const nullableStr = (v: unknown) => typeof v === "string" && v.trim() ? v : null;
 const nullableNum = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function tokens(value: string) {
-  return norm(value).split(/\\s+/).filter((word) => word.length > 2 && !STOP.has(word))
+  return norm(value).split(/\s+/).filter((word) => word.length > 2 && !STOP.has(word))
     .map((word) => word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word);
 }
 function editDistance(a: string, b: string) {
