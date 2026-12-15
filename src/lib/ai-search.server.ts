@@ -96,10 +96,9 @@ const PRODUCT_CATEGORY_TERMS: Record<string, string[]> = {
 };
 
 function detectProductCategory(question: string): string | null {
- const q = tokens(question);
+ const q = " " + norm(question) + " ";
  for (const [category, aliases] of Object.entries(PRODUCT_CATEGORY_TERMS)) {
-  const terms = aliases.flatMap((alias) => tokens(alias));
-  if (q.some((term) => terms.includes(term))) return category;
+  if (aliases.some((alias) => q.includes(" " + norm(alias) + " "))) return category;
  }
  return null;
 }
