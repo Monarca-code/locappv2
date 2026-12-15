@@ -92,7 +92,7 @@ function rank(docs: Doc[], question: string) {
     }
     const coverage = matched / query.length;
     return { doc, score: score * (0.65 + coverage * 0.35), coverage };
-  }).filter((item) => item.score >= 2 && item.coverage >= 0.25)
+  }).filter((item) => item.score >= 2 && item.coverage >= 0.05)
     .sort((a, b) => b.score - a.score || b.coverage - a.coverage)
     .slice(0, 8)
     .map((item) => item.doc);
