@@ -288,7 +288,7 @@ export function mediaUrl(u: string | null | undefined) {
 
 export type AiSource = {
   id: string;
-  kind: "produto" | "empresa" | "conteúdo";
+  kind: "produto" | "serviço" | "empresa" | "conteúdo" | "evento";
   title: string;
   summary: string | null;
   price: number | null;
