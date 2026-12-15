@@ -1,6 +1,6 @@
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, rowData } from "./catalog.server";
 import { businessProfile } from "./business-profiles";
-import type { AiSource } from "./locapp";
+import { normalizeCategoryKey, type AiSource } from "./locapp";
 import { answerSiteQuestion, SITE_KNOWLEDGE_INSTRUCTIONS } from "./site-knowledge";
 export type { AiSource };
 
@@ -180,35 +180,86 @@ function answerPriceIntent(docs: Doc[], question: string) {
  return { answer, sources: selected, answeredAt: new Date().toISOString() };
 }
 
-type QueryUnderstanding = { searchTerms: string[]; catalogIntent: boolean; productCategory: string | null };
+type QueryUnderstanding = {
+  searchTerms: string[];
+  catalogIntent: boolean;
+  productCategory: string | null;
+  businessCategory: string | null;
+  province: string | null;
+  municipality: string | null;
+  open24h: boolean | null;
+  atmCashStatus: "has_money" | "no_money" | null;
+};
 
 async function understandQuery(question: string, apiKey: string): Promise<QueryUnderstanding | null> {
-  // Let the language model interpret natural language instead of relying only on
-  // manually maintained keyword and synonym lists. Failure is non-fatal: lexical
-  // retrieval remains available as a fallback.
+  // Gemini only plans the search. The application executes this allow-listed
+  // function locally against approved and published Appwrite records.
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(4000),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "Interpreta a intenção de pesquisa do utilizador numa plataforma local. Não respondas à pergunta. Extrai conceitos e termos que permitam localizar registos relevantes, incluindo sinónimos, características relacionadas e categoria provável. Não inventes marcas ou especificações. Devolve exclusivamente JSON válido com: searchTerms (até 12 termos/frases curtos), catalogIntent (booleano: pergunta procura informação em publicações/empresas/serviços/eventos da plataforma) e productCategory (categoria geral do produto em palavras simples, ou null)." }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 180, responseMimeType: "application/json" },
+        contents: [{ role: "user", parts: [{ text: `Interpreta esta pesquisa para a Locapp. Extrai apenas filtros explicitamente pedidos ou claramente implícitos. Não inventes localização, categoria, características nem estado. Se não houver valor, usa null. Pesquisa: ${question}` }] }],
+        tools: [{ functionDeclarations: [{
+          name: "buscar_registos_locapp",
+          description: "Interpretar a pesquisa e indicar filtros para procurar empresas, produtos, serviços e eventos já publicados na Locapp. Não responde ao utilizador nem cria dados.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              searchTerms: { type: "ARRAY", items: { type: "STRING" }, description: "Até 12 termos e sinónimos curtos para pesquisa textual." },
+              catalogIntent: { type: "BOOLEAN", description: "Se a pergunta procura informação do catálogo Locapp." },
+              productCategory: { type: "STRING", nullable: true, description: "Categoria geral do produto, se identificável." },
+              businessCategory: { type: "STRING", nullable: true, enum: ["farmacia", "restaurante", "supermercado", "loja", "hotel", "hospital", "reboque", "atm", "outros"] },
+              province: { type: "STRING", nullable: true, description: "Província explicitamente indicada pelo utilizador." },
+              municipality: { type: "STRING", nullable: true, description: "Município explicitamente indicado pelo utilizador." },
+              open24h: { type: "BOOLEAN", nullable: true, description: "Verdadeiro apenas quando o utilizador pede estabelecimentos 24 horas." },
+              atmCashStatus: { type: "STRING", nullable: true, enum: ["has_money", "no_money"], description: "Estado do dinheiro pedido para Multicaixa, se explícito." }
+            },
+            required: ["searchTerms", "catalogIntent", "productCategory", "businessCategory", "province", "municipality", "open24h", "atmCashStatus"]
+          }
+        }]}],
+        toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: ["buscar_registos_locapp"] } },
+        generationConfig: { temperature: 0, maxOutputTokens: 220 }
       }),
     });
     if (!response.ok) return null;
-    const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-    const raw = (payload.candidates?.[0]?.content?.parts ?? []).map((part) => part.text ?? "").join("").trim();
-    const parsed = JSON.parse(raw.replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "")) as Partial<QueryUnderstanding>;
+    const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ functionCall?: { name?: string; args?: Record<string, unknown> } }> } }> };
+    const call = payload.candidates?.[0]?.content?.parts?.find((part) => part.functionCall?.name === "buscar_registos_locapp")?.functionCall;
+    const args = call?.args;
+    if (!args || !Array.isArray(args.searchTerms)) return null;
+    const categories = new Set(["farmacia", "restaurante", "supermercado", "loja", "hotel", "hospital", "reboque", "atm", "outros"]);
+    const status = args.atmCashStatus === "has_money" || args.atmCashStatus === "no_money" ? args.atmCashStatus : null;
     return {
-      searchTerms: Array.isArray(parsed.searchTerms) ? parsed.searchTerms.filter((term): term is string => typeof term === "string").slice(0, 12) : [],
-      catalogIntent: parsed.catalogIntent === true,
-      productCategory: typeof parsed.productCategory === "string" ? parsed.productCategory : null,
+      searchTerms: args.searchTerms.filter((term): term is string => typeof term === "string" && term.trim().length > 0).slice(0, 12),
+      catalogIntent: args.catalogIntent === true,
+      productCategory: typeof args.productCategory === "string" && args.productCategory.trim() ? args.productCategory.trim().slice(0, 60) : null,
+      businessCategory: typeof args.businessCategory === "string" && categories.has(args.businessCategory) ? args.businessCategory : null,
+      province: typeof args.province === "string" && args.province.trim() ? args.province.trim().slice(0, 80) : null,
+      municipality: typeof args.municipality === "string" && args.municipality.trim() ? args.municipality.trim().slice(0, 80) : null,
+      open24h: typeof args.open24h === "boolean" ? args.open24h : null,
+      atmCashStatus: status,
     };
   } catch {
     return null;
   }
+}
+
+function applySearchFilters(docs: Doc[], intent: QueryUnderstanding | null): Doc[] {
+  if (!intent) return docs;
+  return docs.filter((doc) => {
+    if (intent.province && !norm(doc.address).includes(norm(intent.province))) return false;
+    if (intent.municipality && !norm(doc.address).includes(norm(intent.municipality))) return false;
+    if (intent.businessCategory) {
+      const categoryText = norm([doc.summary, doc.text].filter(Boolean).join(" "));
+      const categoryKey = normalizeCategoryKey(intent.businessCategory);
+      if (doc.kind === "empresa" && normalizeCategoryKey((doc.summary ?? "").split(/[·,]/)[0]) !== categoryKey) return false;
+      if (doc.kind !== "empresa" && !categoryText.includes(norm(intent.businessCategory)) && !categoryText.includes(categoryKey)) return false;
+    }
+    if (intent.open24h === true && !/aberto 24 horas|funcionamento 24 horas: sim/i.test(doc.text)) return false;
+    if (intent.atmCashStatus && !doc.text.includes(intent.atmCashStatus === "has_money" ? "Tem dinheiro" : "Sem dinheiro")) return false;
+    return true;
+  });
 }
 
 function rank(docs: Doc[], question: string, semanticTerms: string[] = []) {
@@ -359,9 +410,10 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
+ const understanding = await understandQuery(question, apiKey);
+ all = applySearchFilters(all, understanding);
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
- const understanding = await understandQuery(question, apiKey);
  const semanticTerms = understanding?.searchTerms ?? [];
  let ranked=rank(all,question,semanticTerms).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
