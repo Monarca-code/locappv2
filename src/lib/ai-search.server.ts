@@ -359,9 +359,9 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
- const understanding = await understandQuery(question, apiKey);
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
+ const understanding = await understandQuery(question, apiKey);
  const semanticTerms = understanding?.searchTerms ?? [];
  let ranked=rank(all,question,semanticTerms).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
@@ -402,7 +402,7 @@ export async function runAiSearch(question:string){
   };
  }
  if(!ranked.length && isLocappIdentityQuestion(question)) return {answer:"A **Locapp** é uma plataforma de descoberta e comércio local em Angola. Ajuda as pessoas a encontrar empresas, lojas, produtos e serviços, consultar informações publicadas e localizar estabelecimentos no mapa. As empresas podem submeter os seus dados e anúncios para aprovação.\n\nA Locapp reúne categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais e clínicas, reboques, Multicaixa e outros serviços. A presença de uma categoria não garante que já existam estabelecimentos ou produtos publicados nela.",sources:[],answeredAt:new Date().toISOString()};
- if(!ranked.length && isCatalogQuestion(question)) return {answer:"Neste momento, não encontrei registos publicados na Locapp que confirmem essa informação. Isso não significa necessariamente que o serviço ou produto não exista; significa apenas que não tenho dados publicados para o confirmar.",sources:[],answeredAt:new Date().toISOString()};
+ if(!ranked.length && (isCatalogQuestion(question) || understanding?.catalogIntent)) return {answer:"Neste momento, não encontrei registos publicados na Locapp que confirmem essa informação. Isso não significa necessariamente que o serviço ou produto não exista; significa apenas que não tenho dados publicados para o confirmar.",sources:[],answeredAt:new Date().toISOString()};
  const context=ranked.map((d,i)=>({fonte:i+1,tipo:d.kind,titulo:d.title,resumo:d.summary,preco:d.price,moeda:d.currency,empresa:d.vendorName,morada:d.address,atualizado_em:d.updatedAt,detalhes_publicados:d.text.slice(0,3500)}));
  let answer="";
  let usedSourceNumbers:number[]=[];
