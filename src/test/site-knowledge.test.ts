@@ -5,8 +5,8 @@ import { runAiSearch, AiSearchError } from "@/lib/ai-search.server";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Verified Locapp platform knowledge", () => {
-  it("keeps Luanda as the operating area", () => {
-    expect(LOCAPP_SITE_KNOWLEDGE.area).toBe("Luanda, Angola");
+  it("describes nationwide coverage", () => {
+    expect(LOCAPP_SITE_KNOWLEDGE.area).toBe("todo o país");
   });
   it("keeps prices in Kz", () => {
     expect(LOCAPP_SITE_KNOWLEDGE.currency).toBe("Kz");

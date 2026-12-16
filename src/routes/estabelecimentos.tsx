@@ -38,7 +38,7 @@ export const Route = createFileRoute("/estabelecimentos")({
       { property: "og:title", content: "Estabelecimentos no país — Locapp" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:description", content: "Descubra estabelecimentos de todas as áreas no país, com mapa, contactos e produtos publicados." },
+      { property: "og:description", content: "Descubra estabelecimentos de várias áreas no país, com mapa, contactos e informações úteis." },
     ],
   }),
   component: Establishments,
@@ -71,9 +71,13 @@ function Establishments() {
         <p className="eyebrow">Locapp / Estabelecimentos</p>
         <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-5xl">{active ? active.label : "Todos os estabelecimentos"}</h1>
         <p className="mt-3 text-muted-foreground">
-          {active
-            ? `${active.hint} no país. Contactos, localização e produtos publicados pelas próprias empresas.`
-            : "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas e outros serviços do país num só lugar."}
+          {active?.key === "atm"
+            ? "Consulte a localização e a disponibilidade de dinheiro informada pelo Multicaixa. Confirme a hora da última atualização antes de se deslocar."
+            : active?.key === "hospital"
+              ? "Consulte a localização, os contactos e as informações de atendimento publicadas pela unidade de saúde."
+              : active
+                ? `${active.hint} no país. Consulte contactos, localização e informações publicadas pelo estabelecimento.`
+                : "Consulte contactos, localizações e informações publicadas por estabelecimentos de várias áreas no país."}
         </p>
       </div>
 

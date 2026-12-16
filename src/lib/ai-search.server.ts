@@ -410,12 +410,16 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
- const understanding = await understandQuery(question, apiKey);
- all = applySearchFilters(all, understanding);
+ let understanding: QueryUnderstanding | null = null;
+ let ranked = rank(all, question, []).slice(0, 8);
+ // Avoid a separate Gemini planning request when local search already finds relevant records.
+ if (!ranked.length) {
+  understanding = await understandQuery(question, apiKey);
+  all = applySearchFilters(all, understanding);
+  ranked = rank(all, question, understanding?.searchTerms ?? []).slice(0, 8);
+ }
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
- const semanticTerms = understanding?.searchTerms ?? [];
- let ranked=rank(all,question,semanticTerms).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
  // listing, use the model's inferred product category to recover relevant
  // published records without fabricating missing specifications.
@@ -488,7 +492,20 @@ export async function runAiSearch(question:string){
   if(!response.ok){
    const detail=await response.text().catch(()=>"");
    console.error("Gemini API error",response.status,detail.slice(0,600));
-   if(response.status===429)throw new AiSearchError("Muitas pesquisas em pouco tempo. Aguarde e tente novamente.","rate_limit");
+   if(response.status===429||response.status===503){
+    const localResults=ranked.slice(0,5);
+    const localLines=localResults.map((doc)=> {
+     const facts=[doc.price!==null&&Number.isFinite(doc.price)?formatAiPrice(doc.price,doc.currency):null,doc.vendorName,doc.summary,doc.address].filter(Boolean);
+     return "- **"+doc.title+"**"+(facts.length?" — "+facts.join(" · "):"");
+    });
+    return {
+     answer:localLines.length
+      ? "A pesquisa inteligente está temporariamente limitada. Encontrei estes registos publicados que correspondem à pesquisa:\n\n"+localLines.join("\n")
+      : "A pesquisa inteligente está temporariamente indisponível e não consegui confirmar registos publicados para esta pesquisa. Tente novamente mais tarde.",
+     sources:localResults.map(({text:_text,...rest})=>rest),
+     answeredAt:new Date().toISOString()
+    };
+   }
    if(response.status===400||response.status===403)throw new AiSearchError("A configuração do Gemini recusou o pedido. Verifique a chave e o modelo configurados.","config");
    throw new AiSearchError("A pesquisa inteligente está temporariamente indisponível. Tente novamente.","unavailable");
   }

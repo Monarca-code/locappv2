@@ -62,15 +62,6 @@ export function FullscreenMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialSelectedId, startRoute]);
 
-  useEffect(() => {
-    if (!open || !("permissions" in navigator) || !("geolocation" in navigator)) return;
-    let cancelled = false;
-    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((permission) => {
-      if (!cancelled && permission.state === "granted") geo.locate();
-    }).catch(() => undefined);
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;

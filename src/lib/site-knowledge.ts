@@ -1,12 +1,12 @@
 /** Verified platform information, separate from live commercial records. */
 export const LOCAPP_SITE_KNOWLEDGE = {
   name: "Locapp",
-  area: "Luanda, Angola",
+  area: "todo o país",
   currency: "Kz",
   purpose: "Localizar produtos, estabelecimentos e serviços locais e comparar preços publicados pelas próprias empresas.",
   categories: ["Farmácias", "Restaurantes", "Supermercados", "Lojas e comércio", "Hotéis", "Hospitais e clínicas", "Reboques", "Multicaixa", "Outros"],
   pages: {
-    inicio: "Pesquisa, categorias, cartões deslizantes de estabelecimentos e produtos, mapa de Luanda ao fundo.",
+    inicio: "Pesquisa, categorias, cartões deslizantes de estabelecimentos e produtos, mapa do país ao fundo.",
     estabelecimentos: "Lista por categoria, pesquisa por nome ou zona, Perto de mim e Ver no mapa para abrir o mapa em ecrã inteiro.",
     farmacias: "Pesquisa de farmácias e filtro Apenas 24/24; os horários são declarados pelos estabelecimentos.",
     produtos: "Catálogo e páginas de produto com fotografias, preço quando publicado, estabelecimento, contactos e comparação quando disponível.",

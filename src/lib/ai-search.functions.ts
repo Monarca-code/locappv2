@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const aiSearch = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ query: z.string().trim().min(2).max(1000) }).parse(input))
+  .validator((input: unknown) => z.object({ query: z.string().trim().min(2).max(1000) }).parse(input))
   .handler(async ({ data }) => {
     const { runAiSearch, AiSearchError } = await import("./ai-search.server");
     try {
