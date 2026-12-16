@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { vendorsQuery } from "@/lib/queries";
 import { GoogleMapsPreview } from "@/components/map/GoogleMapsPreview";
 
