@@ -7,7 +7,7 @@ export const Route = createFileRoute("/mapa-google-preview")({
   loader: ({ context }) => context.queryClient.ensureQueryData(vendorsQuery()),
   head: () => ({
     meta: [
-      { title: "Google Maps · Protótipo | Locapp" },
+      { title: "OpenStreetMap · Protótipo | Locapp" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
