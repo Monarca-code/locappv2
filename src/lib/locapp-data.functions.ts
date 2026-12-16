@@ -315,12 +315,14 @@ export const listPublicEvents = createServerFn({ method: "GET", strict: false })
     const rows = await listEventRows([JSON.stringify({ method: "equal", attribute: "status", values: ["published"] })]);
     const userId = data.jwt ? await authorize(data.jwt) : null;
     const likedIds = new Set<string>();
-    if (userId) {
-      const votes = await listEventVoteRows([JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] })]);
-      for (const vote of votes) {
-        const eventId = String(dataOf(vote).event_id ?? "");
-        if (eventId) likedIds.add(eventId);
-      }
+    const voteCounts = new Map<string, number>();
+    const votes = await listEventVoteRows([]);
+    for (const vote of votes) {
+      const voteData = dataOf(vote);
+      const eventId = String(voteData.event_id ?? "");
+      if (!eventId) continue;
+      voteCounts.set(eventId, (voteCounts.get(eventId) ?? 0) + 1);
+      if (userId && String(voteData.user_id ?? "") === userId) likedIds.add(eventId);
     }
     return rows.map((row) => {
       const event = dataOf(row);
@@ -338,7 +340,7 @@ export const listPublicEvents = createServerFn({ method: "GET", strict: false })
         municipality: event.municipality ?? "",
         latitude: event.latitude,
         longitude: event.longitude,
-        votes_count: Math.max(0, Number(event.votes_count ?? 0)),
+        votes_count: voteCounts.get(row.$id) ?? 0,
         created_at: event.created_at ?? row.$createdAt,
         updated_at: event.updated_at ?? row.$updatedAt,
         liked_by_me: likedIds.has(row.$id),
@@ -380,22 +382,33 @@ export const voteForEvent = createServerFn({ method: "POST" })
       JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] }),
     ]);
     const now = new Date().toISOString();
-    const currentCount = Math.max(0, Number(dataOf(event).votes_count ?? 0));
     let liked: boolean;
 
     if (existingVotes.length > 0) {
       await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows/${encodeURIComponent(existingVotes[0].$id)}`, "DELETE");
       liked = false;
     } else {
-      await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
-        rowId: crypto.randomUUID(),
-        permissions: [`read("user:${userId}")`],
-        data: { event_id: data.eventId, user_id: userId, created_at: now },
-      });
-      liked = true;
+      try {
+        await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
+          rowId: crypto.randomUUID(),
+          permissions: [`read("user:${userId}")`],
+          data: { event_id: data.eventId, user_id: userId, created_at: now },
+        });
+        liked = true;
+      } catch (error) {
+        const racedVotes = await listEventVoteRows([
+          JSON.stringify({ method: "equal", attribute: "event_id", values: [data.eventId] }),
+          JSON.stringify({ method: "equal", attribute: "user_id", values: [userId] }),
+        ]);
+        if (!racedVotes.length) throw error;
+        liked = true;
+      }
     }
 
-    const count = Math.max(0, currentCount + (liked ? 1 : -1));
+    const currentVotes = await listEventVoteRows([
+      JSON.stringify({ method: "equal", attribute: "event_id", values: [data.eventId] }),
+    ]);
+    const count = currentVotes.length;
     await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`, "PATCH", {
       data: { votes_count: count, updated_at: now },
     });
