@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Crosshair, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
-import { vendorsQuery } from "@/lib/queries";
 import { hasCoords, type PublicVendor } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { Button } from "@/components/ui/button";
