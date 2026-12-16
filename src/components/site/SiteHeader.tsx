@@ -33,9 +33,9 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
-      <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-1 sm:px-5">
+      <div className="mx-auto flex min-h-[52px] max-w-7xl items-center gap-2 px-3 py-0.5 sm:px-5">
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
-          <Logo className="scale-[0.86] origin-left" />
+          <Logo className="scale-[0.82] origin-left" />
         </Link>
 
         <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 2xl:flex" aria-label="Navegação principal">
@@ -68,7 +68,7 @@ function AreaPicker() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition hover:border-highlight/60 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] text-foreground transition hover:border-highlight/60 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs"
           aria-label="Escolher localidade"
         >
           <MapPin className="h-3.5 w-3.5 shrink-0 text-highlight sm:h-4 sm:w-4" />
@@ -154,7 +154,7 @@ function Notifications() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60 sm:h-10 sm:w-10"
+          className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60 sm:h-9 sm:w-9"
           aria-label={hasNew ? "Ver novidades (há novidades)" : "Ver novidades"}
         >
           <Bell className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
@@ -215,7 +215,7 @@ function AccountButton() {
     <Link
       to={user ? "/painel" : "/auth"}
       className={cn(
-        "hidden h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid sm:h-10 sm:w-10",
+        "hidden h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid sm:h-9 sm:w-9",
         user && photo && !broken ? "border border-border bg-surface" : "bg-primary text-primary-foreground hover:bg-primary/90",
       )}
       aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
