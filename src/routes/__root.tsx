@@ -42,33 +42,60 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const navigation = [
+    { href: "/", label: "Início" },
+    { href: "/estabelecimentos", label: "Estabelecimentos" },
+    { href: "/produtos", label: "Produtos" },
+    { href: "/pesquisa-ia", label: "Pesquisa IA" },
+    { href: "/eventos", label: "Eventos" },
+    { href: "/para-negocios", label: "Para negócios" },
+  ];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Esta página não carregou
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Ocorreu um problema do nosso lado. Tente novamente ou volte ao início.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Tentar novamente
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Voltar ao início
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <a href="/" className="shrink-0 font-display text-xl font-bold text-foreground" aria-label="Locapp — início">
+            LOCAPP
           </a>
+          <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2" aria-label="Navegação principal">
+            {navigation.map((item) => (
+              <a key={item.href} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <a href="/auth" className="text-sm font-medium text-primary hover:underline">Entrar</a>
         </div>
-      </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 items-start px-4 py-10 sm:py-16">
+        <section className="w-full rounded-2xl border border-border bg-card p-5 sm:p-7" role="alert">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            Esta página não carregou
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Ocorreu um problema ao abrir esta página. Podes continuar a navegar pela Locapp usando os links acima.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                router.invalidate();
+                reset();
+              }}
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Tentar novamente
+            </button>
+            <a
+              href="/"
+              className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              Voltar ao início
+            </a>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
