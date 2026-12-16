@@ -322,7 +322,28 @@ export const listPublicEvents = createServerFn({ method: "GET", strict: false })
         if (eventId) likedIds.add(eventId);
       }
     }
-    return rows.map((row) => ({ id: row.$id, ...dataOf(row), liked_by_me: likedIds.has(row.$id) }));
+    return rows.map((row) => {
+      const event = dataOf(row);
+      return {
+        id: row.$id,
+        title: event.title,
+        description: event.description,
+        category: event.category ?? "",
+        image_url: event.image_url ?? "",
+        start_at: event.start_at,
+        end_at: event.end_at ?? null,
+        location_name: event.location_name,
+        address: event.address ?? "",
+        province: event.province ?? "",
+        municipality: event.municipality ?? "",
+        latitude: event.latitude,
+        longitude: event.longitude,
+        votes_count: Math.max(0, Number(event.votes_count ?? 0)),
+        created_at: event.created_at ?? row.$createdAt,
+        updated_at: event.updated_at ?? row.$updatedAt,
+        liked_by_me: likedIds.has(row.$id),
+      };
+    });
   });
 
 export const createEvent = createServerFn({ method: "POST" })
@@ -368,7 +389,7 @@ export const voteForEvent = createServerFn({ method: "POST" })
     } else {
       await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
         rowId: crypto.randomUUID(),
-        permissions: [`read("any")`],
+        permissions: [`read("user:${userId}")`],
         data: { event_id: data.eventId, user_id: userId, created_at: now },
       });
       liked = true;
