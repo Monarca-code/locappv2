@@ -93,13 +93,19 @@ export default function LeafletMap({
       rotateControl: false,
       shiftKeyRotate: false,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 20,
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      minZoom: 2,
+      maxZoom: 19,
       maxNativeZoom: 19,
-      detectRetina: true,
+      detectRetina: false,
+      updateWhenIdle: true,
+      keepBuffer: 4,
       className: "locapp-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
+    tiles.on("tileerror", (event) => {
+      console.warn("[Locapp map] Falha ao carregar mosaico OpenStreetMap:", event);
+    });
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
     meLayer.current = L.layerGroup().addTo(m);
