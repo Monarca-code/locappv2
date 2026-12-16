@@ -23,7 +23,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
     <span className={cn("flex items-center gap-2.5", className)}>
       <LogoMark className="h-10 w-10" />
       <span className="flex min-w-0 flex-col leading-none">
-        <span className="font-display text-[1.55rem] font-extrabold tracking-tight text-foreground">
+        <span className="font-display text-[1.3rem] font-extrabold tracking-tight text-foreground">
           Locapp
         </span>
         {!compact && (
