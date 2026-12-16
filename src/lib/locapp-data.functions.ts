@@ -354,7 +354,7 @@ export const createEvent = createServerFn({ method: "POST" })
     const now = new Date().toISOString();
     const created = await appwrite(`/tablesdb/${config().database}/tables/events/rows`, "POST", {
       rowId: crypto.randomUUID(),
-      permissions: [`read("any")`, `update("user:${userId}")`, `delete("user:${userId}")`],
+      permissions: [`read("user:${userId}")`, `update("user:${userId}")`, `delete("user:${userId}")`],
       data: {
         title: p.title, description: p.description,
         category: p.category || "", image_url: p.image_url || "",
