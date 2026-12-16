@@ -325,15 +325,54 @@ export const listPublicEvents = createServerFn({ method: "GET", strict: false })
     return rows.map((row) => ({ id: row.$id, ...dataOf(row), liked_by_me: likedIds.has(row.$id) }));
   });
 
+function normalizeModerationText(value: string) {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+async function checkEventForAutoPublication(payload: z.infer<typeof eventPayload>) {
+  const reasons: string[] = [];
+  const start = new Date(payload.start_at);
+  const now = Date.now();
+  if (!Number.isFinite(start.getTime()) || start.getTime() < now - 60 * 60 * 1000) {
+    reasons.push("Data do evento inválida ou já ultrapassada.");
+  }
+  if (start.getTime() > now + 548 * 24 * 60 * 60 * 1000) {
+    reasons.push("Evento marcado para mais de 18 meses no futuro.");
+  }
+  const text = `${payload.title} ${payload.description}`;
+  const links = text.match(/https?:\\/\\//gi) ?? [];
+  if (links.length > 2) reasons.push("Conteúdo contém excesso de ligações externas.");
+  if (/(.)\\1{9,}/u.test(text)) reasons.push("Conteúdo contém sequências repetitivas suspeitas.");
+  const normalizedTitle = normalizeModerationText(payload.title);
+  const normalizedLocation = normalizeModerationText(payload.location_name);
+  const startDay = start.toISOString().slice(0, 10);
+  const candidates = await listEventRows([
+    JSON.stringify({ method: "equal", attribute: "status", values: ["published"] }),
+  ]);
+  const duplicate = candidates.some((row) => {
+    const d = dataOf(row);
+    return normalizeModerationText(String(d.title ?? "")) === normalizedTitle
+      && normalizeModerationText(String(d.location_name ?? "")) === normalizedLocation
+      && String(d.start_at ?? "").slice(0, 10) === startDay;
+  });
+  if (duplicate) reasons.push("Possível evento duplicado na mesma data e local.");
+  return { approved: reasons.length === 0, reasons };
+}
+
 export const createEvent = createServerFn({ method: "POST" })
   .validator(z.object({ jwt: z.string().min(10), payload: eventPayload }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     const p = data.payload;
     const now = new Date().toISOString();
+    const moderation = await checkEventForAutoPublication(p);
+    const status = moderation.approved ? "published" : "pending";
+    const permissions = moderation.approved
+      ? [`read("any")`]
+      : [`read("user:${userId}")`];
     const created = await appwrite(`/tablesdb/${config().database}/tables/events/rows`, "POST", {
       rowId: crypto.randomUUID(),
-      permissions: [`read("any")`],
+      permissions,
       data: {
         owner_id: userId, title: p.title, description: p.description,
         category: p.category || "", image_url: p.image_url || "",
@@ -341,10 +380,47 @@ export const createEvent = createServerFn({ method: "POST" })
         location_name: p.location_name, address: p.address || "",
         province: p.province || "", municipality: p.municipality || "",
         latitude: p.latitude, longitude: p.longitude,
-        status: "pending", votes_count: 0, created_at: now, updated_at: now,
+        status, moderation_reasons: moderation.reasons,
+        votes_count: 0, created_at: now, updated_at: now,
       },
     });
-    return String(created.$id ?? "");
+    return { id: String(created.$id ?? ""), status, reasons: moderation.reasons };
+  });
+
+function requireLocappAdmin(userId: string) {
+  const allowed = (process.env.LOCAPP_ADMIN_USER_IDS || "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!allowed.includes(userId)) throw new Error("Acesso reservado à administração da Locapp.");
+}
+
+export const listPendingEventsForAdmin = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10) }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    requireLocappAdmin(userId);
+    const rows = await listEventRows([JSON.stringify({ method: "equal", attribute: "status", values: ["pending"] })]);
+    return rows.map((row) => ({ id: row.$id, ...dataOf(row) }));
+  });
+
+export const moderateEvent = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10), eventId: z.string().min(1), decision: z.enum(["approve", "reject"]), reason: z.string().trim().max(500).default("") }))
+  .handler(async ({ data }) => {
+    const userId = await authorize(data.jwt);
+    requireLocappAdmin(userId);
+    const event = await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`) as Row;
+    if (String(dataOf(event).status) !== "pending") throw new Error("Este evento já não está pendente de revisão.");
+    const ownerId = String(dataOf(event).owner_id ?? "");
+    const approved = data.decision === "approve";
+    await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`, "PATCH", {
+      permissions: approved ? [`read("any")`] : [`read("user:${ownerId}")`],
+      data: {
+        status: approved ? "published" : "rejected",
+        moderation_reason: data.reason,
+        moderated_by: userId,
+        moderated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+    });
+    return { id: data.eventId, status: approved ? "published" : "rejected" };
   });
 
 export const voteForEvent = createServerFn({ method: "POST" })
