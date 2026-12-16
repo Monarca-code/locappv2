@@ -333,7 +333,7 @@ export const createEvent = createServerFn({ method: "POST" })
     const now = new Date().toISOString();
     const created = await appwrite(`/tablesdb/${config().database}/tables/events/rows`, "POST", {
       rowId: crypto.randomUUID(),
-      permissions: [`read("any")`, `update("user:${userId}")`, `delete("user:${userId}")`],
+      permissions: [`read("any")`],
       data: {
         owner_id: userId, title: p.title, description: p.description,
         category: p.category || "", image_url: p.image_url || "",
@@ -341,7 +341,7 @@ export const createEvent = createServerFn({ method: "POST" })
         location_name: p.location_name, address: p.address || "",
         province: p.province || "", municipality: p.municipality || "",
         latitude: p.latitude, longitude: p.longitude,
-        status: "published", votes_count: 0, created_at: now, updated_at: now,
+        status: "pending", votes_count: 0, created_at: now, updated_at: now,
       },
     });
     return String(created.$id ?? "");
@@ -368,7 +368,7 @@ export const voteForEvent = createServerFn({ method: "POST" })
     } else {
       await appwrite(`/tablesdb/${config().database}/tables/event_votes/rows`, "POST", {
         rowId: crypto.randomUUID(),
-        permissions: [`read("any")`],
+        permissions: [`read("user:${userId}")`, `delete("user:${userId}")`],
         data: { event_id: data.eventId, user_id: userId, created_at: now },
       });
       liked = true;
