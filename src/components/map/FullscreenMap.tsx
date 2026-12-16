@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Crosshair, Loader2, MapPin, Navigation, Phone, X } from "lucide-react";
+import { ArrowUpRight, Crosshair, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,8 @@ export function FullscreenMap({
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
   const [showMapNotice, setShowMapNotice] = useState(true);
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [mapSearch, setMapSearch] = useState("");
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
   function startRouting() {
     setRouting(true);
@@ -98,6 +100,11 @@ export function FullscreenMap({
     [vendors],
   );
   const vendor = vendors.find((v) => v.id === selected) ?? null;
+  const searchResults = useMemo(() => {
+    const q = mapSearch.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (!q) return [];
+    return vendors.filter(hasCoords).filter((v) => [v.business_name, v.category, v.address, v.municipality, v.province].some((value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q))).slice(0, 7);
+  }, [vendors, mapSearch]);
   const gallery = vendor?.gallery_urls ?? [];
   const gallerySigned = useSignedUrls(gallery);
   const route =
@@ -126,6 +133,47 @@ export function FullscreenMap({
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
           </div>
         )}
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-[700] flex justify-center px-3 sm:top-5">
+          <div className="pointer-events-auto relative w-full max-w-xl">
+            <div className="flex h-12 items-center gap-3 rounded-2xl border border-border/80 bg-background/95 px-4 shadow-xl backdrop-blur-md">
+              <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <input
+                value={mapSearch}
+                onChange={(event) => { setMapSearch(event.target.value); setShowSearchResults(true); }}
+                onFocus={() => setShowSearchResults(true)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && searchResults[0]) {
+                    setSelected(searchResults[0].id);
+                    setPanelVisible(true);
+                    setMapSearch(searchResults[0].business_name);
+                    setShowSearchResults(false);
+                  }
+                  if (event.key === "Escape") setShowSearchResults(false);
+                }}
+                placeholder="Pesquisar estabelecimento ou município"
+                aria-label="Pesquisar estabelecimento ou município"
+                className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              />
+              {mapSearch && <button type="button" onClick={() => { setMapSearch(""); setShowSearchResults(false); }} className="rounded-full p-1 text-muted-foreground hover:bg-muted" aria-label="Limpar pesquisa"><X className="h-4 w-4" /></button>}
+            </div>
+            {showSearchResults && mapSearch.trim() && (
+              <div className="mt-2 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur-md">
+                {searchResults.length ? searchResults.map((result) => (
+                  <button key={result.id} type="button" onClick={() => {
+                    setSelected(result.id);
+                    setPanelVisible(true);
+                    setRouting(false);
+                    setMapSearch(result.business_name);
+                    setShowSearchResults(false);
+                  }} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/70">
+                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{result.business_name}</span><span className="block truncate text-xs text-muted-foreground">{[result.municipality, result.province].filter(Boolean).join(" · ")}</span></span>
+                  </button>
+                )) : <p className="px-4 py-3 text-sm text-muted-foreground">Nenhum estabelecimento encontrado.</p>}
+              </div>
+            )}
+          </div>
+        </div>
         <MapView
           className="absolute inset-0"
           markers={markers}
