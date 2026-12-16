@@ -42,42 +42,19 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  const navigation = [
-    { href: "/", label: "Início" },
-    { href: "/estabelecimentos", label: "Estabelecimentos" },
-    { href: "/produtos", label: "Produtos" },
-    { href: "/pesquisa-ia", label: "Pesquisa IA" },
-    { href: "/eventos", label: "Eventos" },
-    { href: "/para-negocios", label: "Para negócios" },
-  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          <a href="/" className="shrink-0 font-display text-xl font-bold text-foreground" aria-label="Locapp — início">
-            LOCAPP
-          </a>
-          <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2" aria-label="Navegação principal">
-            {navigation.map((item) => (
-              <a key={item.href} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <a href="/auth" className="text-sm font-medium text-primary hover:underline">Entrar</a>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-3xl flex-1 items-start px-4 py-10 sm:py-16">
-        <section className="w-full rounded-2xl border border-border bg-card p-5 sm:p-7" role="alert">
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+      <SiteHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-10 pb-24 md:pb-10">
+        <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm" role="alert">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Esta página não carregou
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Ocorreu um problema ao abrir esta página. Podes continuar a navegar pela Locapp usando os links acima.
+            Ocorreu um problema ao abrir esta página. Podes continuar a navegar pela Locapp.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button
               onClick={() => {
                 router.invalidate();
@@ -96,6 +73,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </div>
         </section>
       </main>
+      <MobileBottomNav />
     </div>
   );
 }
