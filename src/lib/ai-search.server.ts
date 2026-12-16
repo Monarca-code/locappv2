@@ -410,12 +410,16 @@ export async function runAiSearch(question:string){
  if(isGreeting(question)) return {answer:"Olá! Sou o assistente da Locapp. Posso ajudar a explicar a plataforma, responder a perguntas gerais e procurar empresas, produtos e serviços publicados.",sources:[],answeredAt:new Date().toISOString()};
  const apiKey=process.env["GEMINI_API_KEY"];if(!apiKey)throw new AiSearchError("A pesquisa inteligente ainda não está configurada no servidor.","config");
  let all:Doc[];try{all=await getCachedDocs();}catch(err){console.error("Appwrite AI data error",err instanceof Error?err.message:err);throw new AiSearchError("Não foi possível consultar os dados publicados da Locapp.","unavailable");}
- const understanding = await understandQuery(question, apiKey);
- all = applySearchFilters(all, understanding);
+ let understanding: QueryUnderstanding | null = null;
+ let ranked = rank(all, question, []).slice(0, 8);
+ // Avoid a separate Gemini planning request when local search already finds relevant records.
+ if (!ranked.length) {
+  understanding = await understandQuery(question, apiKey);
+  all = applySearchFilters(all, understanding);
+  ranked = rank(all, question, understanding?.searchTerms ?? []).slice(0, 8);
+ }
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
- const semanticTerms = understanding?.searchTerms ?? [];
- let ranked=rank(all,question,semanticTerms).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
  // listing, use the model's inferred product category to recover relevant
  // published records without fabricating missing specifications.
