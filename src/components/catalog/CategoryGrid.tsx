@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function CategoryGrid({ counts, className }: { counts: Record<string, number>; className?: string }) {
   return (
     <div className={cn("grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-9", className)}>
-      {CATEGORIES.filter((c) => (counts[c.key] ?? 0) > 0).map((c) => {
+      {CATEGORIES.filter((c) => c.key !== "farmacia" && (counts[c.key] ?? 0) > 0).map((c) => {
         const n = counts[c.key] ?? 0;
         return (
           <CategoryLink
