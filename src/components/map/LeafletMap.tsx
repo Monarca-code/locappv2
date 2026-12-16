@@ -67,14 +67,6 @@ export default function LeafletMap({
   const userMoved = useRef(false);
   const [bearing, setBearing] = useState(0);
   const paintConeRef = useRef<() => void>(() => {});
-  const [showRouteModes, setShowRouteModes] = useState(false);
-
-  useEffect(() => {
-    if (!showRouteModes) return;
-    const timer = window.setTimeout(() => setShowRouteModes(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [showRouteModes]);
-
   const hasRoute = Boolean(route);
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -332,29 +324,16 @@ export default function LeafletMap({
             <Compass />
           </Button>
           {route && onRouteModeChange && (
-            <div className="relative flex flex-col items-end gap-2">
-              {showRouteModes && (
-                <div className="flex flex-col gap-1 rounded-xl border border-border bg-background/90 p-1 shadow-lg backdrop-blur">
-                  <Button type="button" size="sm" variant={route.mode === "foot" ? "hero" : "glass"} className="justify-start" onClick={() => onRouteModeChange("foot")} aria-pressed={route.mode === "foot"}>
-                    <Footprints className="mr-1 h-4 w-4" /> Pedestre
-                  </Button>
-                  <Button type="button" size="sm" variant={route.mode === "driving" ? "hero" : "glass"} className="justify-start" onClick={() => onRouteModeChange("driving")} aria-pressed={route.mode === "driving"}>
-                    <CarFront className="mr-1 h-4 w-4" /> Automóvel
-                  </Button>
-                </div>
-              )}
-              <Button
-                type="button"
-                variant="glass"
-                size="icon"
-                aria-label={`Modo de percurso: ${route.mode === "foot" ? "pedestre" : "automóvel"}`}
-                aria-expanded={showRouteModes}
-                title={`Modo de percurso: ${route.mode === "foot" ? "Pedestre" : "Automóvel"}`}
-                onClick={() => setShowRouteModes((visible) => !visible)}
-              >
-                {route.mode === "foot" ? <Footprints /> : <CarFront />}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="glass"
+              size="icon"
+              aria-label={`Mudar para percurso ${route.mode === "foot" ? "de automóvel" : "a pé"}`}
+              title={`Mudar para ${route.mode === "foot" ? "automóvel" : "pedestre"}`}
+              onClick={() => onRouteModeChange(route.mode === "foot" ? "driving" : "foot")}
+            >
+              {route.mode === "foot" ? <Footprints /> : <CarFront />}
+            </Button>
           )}
         </div>
       )}
