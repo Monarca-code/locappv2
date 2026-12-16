@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Crosshair, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { vendorsQuery } from "@/lib/queries";
 import { hasCoords, type PublicVendor } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
@@ -59,8 +58,7 @@ function safeText(value: unknown) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
-export function GoogleMapsPreview() {
-  const { data: vendors } = useSuspenseQuery(vendorsQuery());
+export function GoogleMapsPreview({ vendors }: { vendors: PublicVendor[] }) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
