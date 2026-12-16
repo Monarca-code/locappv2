@@ -24,14 +24,14 @@ export const Route = createFileRoute("/")({
       { title: "Locapp | Encontre o que precisa, mais perto de si" },
       {
         name: "description",
-        content: "Descubra farmácias e produtos no país, compare preços publicados pelas empresas e pesquise com IA.",
+        content: "Descubra produtos, estabelecimentos e serviços no país, compare preços publicados pelas empresas e pesquise com IA.",
       },
       { property: "og:title", content: "Locapp — Encontre o que precisa, mais perto de si" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
-        content: "Farmácias, produtos e preços no país num mapa interativo, com pesquisa inteligente.",
+        content: "Estabelecimentos, produtos e serviços no país num mapa interativo, com pesquisa inteligente.",
       },
     ],
   }),
