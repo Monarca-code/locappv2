@@ -488,7 +488,20 @@ export async function runAiSearch(question:string){
   if(!response.ok){
    const detail=await response.text().catch(()=>"");
    console.error("Gemini API error",response.status,detail.slice(0,600));
-   if(response.status===429)throw new AiSearchError("Muitas pesquisas em pouco tempo. Aguarde e tente novamente.","rate_limit");
+   if(response.status===429||response.status===503){
+    const localResults=ranked.slice(0,5);
+    const localLines=localResults.map((doc)=> {
+     const facts=[doc.price!==null&&Number.isFinite(doc.price)?formatAiPrice(doc.price,doc.currency):null,doc.vendorName,doc.summary,doc.address].filter(Boolean);
+     return "- **"+doc.title+"**"+(facts.length?" — "+facts.join(" · "):"");
+    });
+    return {
+     answer:localLines.length
+      ? "A pesquisa inteligente está temporariamente limitada. Encontrei estes registos publicados que correspondem à pesquisa:\n\n"+localLines.join("\n")
+      : "A pesquisa inteligente está temporariamente indisponível e não consegui confirmar registos publicados para esta pesquisa. Tente novamente mais tarde.",
+     sources:localResults.map(({text:_text,...rest})=>rest),
+     answeredAt:new Date().toISOString()
+    };
+   }
    if(response.status===400||response.status===403)throw new AiSearchError("A configuração do Gemini recusou o pedido. Verifique a chave e o modelo configurados.","config");
    throw new AiSearchError("A pesquisa inteligente está temporariamente indisponível. Tente novamente.","unavailable");
   }
