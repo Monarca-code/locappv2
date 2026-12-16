@@ -340,9 +340,9 @@ async function checkEventForAutoPublication(payload: z.infer<typeof eventPayload
     reasons.push("Evento marcado para mais de 18 meses no futuro.");
   }
   const text = `${payload.title} ${payload.description}`;
-  const links = text.match(/https?:\\/\\//gi) ?? [];
+  const links = (text.split("http://").length - 1) + (text.split("https://").length - 1);
   if (links.length > 2) reasons.push("Conteúdo contém excesso de ligações externas.");
-  if (/(.)\\1{9,}/u.test(text)) reasons.push("Conteúdo contém sequências repetitivas suspeitas.");
+  if ([...text].some((char, index) => char.trim() && text.slice(index, index + 10) === char.repeat(10))) reasons.push("Conteúdo contém sequências repetitivas suspeitas.");
   const normalizedTitle = normalizeModerationText(payload.title);
   const normalizedLocation = normalizeModerationText(payload.location_name);
   const startDay = start.toISOString().slice(0, 10);
