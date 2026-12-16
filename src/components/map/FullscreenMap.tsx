@@ -116,13 +116,13 @@ export function FullscreenMap({
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa em ecrã inteiro">
-      <header className="glass flex h-16 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
+      <header className="glass flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3 sm:px-4">
         <div className="flex items-center gap-3">
           <Logo compact />
-          <span className="hidden text-sm text-muted-foreground sm:inline">· Explorar mapa</span>
+          <span className="hidden text-xs text-muted-foreground sm:inline">· Explorar mapa</span>
         </div>
-        <Button variant="glass" onClick={onClose} aria-label="Fechar mapa e voltar">
-          <X /> Fechar mapa
+        <Button variant="glass" size="sm" className="h-8 px-2.5 text-xs" onClick={onClose} aria-label="Fechar mapa e voltar">
+          <X className="h-4 w-4" /> Fechar
         </Button>
       </header>
 
