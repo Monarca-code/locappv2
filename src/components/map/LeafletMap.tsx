@@ -93,13 +93,28 @@ export default function LeafletMap({
       rotateControl: false,
       shiftKeyRotate: false,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const osmTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 20,
       maxNativeZoom: 19,
-      detectRetina: true,
+      detectRetina: false,
       className: "locapp-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
+    });
+    const fallbackTiles = L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      maxNativeZoom: 20,
+      className: "locapp-tiles",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    });
+    let tileErrors = 0;
+    osmTiles.on("tileerror", () => {
+      tileErrors += 1;
+      if (tileErrors >= 3 && m.hasLayer(osmTiles)) {
+        m.removeLayer(osmTiles);
+        fallbackTiles.addTo(m);
+      }
+    });
+    osmTiles.addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
     meLayer.current = L.layerGroup().addTo(m);
