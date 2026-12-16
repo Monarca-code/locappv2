@@ -358,6 +358,7 @@ export const createEvent = createServerFn({ method: "POST" })
       rowId: crypto.randomUUID(),
       permissions: [`read("user:${userId}")`, `update("user:${userId}")`, `delete("user:${userId}")`],
       data: {
+        owner_id: userId,
         title: p.title, description: p.description,
         category: p.category || "", image_url: p.image_url || "",
         start_at: p.start_at, end_at: p.end_at || null,
