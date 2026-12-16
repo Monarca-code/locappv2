@@ -4,7 +4,7 @@ import { vendorsQuery } from "@/lib/queries";
 import { GoogleMapsPreview } from "@/components/map/GoogleMapsPreview";
 
 export const Route = createFileRoute("/mapa-google-preview")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(vendorsQuery()),
+  loader: async ({ context }) => ({ vendors: await context.queryClient.ensureQueryData(vendorsQuery()) }),
   head: () => ({
     meta: [
       { title: "OpenStreetMap · Protótipo | Locapp" },
@@ -15,6 +15,6 @@ export const Route = createFileRoute("/mapa-google-preview")({
 });
 
 function GoogleMapsPreviewPage() {
-  useSuspenseQuery(vendorsQuery());
-  return <GoogleMapsPreview />;
+  const { vendors } = Route.useLoaderData();
+  return <GoogleMapsPreview vendors={vendors} />;
 }
