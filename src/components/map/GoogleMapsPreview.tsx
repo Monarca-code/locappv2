@@ -10,30 +10,53 @@ import { Input } from "@/components/ui/input";
 
 declare global {
   interface Window {
-    google?: any;
-    __locappGoogleMapsLoader?: Promise<void>;
+    maplibregl?: any;
+    __locappMapLibreLoader?: Promise<void>;
   }
 }
 
-const API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() ?? "";
-const DEFAULT_CENTER = { lat: -8.8383, lng: 13.2344 };
+const DEFAULT_CENTER: [number, number] = [13.2344, -8.8383];
+const MAPLIBRE_VERSION = "5.6.2";
+const OSM_STYLE = {
+  version: 8,
+  sources: {
+    openstreetmap: {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    },
+  },
+  layers: [{ id: "openstreetmap", type: "raster", source: "openstreetmap", minzoom: 0, maxzoom: 19 }],
+};
 
-function loadGoogleMaps(): Promise<void> {
-  if (window.google?.maps?.Map) return Promise.resolve();
-  if (window.__locappGoogleMapsLoader) return window.__locappGoogleMapsLoader;
-  window.__locappGoogleMapsLoader = new Promise((resolve, reject) => {
+function loadMapLibre(): Promise<void> {
+  if (window.maplibregl?.Map) return Promise.resolve();
+  if (window.__locappMapLibreLoader) return window.__locappMapLibreLoader;
+  window.__locappMapLibreLoader = new Promise((resolve, reject) => {
+    const cssId = "locapp-maplibre-css";
+    if (!document.getElementById(cssId)) {
+      const link = document.createElement("link");
+      link.id = cssId;
+      link.rel = "stylesheet";
+      link.href = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.css`;
+      document.head.appendChild(link);
+    }
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(API_KEY)}&v=weekly&language=pt-PT&region=AO`;
+    script.src = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.js`;
     script.async = true;
-    script.defer = true;
-    script.onload = () => window.google?.maps?.Map ? resolve() : reject(new Error("A API do Google Maps não ficou disponível."));
-    script.onerror = () => reject(new Error("Não foi possível carregar o Google Maps. Verifique a chave e as APIs activadas."));
+    script.onload = () => window.maplibregl?.Map ? resolve() : reject(new Error("MapLibre GL não ficou disponível."));
+    script.onerror = () => reject(new Error("Não foi possível carregar a biblioteca MapLibre GL."));
     document.head.appendChild(script);
   }).catch((error) => {
-    window.__locappGoogleMapsLoader = undefined;
+    window.__locappMapLibreLoader = undefined;
     throw error;
   });
-  return window.__locappGoogleMapsLoader;
+  return window.__locappMapLibreLoader;
+}
+
+function safeText(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
 export function GoogleMapsPreview() {
@@ -41,16 +64,15 @@ export function GoogleMapsPreview() {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
-  const infoRef = useRef<any>(null);
-  const directionsRef = useRef<any[]>([]);
+  const userMarkerRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<PublicVendor | null>(null);
   const [query, setQuery] = useState("");
   const [locating, setLocating] = useState(false);
-  const [userPosition, setUserPosition] = useState<{lat:number;lng:number} | null>(null);
+  const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
   const [routeMessage, setRouteMessage] = useState<string | null>(null);
-  const [routeMode, setRouteMode] = useState<"DRIVING" | "WALKING">("DRIVING");
+  const [routeCount, setRouteCount] = useState(0);
 
   const visibleVendors = useMemo(() => {
     const q = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -58,107 +80,170 @@ export function GoogleMapsPreview() {
   }, [vendors, query]);
 
   useEffect(() => {
-    if (!API_KEY) {
-      setError("A chave da Google Maps Platform ainda não está configurada neste ambiente de pré-visualização.");
-      return;
-    }
     let cancelled = false;
-    loadGoogleMaps().then(() => {
+    loadMapLibre().then(() => {
       if (cancelled || !mapElement.current) return;
-      const google = window.google;
-      const map = new google.maps.Map(mapElement.current, {
+      const map = new window.maplibregl.Map({
+        container: mapElement.current,
+        style: OSM_STYLE,
         center: DEFAULT_CENTER,
         zoom: 12,
-        mapTypeControl: true,
-        mapTypeControlOptions: { position: google.maps.ControlPosition.TOP_LEFT },
-        streetViewControl: true,
-        fullscreenControl: true,
-        zoomControl: true,
-        clickableIcons: true,
-        gestureHandling: "greedy",
-        streetViewControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+        attributionControl: true,
+        maxZoom: 19,
+      });
+      map.addControl(new window.maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+      map.addControl(new window.maplibregl.FullscreenControl(), "top-right");
+      map.on("load", () => { if (!cancelled) setReady(true); });
+      map.on("error", (event: any) => {
+        if (event?.error && !ready) setError("O mapa não conseguiu carregar os mosaicos do OpenStreetMap. Verifique a ligação à Internet.");
       });
       mapRef.current = map;
-      infoRef.current = new google.maps.InfoWindow();
-      setReady(true);
-    }).catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : "Erro ao iniciar o Google Maps."); });
-    return () => { cancelled = true; };
+    }).catch((err) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : "Erro ao iniciar o mapa.");
+    });
+    return () => {
+      cancelled = true;
+      markersRef.current.forEach((marker) => marker.remove());
+      userMarkerRef.current?.remove();
+      mapRef.current?.remove();
+      mapRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    markersRef.current.forEach((marker) => marker.setMap(null));
+    markersRef.current.forEach((marker) => marker.remove());
     markersRef.current = [];
-    directionsRef.current.forEach((renderer) => renderer.setMap(null));
-    directionsRef.current = [];
-    const bounds = new window.google.maps.LatLngBounds();
-    for (const vendor of visibleVendors) {
-      const position = { lat: vendor.latitude as number, lng: vendor.longitude as number };
-      const marker = new window.google.maps.Marker({
-        map,
-        position,
-        title: vendor.business_name,
-        label: { text: businessProfile(vendor.category).key === "atm" ? "M" : vendor.business_name.slice(0, 1).toUpperCase(), color: "#ffffff", fontWeight: "700" },
+    removeRouteLayers(map);
+
+    const bounds = new window.maplibregl.LngLatBounds();
+    visibleVendors.forEach((vendor) => {
+      const isAtm = businessProfile(vendor.category).key === "atm";
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "locapp-map-marker";
+      element.textContent = isAtm ? "M" : vendor.business_name.slice(0, 1).toUpperCase();
+      element.setAttribute("aria-label", vendor.business_name);
+      Object.assign(element.style, {
+        width: "34px", height: "34px", borderRadius: "50% 50% 50% 0",
+        transform: "rotate(-45deg)", border: "2px solid white",
+        background: isAtm ? "#e58a2b" : "#1769d2", color: "white",
+        fontWeight: "700", fontSize: "13px", boxShadow: "0 2px 8px #0005",
+        cursor: "pointer",
       });
-      marker.addListener("click", () => {
+      const label = element.textContent ?? "";
+      element.textContent = "";
+      const inner = document.createElement("span");
+      inner.textContent = label;
+      Object.assign(inner.style, { display: "block", transform: "rotate(45deg)" });
+      element.appendChild(inner);
+      const popup = new window.maplibregl.Popup({ offset: 22, closeButton: true }).setHTML(
+        `<div style="min-width:160px"><strong>${safeText(vendor.business_name)}</strong><div>${safeText(vendor.municipality)}</div></div>`,
+      );
+      const marker = new window.maplibregl.Marker({ element, anchor: "bottom" })
+        .setLngLat([vendor.longitude as number, vendor.latitude as number])
+        .setPopup(popup)
+        .addTo(map);
+      element.addEventListener("click", () => {
         setSelected(vendor);
-        infoRef.current?.setContent(`<div style="min-width:170px"><strong>${String(vendor.business_name).replace(/[&<>"']/g, "")}</strong><div>${String(vendor.municipality ?? "").replace(/[&<>"']/g, "")}</div></div>`);
-        infoRef.current?.open({ anchor: marker, map });
+        setRouteMessage(null);
+        setRouteCount(0);
       });
       markersRef.current.push(marker);
-      bounds.extend(position);
-    }
-    if (visibleVendors.length > 1) map.fitBounds(bounds, 48);
-    else if (visibleVendors.length === 1) map.setCenter({ lat: visibleVendors[0]!.latitude as number, lng: visibleVendors[0]!.longitude as number });
-    else map.setCenter(DEFAULT_CENTER);
+      bounds.extend([vendor.longitude as number, vendor.latitude as number]);
+    });
+    if (visibleVendors.length > 1) map.fitBounds(bounds, { padding: 70, maxZoom: 15 });
+    else if (visibleVendors.length === 1) map.flyTo({ center: [visibleVendors[0]!.longitude as number, visibleVendors[0]!.latitude as number], zoom: 15 });
+    else map.flyTo({ center: DEFAULT_CENTER, zoom: 12 });
   }, [ready, visibleVendors]);
 
+  function removeRouteLayers(map: any) {
+    ["locapp-route-0", "locapp-route-1", "locapp-route-2"].forEach((id) => {
+      if (map.getLayer(id)) map.removeLayer(id);
+      const sourceId = id.replace("route-", "route-source-");
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    });
+  }
+
   function locateMe() {
-    if (!navigator.geolocation) { setRouteMessage("Este dispositivo não disponibiliza geolocalização."); return; }
+    if (!navigator.geolocation) {
+      setRouteMessage("Este dispositivo não disponibiliza geolocalização.");
+      return;
+    }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const point: [number, number] = [position.coords.longitude, position.coords.latitude];
         setUserPosition(point);
         setLocating(false);
         setRouteMessage("Localização obtida.");
-        mapRef.current?.panTo(point);
-        mapRef.current?.setZoom(15);
+        const map = mapRef.current;
+        if (map) {
+          userMarkerRef.current?.remove();
+          const el = document.createElement("div");
+          Object.assign(el.style, { width: "16px", height: "16px", borderRadius: "50%", background: "#1769d2", border: "3px solid white", boxShadow: "0 0 0 7px #1769d244" });
+          userMarkerRef.current = new window.maplibregl.Marker({ element: el }).setLngLat(point).addTo(map);
+          map.flyTo({ center: point, zoom: 15 });
+        }
       },
-      () => { setLocating(false); setRouteMessage("Não foi possível obter a localização. Verifique a permissão do navegador."); },
+      () => {
+        setLocating(false);
+        setRouteMessage("Não foi possível obter a localização. Verifique a permissão do navegador.");
+      },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
     );
   }
 
-  function showRoute() {
+  async function showRoute() {
     if (!selected || !hasCoords(selected)) return;
-    if (!userPosition) { setRouteMessage("Primeiro, seleccione «A minha localização»."); return; }
-    directionsRef.current.forEach((renderer) => renderer.setMap(null));
-    directionsRef.current = [];
+    if (!userPosition) {
+      setRouteMessage("Primeiro, seleccione «A minha localização».");
+      return;
+    }
+    const map = mapRef.current;
+    if (!map) return;
+    removeRouteLayers(map);
     setRouteMessage("A calcular percurso…");
-    const service = new window.google.maps.DirectionsService();
-    service.route({
-      origin: userPosition,
-      destination: { lat: selected.latitude as number, lng: selected.longitude as number },
-      travelMode: window.google.maps.TravelMode[routeMode],
-      provideRouteAlternatives: true,
-    }).then((result: any) => {
+    setRouteCount(0);
+    const destination: [number, number] = [selected.longitude, selected.latitude];
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${userPosition[0]},${userPosition[1]};${destination[0]},${destination[1]}?alternatives=true&overview=full&geometries=geojson&steps=false`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("O serviço de rotas não respondeu.");
+      const result = await response.json();
+      if (result.code !== "Ok" || !result.routes?.length) throw new Error("Não foi encontrada uma rota rodoviária.");
       const routes = result.routes.slice(0, 3);
       routes.forEach((route: any, index: number) => {
-        const renderer = new window.google.maps.DirectionsRenderer({
-          map: mapRef.current,
-          directions: result,
-          routeIndex: index,
-          preserveViewport: index !== 0,
-          polylineOptions: { strokeColor: ["#1769d2", "#e58a2b", "#269b72"][index], strokeWeight: index === 0 ? 7 : 5, strokeOpacity: index === 0 ? 0.95 : 0.55 },
-          suppressMarkers: false,
+        const sourceId = `locapp-route-source-${index}`;
+        const layerId = `locapp-route-${index}`;
+        map.addSource(sourceId, {
+          type: "geojson",
+          data: { type: "Feature", properties: {}, geometry: route.geometry },
         });
-        directionsRef.current.push(renderer);
+        map.addLayer({
+          id: layerId,
+          type: "line",
+          source: sourceId,
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": ["#1769d2", "#e58a2b", "#269b72"][index],
+            "line-width": index === 0 ? 6 : 4,
+            "line-opacity": index === 0 ? 0.95 : 0.55,
+          },
+        });
       });
-      const leg = routes[0]?.legs?.[0];
-      setRouteMessage(leg ? `${leg.distance?.text ?? ""} · ${leg.duration?.text ?? ""} · ${routes.length} opção(ões)` : "Percurso encontrado.");
-    }).catch(() => setRouteMessage("Não foi possível calcular uma rota para este estabelecimento."));
+      const best = routes[0];
+      const minutes = Math.round(best.duration / 60);
+      const km = (best.distance / 1000).toFixed(1).replace(".", ",");
+      setRouteCount(routes.length);
+      setRouteMessage(`${km} km · cerca de ${minutes} min · ${routes.length} opção(ões) de percurso`);
+      const coordinates = best.geometry.coordinates;
+      const bounds = coordinates.reduce((box: any, point: [number, number]) => box.extend(point), new window.maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+      map.fitBounds(bounds, { padding: 80 });
+    } catch (err) {
+      setRouteMessage(err instanceof Error ? err.message : "Não foi possível calcular a rota.");
+    }
   }
 
   return (
@@ -166,31 +251,31 @@ export function GoogleMapsPreview() {
       <div className="flex flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
         <Button variant="glass" size="sm" asChild><Link to="/"><ArrowLeft /> Voltar</Link></Button>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Google Maps · Protótipo</p>
-          <p className="text-xs text-muted-foreground">Ambiente de comparação — o mapa actual não foi substituído.</p>
+          <p className="font-semibold">OpenStreetMap · Protótipo</p>
+          <p className="text-xs text-muted-foreground">MapLibre GL + dados OpenStreetMap — o mapa actual não foi substituído.</p>
         </div>
         <span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">Dados reais da Locapp</span>
       </div>
       <div className="relative flex-1 min-h-[68dvh] bg-muted">
         <div ref={mapElement} className="absolute inset-0" />
-        {!ready && !error && <div className="absolute inset-0 grid place-items-center"><div className="flex items-center gap-2 rounded-xl bg-background px-4 py-3 shadow"><Loader2 className="h-4 w-4 animate-spin"/> A carregar Google Maps…</div></div>}
-        {error && <div className="absolute inset-0 grid place-items-center p-5"><div className="max-w-lg rounded-2xl border border-border bg-background p-5 shadow-lg"><h2 className="font-semibold">Google Maps ainda não está ligado</h2><p className="mt-2 text-sm text-muted-foreground">{error}</p><p className="mt-3 text-sm">Configure <code>VITE_GOOGLE_MAPS_API_KEY</code> nas variáveis de ambiente de Preview da Vercel. Active Maps JavaScript API e restrinja a chave aos domínios da Locapp.</p></div></div>}
+        {!ready && !error && <div className="absolute inset-0 grid place-items-center"><div className="flex items-center gap-2 rounded-xl bg-background px-4 py-3 shadow"><Loader2 className="h-4 w-4 animate-spin"/> A carregar OpenStreetMap…</div></div>}
+        {error && <div className="absolute inset-0 grid place-items-center p-5"><div className="max-w-lg rounded-2xl border border-border bg-background p-5 shadow-lg"><h2 className="font-semibold">Mapa ainda não disponível</h2><p className="mt-2 text-sm text-muted-foreground">{error}</p></div></div>}
         {ready && <div className="absolute left-3 right-3 top-3 z-10 flex max-w-xl gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 shadow"><Search className="h-4 w-4 text-muted-foreground"/><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar estabelecimento ou município" className="border-0 shadow-none focus-visible:ring-0"/></div>
           <Button variant="glass" size="icon" title="A minha localização" onClick={locateMe} disabled={locating}>{locating ? <Loader2 className="animate-spin"/> : <Crosshair/>}</Button>
         </div>}
         {ready && selected && <aside className="absolute bottom-3 left-3 right-3 z-10 mx-auto max-w-md rounded-2xl border border-border bg-background p-4 shadow-xl">
-          <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="font-semibold">{selected.business_name}</h2><p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0"/>{[selected.address, selected.municipality, selected.province].filter(Boolean).join(" · ") || "Morada não indicada"}</p></div><Button variant="ghost" size="icon" onClick={() => {setSelected(null); setRouteMessage(null); directionsRef.current.forEach((r) => r.setMap(null)); directionsRef.current=[];}} aria-label="Fechar detalhes"><X/></Button></div>
+          <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="font-semibold">{selected.business_name}</h2><p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0"/>{[selected.address, selected.municipality, selected.province].filter(Boolean).join(" · ") || "Morada não indicada"}</p></div><Button variant="ghost" size="icon" onClick={() => {setSelected(null); setRouteMessage(null); setRouteCount(0); removeRouteLayers(mapRef.current);}} aria-label="Fechar detalhes"><X/></Button></div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="hero" onClick={showRoute}><Navigation/> Traçar rota</Button>
-            <Button size="sm" variant="glass" onClick={() => setRouteMode((m) => m === "DRIVING" ? "WALKING" : "DRIVING")}>{routeMode === "DRIVING" ? "Automóvel" : "A pé"}</Button>
             {selected.phone && <Button size="sm" variant="glass" asChild><a href={`tel:${selected.phone}`}><Phone/> Ligar</a></Button>}
           </div>
           {routeMessage && <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">{routeMessage}</p>}
+          {routeCount > 1 && <p className="mt-1 text-xs text-muted-foreground">Os percursos alternativos aparecem no mapa em cores diferentes.</p>}
         </aside>}
         {ready && <div className="absolute bottom-3 right-3 z-[5] rounded-full border border-border bg-background/90 px-3 py-1 text-xs text-muted-foreground shadow">{visibleVendors.length} estabelecimentos</div>}
       </div>
-      <div className="border-t border-border bg-background px-4 py-2 text-xs text-muted-foreground">Protótipo isolado. A navegação, os dados e o mapa actual da produção permanecem inalterados.</div>
+      <div className="border-t border-border bg-background px-4 py-2 text-xs text-muted-foreground">Mapas © OpenStreetMap contributors · Rotas por OSRM. Protótipo isolado; a produção permanece inalterada.</div>
     </main>
   );
 }
