@@ -43,8 +43,8 @@ export const Route = createFileRoute("/empresa/$id")({
     <div className="mx-auto max-w-xl px-4 py-24">
       <EmptyState title="Empresa não encontrada">
         Esta empresa não existe ou foi removida.{" "}
-        <Link to="/farmacias" className="text-highlight">
-          Ver farmácias
+        <Link to="/estabelecimentos" className="text-highlight">
+          Ver estabelecimentos
         </Link>
       </EmptyState>
     </div>
