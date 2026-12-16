@@ -46,8 +46,8 @@ function EventsPage() {
         latitude: Number(latitude), longitude: Number(longitude),
       } } });
     },
-    onSuccess: () => {
-      toast.success("Evento publicado.");
+    onSuccess: (result) => {
+      toast.success(result.status === "published" ? "Evento publicado após verificação automática." : "Evento recebido e encaminhado para revisão administrativa.");
       setShowForm(false); setTitle(""); setDescription(""); setCategory(""); setStartAt(""); setLocationName(""); setAddress(""); setLatitude(""); setLongitude("");
       qc.invalidateQueries({ queryKey: ["public-events"] });
     },
@@ -84,7 +84,7 @@ function EventsPage() {
       {showForm && user && (
         <section className="mt-6 rounded-3xl border border-border bg-card p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">Novo evento</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Apenas utilizadores com sessão iniciada podem publicar eventos. A localização é obrigatória.</p>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">Apenas utilizadores com sessão iniciada podem enviar eventos. Os eventos aprovados pelas verificações automáticas são publicados; os casos duvidosos seguem para revisão administrativa. A localização é obrigatória.</p>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={e => {e.preventDefault(); publish.mutate();}}>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-title">Título</Label><Input id="event-title" required minLength={3} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)}/></div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-description">Descrição</Label><Textarea id="event-description" required minLength={10} value={description} onChange={e=>setDescription(e.target.value)}/></div>
@@ -122,7 +122,7 @@ function EventsPage() {
             </div>
           </article>
         ))}
-        {!events.isLoading && !events.data?.length && <div className="col-span-full rounded-3xl border border-dashed border-border py-14 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 font-semibold">Ainda não há eventos publicados</p><p className="mt-1 text-sm text-muted-foreground">Seja o primeiro a partilhar um evento real.</p></div>}
+        {!events.isLoading && !events.data?.length && <div className="col-span-full rounded-3xl border border-dashed border-border py-14 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 font-semibold">Ainda não há eventos aprovados</p><p className="mt-1 text-sm text-muted-foreground">Os eventos enviados ficam visíveis depois da aprovação.</p></div>}
       </section>
     </main>
   );
