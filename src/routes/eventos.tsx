@@ -46,7 +46,7 @@ function EventsPage() {
         latitude: Number(latitude), longitude: Number(longitude),
       } } });
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       toast.success(result.status === "published" ? "Evento publicado após verificação automática." : "Evento recebido e encaminhado para revisão administrativa.");
       setShowForm(false); setTitle(""); setDescription(""); setCategory(""); setStartAt(""); setLocationName(""); setAddress(""); setLatitude(""); setLongitude("");
       qc.invalidateQueries({ queryKey: ["public-events"] });
