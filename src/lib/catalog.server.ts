@@ -31,7 +31,7 @@ const TABLE_IDS = {
   vendor_ratings: "vendor_ratings",
 } as const;
 
-export async function listRows(tableName: keyof typeof TABLE_IDS): Promise<AppwriteRow[]> {
+async function fetchRows(tableName: keyof typeof TABLE_IDS): Promise<AppwriteRow[]> {
   config();
   // TablesDB endpoints require the table ID. These IDs were verified in the Locapp database.
   const tableId = TABLE_IDS[tableName];
@@ -124,4 +124,27 @@ export function mapProduct(row: AppwriteRow, vendorRow?: AppwriteRow): PublicPro
       latitude: v.latitude, longitude: v.longitude, is_demo: false,
     } : null,
   } as PublicProduct;
+}
+
+ 
+const ROW_CACHE_TTL_MS = 15_000;
+const rowCache = new Map<string, { expiresAt: number; rows: AppwriteRow[] }>();
+const rowLoads = new Map<string, Promise<AppwriteRow[]>>();
+
+export async function listRows(tableName: keyof typeof TABLE_IDS): Promise<AppwriteRow[]> {
+  config();
+  const cached = rowCache.get(tableName);
+  if (cached && cached.expiresAt > Date.now()) return cached.rows;
+  const pending = rowLoads.get(tableName);
+  if (pending) return pending;
+
+  const load = fetchRows(tableName);
+  rowLoads.set(tableName, load);
+  try {
+    const rows = await load;
+    rowCache.set(tableName, { rows, expiresAt: Date.now() + ROW_CACHE_TTL_MS });
+    return rows;
+  } finally {
+    rowLoads.delete(tableName);
+  }
 }
