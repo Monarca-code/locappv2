@@ -33,25 +33,25 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-5">
+      <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-1 sm:px-5">
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
-          <Logo />
+          <Logo className="scale-[0.86] origin-left" />
         </Link>
 
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 lg:flex" aria-label="Navegação principal">
+        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 2xl:flex" aria-label="Navegação principal">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               activeOptions={{ exact: item.to === "/" }}
-              className="whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-2.5"
+              className="whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <AreaPicker />
           <Notifications />
           <AccountButton />
@@ -68,12 +68,12 @@ function AreaPicker() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition hover:border-highlight/60 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm"
           aria-label="Escolher localidade"
         >
-          <MapPin className="h-4 w-4 text-highlight" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-highlight sm:h-4 sm:w-4" />
           Localidades
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground sm:h-3.5 sm:w-3.5" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 rounded-2xl border-border bg-popover p-2">
@@ -154,10 +154,10 @@ function Notifications() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60"
+          className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60 sm:h-10 sm:w-10"
           aria-label={hasNew ? "Ver novidades (há novidades)" : "Ver novidades"}
         >
-          <Bell className="h-[18px] w-[18px]" />
+          <Bell className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           {hasNew && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight" />}
         </button>
       </PopoverTrigger>
@@ -215,7 +215,7 @@ function AccountButton() {
     <Link
       to={user ? "/painel" : "/auth"}
       className={cn(
-        "hidden h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid",
+        "hidden h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid sm:h-10 sm:w-10",
         user && photo && !broken ? "border border-border bg-surface" : "bg-primary text-primary-foreground hover:bg-primary/90",
       )}
       aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
