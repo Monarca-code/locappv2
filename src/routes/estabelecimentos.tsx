@@ -30,15 +30,15 @@ export const Route = createFileRoute("/estabelecimentos")({
     ]),
   head: () => ({
     meta: [
-      { title: "Estabelecimentos no país | Locapp" },
+      { title: "Estabelecimentos | Locapp" },
       {
         name: "description",
-        content: "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas, reboques e Multicaixa no país, num só mapa.",
+        content: "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas, reboques e Multicaixa em diferentes países, num só mapa.",
       },
-      { property: "og:title", content: "Estabelecimentos no país — Locapp" },
+      { property: "og:title", content: "Estabelecimentos — Locapp" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:description", content: "Descubra estabelecimentos de todas as áreas no país, com mapa, contactos e produtos publicados." },
+      { property: "og:description", content: "Descubra estabelecimentos de várias áreas em diferentes países, com mapa, contactos e produtos publicados." },
     ],
   }),
   component: Establishments,
@@ -72,8 +72,8 @@ function Establishments() {
         <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-5xl">{active ? active.label : "Todos os estabelecimentos"}</h1>
         <p className="mt-3 text-muted-foreground">
           {active
-            ? `${active.hint} no país. Contactos, localização e produtos publicados pelas próprias empresas.`
-            : "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas e outros serviços do país num só lugar."}
+            ? `${active.hint} nas localidades disponíveis. Contactos, localização e produtos publicados pelas próprias empresas.`
+            : "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas e outros serviços das regiões disponíveis num só lugar."}
         </p>
       </div>
 
@@ -144,7 +144,7 @@ function Establishments() {
               title={search.q ? "Nenhum resultado para esta pesquisa" : `Ainda não há ${active ? active.label.toLowerCase() : "estabelecimentos"} na Locapp`}
             >
               {search.q ? (
-                "Tente outro nome ou zona do país."
+                "Tente outro nome ou zona das regiões disponíveis."
               ) : (
                 <>
                   Esta área chega em breve.{" "}
