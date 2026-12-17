@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -16,6 +16,9 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { MapView } from "@/components/map/MapView";
+import { hasCoords } from "@/lib/locapp";
+import { vendorsQuery } from "@/lib/queries";
 
 function NotFoundComponent() {
   return (
@@ -149,6 +152,30 @@ function RootShell({ children }: { children: ReactNode }) {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+function SiteMapBackground() {
+  const { data: vendors = [] } = useQuery(vendorsQuery());
+  const markers = vendors.filter(hasCoords).map((vendor) => ({
+    id: vendor.id,
+    lat: vendor.latitude as number,
+    lng: vendor.longitude as number,
+    title: vendor.business_name,
+    subtitle: vendor.municipality,
+    category: vendor.category,
+  }));
+
+  return (
+    <>
+      <MapView
+        className="fixed inset-0 z-0"
+        markers={markers}
+        interactive={false}
+        zoom={11}
+      />
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-background/65" aria-hidden="true" />
+    </>
   );
 }
 
