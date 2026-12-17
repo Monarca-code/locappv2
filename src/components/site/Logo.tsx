@@ -11,7 +11,7 @@ export function LogoMark({ className }: { className?: string }) {
       src="/favicon.png"
       alt=""
       aria-hidden="true"
-      className={cn("h-9 w-9 shrink-0 object-contain", className)}
+      className={cn("h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9", className)}
       width={48}
       height={48}
     />
@@ -21,9 +21,9 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark className="h-10 w-10" />
+      <LogoMark className="h-8 w-8 sm:h-9 sm:w-9" />
       <span className="flex min-w-0 flex-col leading-none">
-        <span className="font-display text-[1.55rem] font-extrabold tracking-tight text-foreground">
+        <span className="font-display text-[1.25rem] font-extrabold tracking-tight text-foreground sm:text-[1.4rem]">
           Locapp
         </span>
         {!compact && (
