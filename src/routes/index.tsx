@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -8,7 +8,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
-import { hasCoords } from "@/lib/locapp";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
@@ -51,19 +50,6 @@ function Home() {
   const [query, setQuery] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
-
-  const markers = useMemo(
-    () =>
-      vendors.filter(hasCoords).map((v) => ({
-        id: v.id,
-        lat: v.latitude as number,
-        lng: v.longitude as number,
-        title: v.business_name,
-        subtitle: v.municipality,
-        category: v.category,
-      })),
-    [vendors],
-  );
 
   function submit(q: string) {
     const value = q.trim();
