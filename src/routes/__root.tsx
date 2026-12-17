@@ -108,8 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Locapp | Encontre o que precisa em Luanda" },
-      { name: "description", content: "Encontre farmácias, produtos e preços em Luanda, com mapa interativo e pesquisa inteligente." },
+      { title: "Locapp | Encontre o que precisa, onde estiver" },
+      { name: "description", content: "Encontre estabelecimentos, produtos e serviços em diferentes países, com mapa interativo e pesquisa inteligente." },
       { name: "theme-color", content: "#ffffff" },
       { property: "og:site_name", content: "Locapp" },
       { property: "og:type", content: "website" },
