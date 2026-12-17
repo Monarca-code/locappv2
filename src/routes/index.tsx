@@ -24,14 +24,14 @@ export const Route = createFileRoute("/")({
       { title: "Locapp | Encontre o que precisa, mais perto de si" },
       {
         name: "description",
-        content: "Descubra farmácias e produtos no país, compare preços publicados pelas empresas e pesquise com IA.",
+        content: "Descubra estabelecimentos e produtos em diferentes países, compare preços publicados pelas empresas e pesquise com IA.",
       },
       { property: "og:title", content: "Locapp — Encontre o que precisa, mais perto de si" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
-        content: "Farmácias, produtos e preços no país num mapa interativo, com pesquisa inteligente.",
+        content: "Estabelecimentos, produtos e preços em diferentes países num mapa interativo, com pesquisa inteligente.",
       },
     ],
   }),
@@ -86,7 +86,7 @@ function Home() {
         <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-3xl text-center">
             <h1 id="home-title" className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">Encontre o que precisa.<br /><span className="text-gradient">Mais perto de si.</span></h1>
-            <p className="mt-3 text-sm text-foreground/80 sm:text-base">Pesquise produtos, preços e estabelecimentos no país.</p>
+            <p className="mt-3 text-sm text-foreground/80 sm:text-base">Pesquise produtos, preços e estabelecimentos em diferentes países.</p>
             <form className="shadow-card mt-6 flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit(query); }} role="search">
               <label htmlFor="home-query" className="sr-only">O que pretende encontrar?</label>
               <div className="flex flex-1 items-center gap-3 rounded-xl border border-input bg-background px-4 focus-within:border-highlight/60">
@@ -127,8 +127,8 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="nearby-title">
         <SectionHeading
           eyebrow="Perto de si"
-          title={<span id="nearby-title">Estabelecimentos no país</span>}
-          description="Consulte os estabelecimentos registados e os dados publicados."
+          title={<span id="nearby-title">Estabelecimentos</span>}
+          description="Consulte estabelecimentos registados e dados publicados nas localidades disponíveis."
           action={<Button variant="glass" asChild><Link to="/estabelecimentos">Ver todos <ArrowRight /></Link></Button>}
         />
         {vendors.length ? (
