@@ -17,7 +17,6 @@ import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { MapView } from "@/components/map/MapView";
-import { hasCoords } from "@/lib/locapp";
 import { vendorsQuery } from "@/lib/queries";
 
 function NotFoundComponent() {
@@ -157,7 +156,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function SiteMapBackground() {
   const { data: vendors = [] } = useQuery(vendorsQuery());
-  const markers = vendors.filter(hasCoords).map((vendor) => ({
+  const markers = vendors
+    .filter((vendor) => vendor.latitude !== null && vendor.longitude !== null && Number.isFinite(vendor.latitude) && Number.isFinite(vendor.longitude))
+    .map((vendor) => ({
     id: vendor.id,
     lat: vendor.latitude as number,
     lng: vendor.longitude as number,
