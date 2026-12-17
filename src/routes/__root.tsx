@@ -185,13 +185,16 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col">
+        <div className="relative isolate flex min-h-screen flex-col">
+          <SiteMapBackground />
+          <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
           <main className="flex-1 pb-20 md:pb-0">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
           <MobileBottomNav />
+          </div>
         </div>
         <Toaster position="top-center" />
       </AuthProvider>
