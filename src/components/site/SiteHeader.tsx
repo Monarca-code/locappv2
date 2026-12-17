@@ -18,7 +18,6 @@ import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/", label: "Início", icon: House },
@@ -36,7 +35,7 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex" aria-label="Navegação principal">
+        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex" aria-label="Navegação principal">
           {NAV.map((item) => {
             const Icon = item.icon;
             return (
