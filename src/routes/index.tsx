@@ -11,7 +11,6 @@ import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { hasCoords } from "@/lib/locapp";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
-import { MapView } from "@/components/map/MapView";
 import { FullscreenMap } from "@/components/map/FullscreenMap";
 import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
@@ -80,9 +79,7 @@ function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative isolate overflow-hidden border-b border-border" aria-labelledby="home-title">
-        <MapView className="absolute inset-0 -z-20" markers={markers} interactive={false} zoom={11} />
-        <div className="bg-hero-shade absolute inset-0 -z-10" />
+      <section className="relative overflow-hidden border-b border-border" aria-labelledby="home-title">
         <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-3xl text-center">
             <h1 id="home-title" className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">Encontre o que precisa.<br /><span className="text-gradient">Mais perto de si.</span></h1>
