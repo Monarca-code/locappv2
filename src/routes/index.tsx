@@ -117,7 +117,7 @@ function Home() {
         {vendors.length ? (
           <CardRail>
             {vendors.map((v) => (
-              <VendorCard key={v.id} vendor={v} className="w-[80%] max-w-[19rem] shrink-0 snap-start sm:w-[19rem]" onShowOnMap={hasCoords(v) ? () => openMap(v.id) : undefined} />
+              <VendorCard key={v.id} vendor={v} className="w-[80%] max-w-[19rem] shrink-0 snap-start sm:w-[19rem]" onShowOnMap={v.latitude !== null && v.longitude !== null && Number.isFinite(v.latitude) && Number.isFinite(v.longitude) ? () => openMap(v.id) : undefined} />
             ))}
           </CardRail>
         ) : (
