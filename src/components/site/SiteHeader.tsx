@@ -54,6 +54,7 @@ export function SiteHeader() {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AreaPicker />
+          <Notifications />
           <Link
             to={user ? "/conta" : "/auth"}
             aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
@@ -62,7 +63,6 @@ export function SiteHeader() {
           >
             <UserRound className="h-[18px] w-[18px]" />
           </Link>
-          <Notifications />
         </div>
       </div>
     </header>
