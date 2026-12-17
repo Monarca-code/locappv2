@@ -50,17 +50,18 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <Link
-            to={user ? "/conta" : "/auth"}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-3"
-            aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
-          >
-            <UserRound className="h-4 w-4" /> Perfil
-          </Link>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AreaPicker />
+          <Link
+            to={user ? "/conta" : "/auth"}
+            aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
+            title={user ? "Perfil" : "Entrar"}
+            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight"
+          >
+            <UserRound className="h-[18px] w-[18px]" />
+          </Link>
           <Notifications />
         </div>
       </div>
