@@ -59,7 +59,7 @@ export function SiteHeader() {
             to={user ? "/conta" : "/auth"}
             aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
             title={user ? "Perfil" : "Entrar"}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight sm:h-9 sm:w-9"
+            className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight md:grid"
           >
             <UserRound className="h-[18px] w-[18px]" />
           </Link>
