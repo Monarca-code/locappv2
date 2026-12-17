@@ -3,34 +3,32 @@ import { Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
+  CalendarDays,
   ChevronDown,
-  LayoutDashboard,
-  Map,
+  House,
   MapPin,
+  Plus,
+  Search,
   Sparkles,
   UserRound,
 } from "lucide-react";
 import { statsQuery } from "@/lib/queries";
-import { ANGOLA_PROVINCES, formatDate } from "@/lib/locapp";
+import { formatDate } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
-import { useMyVendors } from "@/hooks/use-my-vendors";
-import { useSignedUrls } from "@/lib/media";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { to: "/", label: "Início" },
-  { to: "/estabelecimentos", label: "Estabelecimentos" },
-  { to: "/produtos", label: "Produtos e preços" },
-  { to: "/pesquisa-ia", label: "Pesquisa IA" },
-  { to: "/eventos", label: "Eventos" },
-  { to: "/para-negocios", label: "Para negócios" },
-  { to: "/sobre", label: "Sobre" },
+  { to: "/", label: "Início", icon: House },
+  { to: "/pesquisa-ia", label: "Pesquisa", icon: Search },
+  { to: "/adicionar", label: "Adicionar", icon: Plus },
+  { to: "/eventos", label: "Eventos", icon: CalendarDays },
 ] as const;
 
 export function SiteHeader() {
+  const { user } = useAuth();
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-5">
@@ -38,23 +36,33 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 lg:flex" aria-label="Navegação principal">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to === "/" }}
-              className="whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-2.5"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex" aria-label="Navegação principal">
+          {NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeOptions={{ exact: item.to === "/" }}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-3"
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link
+            to={user ? "/conta" : "/auth"}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-3"
+            aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
+          >
+            <UserRound className="h-4 w-4" /> Perfil
+          </Link>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AreaPicker />
           <Notifications />
-          <AccountButton />
         </div>
       </div>
     </header>
@@ -83,22 +91,9 @@ function AreaPicker() {
           onClick={() => setOpen(false)}
           className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition hover:bg-surface-raised"
         >
-          <Map className="h-4 w-4 text-highlight" /> No país
+          <MapPin className="h-4 w-4 text-highlight" /> Ver estabelecimentos
         </Link>
-        <div className="my-1 h-px bg-border" />
-        <div className="grid grid-cols-2 gap-0.5">
-          {ANGOLA_PROVINCES.map((m) => (
-            <Link
-              key={m}
-              to="/estabelecimentos"
-              search={{ q: m }}
-              onClick={() => setOpen(false)}
-              className="truncate rounded-xl px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-surface-raised hover:text-foreground"
-            >
-              {m}
-            </Link>
-          ))}
-        </div>
+        <p className="px-2 pb-2 pt-1 text-xs text-muted-foreground">Pesquise estabelecimentos e serviços nas localidades disponíveis.</p>
       </PopoverContent>
     </Popover>
   );
@@ -198,40 +193,3 @@ function Notifications() {
   );
 }
 
-/** Shows the account photo (Google profile picture or the photo of the first registered establishment). */
-function AccountButton() {
-  const { user } = useAuth();
-  const vendors = useMyVendors(user?.id);
-  const meta = (user?.prefs ?? {}) as Record<string, unknown>;
-  const profilePhoto = typeof meta["avatar_url"] === "string" ? (meta["avatar_url"] as string) : typeof meta["picture"] === "string" ? (meta["picture"] as string) : null;
-  const vendorPath = vendors.data?.find((v) => v.image_url)?.image_url ?? null;
-  const signed = useSignedUrls(!profilePhoto && vendorPath ? [vendorPath] : []);
-  const photo = profilePhoto ?? (vendorPath ? signed.data?.[vendorPath] : null) ?? null;
-  const [broken, setBroken] = useState(false);
-  const name = (typeof meta["full_name"] === "string" ? (meta["full_name"] as string) : null) ?? vendors.data?.[0]?.business_name ?? user?.email ?? "";
-  const initial = name.trim().charAt(0).toUpperCase();
-
-  return (
-    <Link
-      to={user ? "/painel" : "/auth"}
-      className={cn(
-        "hidden h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full transition-colors sm:grid",
-        user && photo && !broken ? "border border-border bg-surface" : "bg-primary text-primary-foreground hover:bg-primary/90",
-      )}
-      aria-label={user ? "Abrir o meu painel" : "Entrar na conta"}
-      title={user ? "O meu painel" : "Entrar"}
-    >
-      {user ? (
-        photo && !broken ? (
-          <img src={photo} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
-        ) : initial ? (
-          <span className="font-display text-sm font-bold">{initial}</span>
-        ) : (
-          <LayoutDashboard className="h-[18px] w-[18px]" />
-        )
-      ) : (
-        <UserRound className="h-5 w-5" />
-      )}
-    </Link>
-  );
-}
