@@ -30,7 +30,7 @@ export function SiteHeader() {
   const { user } = useAuth();
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-5">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-1.5 px-2.5 sm:gap-2 sm:px-5 md:h-14">
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
           <Logo />
         </Link>
@@ -52,14 +52,14 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <AreaPicker />
           <Notifications />
           <Link
             to={user ? "/conta" : "/auth"}
             aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
             title={user ? "Perfil" : "Entrar"}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight sm:h-9 sm:w-9"
           >
             <UserRound className="h-[18px] w-[18px]" />
           </Link>
@@ -76,11 +76,11 @@ function AreaPicker() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-highlight/60"
+          className="inline-flex h-9 items-center gap-1 rounded-full border border-border bg-surface px-2 sm:gap-1.5 sm:px-3 sm:text-sm text-xs text-foreground transition hover:border-highlight/60"
           aria-label="Escolher localidade"
         >
           <MapPin className="h-4 w-4 text-highlight" />
-          Localidades
+          <span className="hidden sm:inline">Localidades</span>
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
       </PopoverTrigger>
@@ -149,7 +149,7 @@ function Notifications() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface transition hover:border-highlight/60"
+          className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface transition hover:border-highlight/60"
           aria-label={hasNew ? "Ver novidades (há novidades)" : "Ver novidades"}
         >
           <Bell className="h-[18px] w-[18px]" />
