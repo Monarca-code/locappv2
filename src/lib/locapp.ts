@@ -241,7 +241,7 @@ export function directionsUrl(lat: number, lng: number) {
 
 export function whatsappUrl(phone: string, message?: string) {
   const digits = phone.replace(/[^\d]/g, "");
-  const full = digits.startsWith("244") ? digits : `244${digits}`;
+  const full = digits;
   return `https://wa.me/${full}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
