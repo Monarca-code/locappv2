@@ -104,8 +104,8 @@ export function FullscreenMap({
     if (normalizedMapQuery.length < 2) return [];
     return vendors.filter((item) => {
       const haystack = [item.business_name, item.address, item.municipality, item.category, item.business_type]
-        .filter(Boolean).join(" ").toLocaleLowerCase("pt");
-      return haystack.includes(normalizedMapQuery);
+        .filter(Boolean).join(" ");
+      return normalizeMapText(haystack).includes(normalizedMapQuery);
     }).slice(0, 6);
   }, [vendors, normalizedMapQuery]);
   const vendor = vendors.find((v) => v.id === selected) ?? null;
@@ -125,8 +125,8 @@ export function FullscreenMap({
           <Logo compact />
           <span className="hidden text-sm text-muted-foreground sm:inline">· Explorar mapa</span>
         </div>
-        <Button variant="glass" onClick={onClose} aria-label="Fechar mapa e voltar">
-          <X /> Fechar mapa
+        <Button size="sm" variant="glass" className="h-8 px-2.5 text-xs" onClick={onClose} aria-label="Fechar mapa e voltar">
+          <X className="h-3.5 w-3.5" /> Fechar
         </Button>
       </header>
 
