@@ -99,9 +99,7 @@ const vendorPayload = z.object({
   municipality: z.string().min(1).max(1000),
   province: z.string().max(1000).default(""),
   country_name: z.string().min(2).max(120),
-  country_code: z.string().regex(/^[A-Za-z]{2}$/),
   currency_code: z.string().regex(/^[A-Za-z]{3}$/),
-  timezone: z.string().min(1).max(64),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
   open_24h: z.boolean().optional(),
@@ -155,7 +153,7 @@ export const updateAtmCashStatus = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const vendor = await ownedVendor(userId, data.vendorId);
     if (businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).key !== "atm") {
-      throw new Error("A atualização de disponibilidade só está disponível para caixas automáticos (ATM).");
+      throw new Error("A atualização de disponibilidade só está disponível para ATM.");
     }
     const checkedAt = new Date().toISOString();
     await appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", {
@@ -169,13 +167,11 @@ export const saveVendor = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     const p = data.payload;
-    try { new Intl.DateTimeFormat("en", { timeZone: p.timezone }); }
-    catch { throw new Error("Indique um fuso horário IANA válido para o país do estabelecimento."); }
     const values = {
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
-      country_name: p.country_name, country_code: p.country_code, currency_code: p.currency_code, timezone: p.timezone,
+      country_name: p.country_name, currency_code: p.currency_code,
       latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {

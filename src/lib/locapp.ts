@@ -159,7 +159,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { key: "hotel", label: "Hotéis", singular: "Hotel", hint: "Alojamento" },
   { key: "hospital", label: "Hospitais e clínicas", singular: "Hospital / clínica", hint: "Consultas e urgências" },
   { key: "reboque", label: "Reboques", singular: "Reboque", hint: "Assistência rodoviária" },
-  { key: "atm", label: "Caixas automáticos (ATM)", singular: "Caixa automático", hint: "Levantamentos e serviços bancários" },
+  { key: "atm", label: "ATM", singular: "ATM", hint: "Localização e estado dos caixas automáticos" },
   { key: "outros", label: "Outros serviços", singular: "Outro negócio", hint: "Serviços diversos" },
 ];
 

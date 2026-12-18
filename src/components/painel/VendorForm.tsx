@@ -31,9 +31,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     municipality: vendor?.municipality ?? "",
     province: vendor?.province ?? "",
     country_name: vendor?.country_name ?? "",
-    country_code: vendor?.country_code ?? "",
     currency_code: vendor?.currency_code ?? "",
-    timezone: vendor?.timezone ?? "",
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
@@ -46,6 +44,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
   const galleryRef = useRef<HTMLInputElement>(null);
   const geo = useGeolocation();
   const signed = useSignedUrls([...(imagePath ? [imagePath] : []), ...galleryPaths]);
+  const isAtm = form.category === "atm";
 
   useEffect(() => {
     if (geo.position) setCoords(geo.position);
@@ -147,8 +146,8 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           {galleryPaths.length < 5 && <button type="button" onClick={() => galleryRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-primary/50 text-xs text-primary"><ImagePlus className="h-5 w-5"/>Adicionar</button>}</div>
           <p className="text-xs text-muted-foreground">{galleryPaths.length}/5 fotografias selecionadas</p>
         </section>}
-        <Field label="Nome comercial *" id="bn">
-          <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Ex.: Farmácia Central" />
+        <Field label={isAtm ? "Nome do local *" : "Nome comercial *"} id="bn">
+          <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder={isAtm ? "Ex.: ATM Angomart — Zango 3, 1.ª Paragem" : "Ex.: Farmácia Central"} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de negócio" id="cat">
@@ -165,25 +164,25 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Especialidade" id="bt">
+          {!isAtm && <Field label="Especialidade" id="bt">
             <Input id="bt" maxLength={120} value={form.business_type} onChange={(e) => set("business_type", e.target.value)} placeholder="Ex.: Farmácia comunitária" />
-          </Field>
+          </Field>}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        {!isAtm && <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Telefone" id="ph">
             <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
           <Field label="WhatsApp" id="wa">
             <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
-        </div>
-        <Field label="Descrição" id="ds">
+        </div>}
+        {!isAtm && <Field label="Descrição" id="ds">
           <Textarea id="ds" rows={3} maxLength={1000} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="O que oferece, horários, serviços…" />
-        </Field>
-        <label className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium">
+        </Field>}
+        {!isAtm && <label className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium">
           Aberto 24 horas
           <Switch checked={form.open_24h} onCheckedChange={(v) => set("open_24h", v)} />
-        </label>
+        </label>}
       </div>
 
       <div className="space-y-4">
@@ -202,14 +201,20 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <Field label="País *" id="country-name">
             <Input id="country-name" required maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
           </Field>
-          <Field label="Código do país (ISO 3166-1, 2 letras) *" id="country-code">
-            <Input id="country-code" required minLength={2} maxLength={2} value={form.country_code} onChange={(e) => set("country_code", e.target.value.toUpperCase())} placeholder="Ex.: PT" />
-          </Field>
-          <Field label="Moeda (ISO 4217, 3 letras) *" id="currency-code">
-            <Input id="currency-code" required minLength={3} maxLength={3} value={form.currency_code} onChange={(e) => set("currency_code", e.target.value.toUpperCase())} placeholder="Ex.: EUR" />
-          </Field>
-          <Field label="Fuso horário (IANA) *" id="timezone">
-            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Ex.: Europe/Lisbon" />
+          <Field label="Moeda *" id="currency-code">
+            <Select value={form.currency_code} onValueChange={(value) => set("currency_code", value)}>
+              <SelectTrigger id="currency-code"><SelectValue placeholder="Selecionar moeda" /></SelectTrigger>
+              <SelectContent>
+                {[
+                  ["AOA", "Kwanza (AOA)"], ["USD", "Dólar americano (USD)"], ["EUR", "Euro (EUR)"],
+                  ["BRL", "Real brasileiro (BRL)"], ["GBP", "Libra esterlina (GBP)"], ["ZAR", "Rand sul-africano (ZAR)"],
+                  ["CVE", "Escudo cabo-verdiano (CVE)"], ["MZN", "Metical moçambicano (MZN)"], ["XOF", "Franco CFA BCEAO (XOF)"],
+                  ["XAF", "Franco CFA BEAC (XAF)"], ["NGN", "Naira nigeriana (NGN)"], ["CDF", "Franco congolês (CDF)"],
+                  ["JPY", "Iene japonês (JPY)"], ["CNY", "Yuan chinês (CNY)"], ["INR", "Rupia indiana (INR)"],
+                  ["CAD", "Dólar canadiano (CAD)"], ["AUD", "Dólar australiano (AUD)"], ["CHF", "Franco suíço (CHF)"],
+                ].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
         </div>
         <div>
@@ -237,7 +242,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         </div>
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
           {save.isPending && <Loader2 className="animate-spin" />}
-          {vendor ? "Guardar perfil" : "Registar empresa"}
+          {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : "Registar empresa"}
         </Button>
       </div>
     </form>
