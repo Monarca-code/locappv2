@@ -98,6 +98,7 @@ const vendorPayload = z.object({
   address: z.string().max(1000),
   municipality: z.string().min(1).max(1000),
   province: z.string().max(1000).default(""),
+  country_name: z.string().min(2).max(120),
   country_code: z.string().length(2),
   currency_code: z.string().length(3),
   timezone: z.string().max(64),
@@ -133,7 +134,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
-        country_code: d.country_code ?? "AO", currency_code: d.currency_code ?? "AOA", timezone: d.timezone ?? "Africa/Luanda",
+        country_name: d.country_name ?? "Angola", country_code: d.country_code ?? "AO", currency_code: d.currency_code ?? "AOA", timezone: d.timezone ?? "Africa/Luanda",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -172,7 +173,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
-      country_code: p.country_code, currency_code: p.currency_code, timezone: p.timezone,
+      country_name: p.country_name, country_code: p.country_code, currency_code: p.currency_code, timezone: p.timezone,
       latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {
