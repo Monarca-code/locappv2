@@ -13,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { statsQuery } from "@/lib/queries";
-import { formatDate } from "@/lib/locapp";
+import { formatDate, mediaUrl } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
@@ -28,6 +28,8 @@ const NAV = [
 
 export function SiteHeader() {
   const { user } = useAuth();
+  const profileImageValue = user?.prefs ? [user.prefs.avatar_url, user.prefs.avatar, user.prefs.photo_url, user.prefs.profile_image_url, user.prefs.profile_image, user.prefs.logo_url, user.prefs.logo].find((value) => typeof value === "string" && value.trim().length > 0) as string | undefined : undefined;
+  const profileImage = mediaUrl(profileImageValue);
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-1.5 px-2.5 sm:gap-2 sm:px-5 md:h-14">
@@ -61,7 +63,10 @@ export function SiteHeader() {
             title={user ? "Perfil" : "Entrar"}
             className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight md:grid"
           >
-            <UserRound className="h-[18px] w-[18px]" />
+            <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-lg">
+              <UserRound className="h-[18px] w-[18px]" />
+              {profileImage && <img src={profileImage} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" onError={(event) => event.currentTarget.remove()} />}
+            </span>
           </Link>
         </div>
       </div>

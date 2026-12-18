@@ -33,7 +33,7 @@ function escapeHtml(s: string) {
 export default function LeafletMap({
   markers = [],
   center = DEFAULT_MAP_CENTER,
-  zoom = 2,
+  zoom = 1.5,
   interactive = true,
   selectedId,
   onMarkerClick,

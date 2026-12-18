@@ -173,7 +173,8 @@ function SiteMapBackground() {
         className="fixed inset-0 z-0"
         markers={markers}
         interactive={false}
-        zoom={11}
+        center={[20, 0]}
+        zoom={1.5}
       />
       <div className="pointer-events-none fixed inset-0 z-[1] bg-background/65" aria-hidden="true" />
     </>
