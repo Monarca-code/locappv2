@@ -40,7 +40,7 @@ export const Route = createFileRoute("/produto/$id")({
     return {
       meta: [
         { title: `${name}${where} | Locapp` },
-        { name: "description", content: `${name}${where}: ${loaderData?.price ?? ""}. Veja a localização, contactos e compare preços no país na Locapp.` },
+        { name: "description", content: `${name}${where}: ${loaderData?.price ?? ""}. Veja a localização, contactos e compare preços nas localidades disponíveis na Locapp.` },
         { property: "og:title", content: `${name} — ${loaderData?.price ?? "Locapp"}` },
         { property: "og:description", content: `Disponível${where}. Compare preços e encontre no mapa do país.` },
         { property: "og:type", content: "product" },
