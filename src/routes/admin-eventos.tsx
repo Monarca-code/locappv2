@@ -51,6 +51,7 @@ function AdminEventsPage() {
               </div>
               <span className="rounded-full bg-muted px-3 py-1 text-xs">Pendente</span>
             </div>
+            {event.image_url && <img src={event.image_url} alt={`Imagem do evento ${event.title}`} loading="lazy" className="mt-3 aspect-[16/9] w-full max-w-xl rounded-xl object-cover" />}
             <p className="mt-3 whitespace-pre-wrap text-sm">{event.description}</p>
             {Array.isArray(event.moderation_reasons) && event.moderation_reasons.length > 0 && (
               <div className="mt-4 rounded-xl bg-muted/60 p-3">
