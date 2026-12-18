@@ -97,7 +97,10 @@ const vendorPayload = z.object({
   whatsapp: z.string().max(1000).nullable(),
   address: z.string().max(1000),
   municipality: z.string().min(1).max(1000),
-  province: z.string().min(1).max(1000),
+  province: z.string().max(1000).default(""),
+  country_code: z.string().length(2),
+  currency_code: z.string().length(3),
+  timezone: z.string().max(64),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
   open_24h: z.boolean().optional(),
@@ -108,6 +111,7 @@ const productPayload = z.object({
   name: z.string().trim().min(1).max(1000),
   category: z.string().min(1).max(1000),
   price: z.number().positive().finite(),
+  currency: z.string().length(3),
   detail: z.string().nullable(),
   brand: z.string().nullable(),
   description: z.string().max(1000),
@@ -128,7 +132,8 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         id: row.$id, owner_id: d.owner_id, business_name: d.business_name,
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
-        address: d.address ?? "", municipality: d.municipality, province: d.province,
+        address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
+        country_code: d.country_code ?? "AO", currency_code: d.currency_code ?? "AOA", timezone: d.timezone ?? "Africa/Luanda",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -167,6 +172,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
+      country_code: p.country_code, currency_code: p.currency_code, timezone: p.timezone,
       latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {
@@ -185,7 +191,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1) }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
-    await ownedVendor(userId, data.vendorId);
+    const vendor = await ownedVendor(userId, data.vendorId);
     const rows = await listRows("products", [JSON.stringify({ method: "equal", attribute: "vendor_id", values: [data.vendorId] })]);
     return rows.map((row) => {
       const d = dataOf(row);
@@ -196,7 +202,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
         description: d.description ?? "", stock_quantity: stock,
         available: stock === null ? true : stock > 0, status: d.status,
         image_urls: Array.isArray(d.image_urls) ? d.image_urls : [],
-        currency: "Kz", is_demo: false,
+        currency: String(d.currency ?? dataOf(vendor).currency_code ?? "AOA"), is_demo: false,
         created_at: d.created_at ?? row.$createdAt, updated_at: row.$updatedAt ?? d.created_at,
       };
     });
@@ -213,7 +219,7 @@ export const saveProduct = createServerFn({ method: "POST" })
     const p = data.payload;
     const values = {
       vendor_id: data.vendorId, name: p.name, category: p.category,
-      price: p.price, model: p.detail ?? "", brand: p.brand ?? "",
+      price: p.price, currency: p.currency, model: p.detail ?? "", brand: p.brand ?? "",
       description: p.description,
       ...(p.stock_quantity === null ? {} : { stock_quantity: p.stock_quantity }),
       image_urls: p.image_urls, status: p.status, condition: "novo",
