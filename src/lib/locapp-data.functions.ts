@@ -99,9 +99,9 @@ const vendorPayload = z.object({
   municipality: z.string().min(1).max(1000),
   province: z.string().max(1000).default(""),
   country_name: z.string().min(2).max(120),
-  country_code: z.string().length(2),
-  currency_code: z.string().length(3),
-  timezone: z.string().max(64),
+  country_code: z.string().regex(/^[A-Za-z]{2}$/),
+  currency_code: z.string().regex(/^[A-Za-z]{3}$/),
+  timezone: z.string().min(1).max(64),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
   open_24h: z.boolean().optional(),
@@ -169,6 +169,8 @@ export const saveVendor = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     const p = data.payload;
+    try { new Intl.DateTimeFormat("en", { timeZone: p.timezone }); }
+    catch { throw new Error("Indique um fuso horário IANA válido para o país do estabelecimento."); }
     const values = {
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
