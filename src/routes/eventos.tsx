@@ -32,6 +32,8 @@ function EventsPage() {
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [countryCode, setCountryCode] = useState("AO");
+  const [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 
   const events = useQuery({
     queryKey: ["public-events", user?.$id ?? "anonymous"],
@@ -43,7 +45,7 @@ function EventsPage() {
       const jwt = await createAccessToken();
       return createEvent({ data: { jwt, payload: {
         title, description, category, image_url: imageUrl.trim(), start_at: new Date(startAt).toISOString(),
-        location_name: locationName, address,
+        location_name: locationName, address, country_code: countryCode.toUpperCase(), timezone,
         latitude: Number(latitude), longitude: Number(longitude),
       } } });
     },
@@ -94,6 +96,8 @@ function EventsPage() {
             <div className="space-y-1.5"><Label htmlFor="event-date">Data e hora</Label><Input id="event-date" type="datetime-local" required value={startAt} onChange={e=>setStartAt(e.target.value)}/></div>
             <div className="space-y-1.5"><Label htmlFor="event-location">Local</Label><Input id="event-location" required value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="Nome do local"/></div>
             <div className="space-y-1.5"><Label htmlFor="event-address">Endereço</Label><Input id="event-address" value={address} onChange={e=>setAddress(e.target.value)}/></div>
+            <div className="space-y-1.5"><Label htmlFor="event-country">Código do país (ISO 3166-1)</Label><Input id="event-country" minLength={2} maxLength={2} value={countryCode} onChange={e=>setCountryCode(e.target.value.toUpperCase())} placeholder="AO"/></div>
+            <div className="space-y-1.5"><Label htmlFor="event-timezone">Fuso horário (IANA)</Label><Input id="event-timezone" maxLength={64} value={timezone} onChange={e=>setTimezone(e.target.value)} placeholder="Europe/Lisbon"/></div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={locate}><MapPin className="mr-2 h-4 w-4"/> Usar a minha localização</Button><span className="text-xs text-muted-foreground">{latitude && longitude ? `GPS: ${latitude}, ${longitude}` : "Também pode inserir as coordenadas abaixo."}</span></div>
             <div className="space-y-1.5"><Label htmlFor="event-lat">Latitude</Label><Input id="event-lat" type="number" step="any" required value={latitude} onChange={e=>setLatitude(e.target.value)}/></div>
             <div className="space-y-1.5"><Label htmlFor="event-lng">Longitude</Label><Input id="event-lng" type="number" step="any" required value={longitude} onChange={e=>setLongitude(e.target.value)}/></div>
@@ -106,7 +110,7 @@ function EventsPage() {
         {events.data?.map((event: any) => (
           <article key={event.id} className="rounded-3xl border border-border bg-card p-5">
             {event.image_url && <img src={event.image_url} alt={`Imagem do evento ${event.title}`} loading="lazy" className="mb-4 aspect-[16/9] w-full rounded-2xl object-cover" />}
-            <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Date(event.start_at).toLocaleString("pt-AO",{dateStyle:"medium",timeStyle:"short"})}</div>
+            <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Date(event.start_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</div>
             <h2 className="mt-3 font-display text-xl font-bold">{event.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{event.description}</p>
             <p className="mt-4 flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 text-highlight"/>{event.location_name}{event.address ? ` · ${event.address}` : ""}</p>
