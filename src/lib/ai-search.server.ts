@@ -19,7 +19,7 @@ const FIELD_LABELS: Record<string, string> = {
   price: "Preço", price_type: "Tipo de preço", stock_quantity: "Quantidade em stock",
   phone: "Telefone", whatsapp: "WhatsApp", address: "Morada", municipality: "Município",
   province: "Província", open_24h: "Funcionamento 24 horas", atm_cash_status: "Estado do dinheiro no ATM",
-  atm_cash_checked_at: "Última confirmação do Multicaixa", start_at: "Data de início",
+  atm_cash_checked_at: "Última confirmação do ATM", start_at: "Data de início",
   end_at: "Data de fim", location_name: "Local", summary: "Resumo", content: "Conteúdo",
   votes_count: "Votos",
 };
@@ -214,7 +214,7 @@ async function understandQuery(question: string, apiKey: string): Promise<QueryU
               province: { type: "STRING", nullable: true, description: "Província explicitamente indicada pelo utilizador." },
               municipality: { type: "STRING", nullable: true, description: "Município explicitamente indicado pelo utilizador." },
               open24h: { type: "BOOLEAN", nullable: true, description: "Verdadeiro apenas quando o utilizador pede estabelecimentos 24 horas." },
-              atmCashStatus: { type: "STRING", nullable: true, enum: ["has_money", "no_money"], description: "Estado do dinheiro pedido para Multicaixa, se explícito." }
+              atmCashStatus: { type: "STRING", nullable: true, enum: ["has_money", "no_money"], description: "Estado do dinheiro no ATM, se explicitamente indicado." }
             },
             required: ["searchTerms", "catalogIntent", "productCategory", "businessCategory", "province", "municipality", "open24h", "atmCashStatus"]
           }
@@ -395,7 +395,7 @@ COMO RESPONDER:
 - Lê e utiliza todos os detalhes_publicados fornecidos para cada registo; especificações técnicas podem estar dentro de campos como modelo ou descrição, não apenas em colunas próprias.
 - Ao comparar produtos, compara apenas características efectivamente presentes nos registos (por exemplo processador, RAM, armazenamento, placa gráfica, estado e preço). Explica quais os critérios que sustentam a conclusão e identifica expressamente as especificações em falta; não declares um vencedor absoluto quando os dados forem insuficientes.
 - Ao comparar serviços, considera preço, tipo de cobrança, descrição, localização e estabelecimento, conforme os campos disponíveis.
-- Usa preços, localização, contactos, horários, avaliações, estado do Multicaixa e stock apenas quando esses campos existirem nos registos. Não transformes ausência de dados em afirmações positivas.
+- Usa preços, localização, contactos, horários, avaliações, estado do ATM e stock apenas quando esses campos existirem nos registos. Não transformes ausência de dados em afirmações positivas.
 - Distingue produtos, serviços, empresas, eventos e conteúdos; não trates um serviço ou evento como produto.
 - Não mostres IDs, JSON, detalhes técnicos ou URLs na resposta. As fontes são apresentadas separadamente pela aplicação.
 - Para questões médicas, não diagnostiques nem prescrevas; dá informação geral segura e orienta para um profissional de saúde.
@@ -453,7 +453,7 @@ export async function runAiSearch(question:string){
    sources:vendors.slice(0,30),answeredAt:new Date().toISOString()
   };
  }
- if(!ranked.length && isLocappIdentityQuestion(question)) return {answer:"A **Locapp** é uma plataforma de descoberta e comércio local, disponível para expansão em diferentes países. Ajuda as pessoas a encontrar empresas, lojas, produtos e serviços, consultar informações publicadas e localizar estabelecimentos no mapa. As empresas podem submeter os seus dados e anúncios para aprovação.\n\nA Locapp reúne categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais e clínicas, reboques, Multicaixa e outros serviços. A presença de uma categoria não garante que já existam estabelecimentos ou produtos publicados nela.",sources:[],answeredAt:new Date().toISOString()};
+ if(!ranked.length && isLocappIdentityQuestion(question)) return {answer:"A **Locapp** é uma plataforma de descoberta e comércio local, disponível para expansão em diferentes países. Ajuda as pessoas a encontrar empresas, lojas, produtos e serviços, consultar informações publicadas e localizar estabelecimentos no mapa. As empresas podem submeter os seus dados e anúncios para aprovação.\n\nA Locapp reúne categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais e clínicas, reboques, caixas automáticos (ATM) e outros serviços. A presença de uma categoria não garante que já existam estabelecimentos ou produtos publicados nela.",sources:[],answeredAt:new Date().toISOString()};
  if(!ranked.length && (isCatalogQuestion(question) || understanding?.catalogIntent)) return {answer:"Neste momento, não encontrei registos publicados na Locapp que confirmem essa informação. Isso não significa necessariamente que o serviço ou produto não exista; significa apenas que não tenho dados publicados para o confirmar.",sources:[],answeredAt:new Date().toISOString()};
  const context=ranked.map((d,i)=>({fonte:i+1,tipo:d.kind,titulo:d.title,resumo:d.summary,preco:d.price,moeda:d.currency,empresa:d.vendorName,morada:d.address,atualizado_em:d.updatedAt,detalhes_publicados:d.text.slice(0,3500)}));
  let answer="";
