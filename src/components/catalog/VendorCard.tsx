@@ -57,7 +57,7 @@ export function VendorCard({
         {(vendor.address || vendor.municipality) && (
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
-            <span className="line-clamp-1">{[vendor.address, vendor.municipality].filter(Boolean).join(" — ")}</span>
+            <span className="line-clamp-1">{[vendor.address, vendor.municipality, vendor.province, vendor.country_name].filter(Boolean).join(" — ")}</span>
           </p>
         )}
         {businessProfile(vendor.category).key === "atm" && (
