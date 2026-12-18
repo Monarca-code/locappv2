@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -16,6 +16,8 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { MapView } from "@/components/map/MapView";
+import { vendorsQuery } from "@/lib/queries";
 
 function NotFoundComponent() {
   return (
@@ -108,8 +110,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Locapp | Encontre o que precisa em Luanda" },
-      { name: "description", content: "Encontre farmácias, produtos e preços em Luanda, com mapa interativo e pesquisa inteligente." },
+      { title: "Locapp | Encontre o que precisa, onde estiver" },
+      { name: "description", content: "Encontre estabelecimentos, produtos e serviços em diferentes países, com mapa interativo e pesquisa inteligente." },
       { name: "theme-color", content: "#ffffff" },
       { property: "og:site_name", content: "Locapp" },
       { property: "og:type", content: "website" },
@@ -152,19 +154,48 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function SiteMapBackground() {
+  const { data: vendors = [] } = useQuery(vendorsQuery());
+  const markers = vendors
+    .filter((vendor) => vendor.latitude !== null && vendor.longitude !== null && Number.isFinite(vendor.latitude) && Number.isFinite(vendor.longitude))
+    .map((vendor) => ({
+    id: vendor.id,
+    lat: vendor.latitude as number,
+    lng: vendor.longitude as number,
+    title: vendor.business_name,
+    subtitle: vendor.municipality,
+    category: vendor.category,
+  }));
+
+  return (
+    <>
+      <MapView
+        className="fixed inset-0 z-0"
+        markers={markers}
+        interactive={false}
+        zoom={11}
+      />
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-background/65" aria-hidden="true" />
+    </>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col">
+        <div className="relative isolate flex min-h-screen flex-col">
+          <SiteMapBackground />
+          <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
           <main className="flex-1 pb-20 md:pb-0">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
           <MobileBottomNav />
+          </div>
         </div>
         <Toaster position="top-center" />
       </AuthProvider>

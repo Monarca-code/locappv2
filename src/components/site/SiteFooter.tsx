@@ -37,7 +37,7 @@ export function SiteFooter() {
         <div className="col-span-2 md:col-span-1">
           <Logo />
           <p className="mt-4 max-w-xs text-sm text-muted-foreground">
-            Conectando pessoas aos produtos e serviços que importam, no país.
+            Conectando pessoas aos produtos e serviços que importam, em diferentes países.
           </p>
         </div>
         {GROUPS.map((g) => (
@@ -62,7 +62,7 @@ export function SiteFooter() {
       <div className="border-t border-border/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 text-xs text-muted-foreground sm:px-6">
           <span>© {new Date().getFullYear()} Locapp</span>
-          <span>No país · Preços e stock declarados pelas empresas</span>
+          <span>Disponível em diferentes países · Preços e stock declarados pelas empresas</span>
         </div>
       </div>
     </footer>

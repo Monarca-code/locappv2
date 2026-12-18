@@ -217,7 +217,6 @@ export default function LeafletMap({
       if (typeof ios === "number" && Number.isFinite(ios)) {
         h = ios;
       } else if (e.alpha != null && Number.isFinite(e.alpha) && (e.absolute || e.type === "deviceorientationabsolute")) {
-        lastAbsoluteAt = Date.now();
         h = 360 - e.alpha;
       }
       // Never interpret relative alpha as geographic north: that can point users in the wrong direction.
@@ -307,6 +306,19 @@ export default function LeafletMap({
             if (current) current.setBearing((current.getBearing() + 45) % 360);
           }}><RotateCw /></Button>
           <Button variant="glass" size="icon" aria-label="Ir para a minha localização" title="A minha localização" onClick={() => {
+            // iOS requires compass permission to be requested directly from a user gesture.
+            const orientationApi = DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+              requestPermission?: () => Promise<"granted" | "denied">;
+            };
+            if (typeof orientationApi.requestPermission === "function") {
+              void orientationApi.requestPermission().then((permission) => {
+                if (permission !== "granted") {
+                  orientationMessageRef.current?.("Permita o acesso aos sensores de movimento para ativar a bússola.");
+                }
+              }).catch(() => {
+                orientationMessageRef.current?.("Não foi possível ativar a bússola. Verifique as permissões dos sensores deste site.");
+              });
+            }
             recenterOnNextFixRef.current = true;
             onLocateUser?.();
             if (userLocation) {
