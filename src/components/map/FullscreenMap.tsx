@@ -95,6 +95,7 @@ export function FullscreenMap({
         category: businessProfile(v.category).key,
         atmCashStatus: v.atm_cash_status,
         atmCashCheckedAt: v.atm_cash_checked_at,
+        timezone: v.timezone,
       })),
     [vendors],
   );
@@ -214,7 +215,7 @@ export function FullscreenMap({
                         {atmCashStatusLabel(vendor.atm_cash_status)}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at)}` : "Ainda sem confirmação"}
+                        {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at, vendor.timezone)}` : "Ainda sem confirmação"}
                       </span>
                     </div>
                   )}
