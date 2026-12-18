@@ -33,7 +33,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     country_name: vendor ? vendor.country_name ?? "Angola" : "",
     country_code: vendor ? vendor.country_code ?? "AO" : "",
     currency_code: vendor ? vendor.currency_code ?? "AOA" : "",
-    timezone: vendor?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    timezone: vendor?.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
