@@ -72,7 +72,7 @@ function Pharmacies() {
           <input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            placeholder="Nome da farmácia ou zona (ex.: Talatona)"
+            placeholder="Nome da farmácia ou cidade / localidade"
             className="h-12 w-full bg-transparent focus:outline-none"
             aria-label="Pesquisar farmácias"
           />
