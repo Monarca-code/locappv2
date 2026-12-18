@@ -47,7 +47,7 @@ function AdminEventsPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl font-bold">{event.title}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{event.location_name} · {event.start_at ? new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short",...(event.timezone?{timeZone:event.timezone}:{})}).format(new Date(event.start_at)) : "Data não indicada"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{[event.location_name,event.country_name].filter(Boolean).join(" · ")} · {event.start_at ? new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short",...(event.timezone?{timeZone:event.timezone}:{})}).format(new Date(event.start_at)) : "Data não indicada"}</p>
               </div>
               <span className="rounded-full bg-muted px-3 py-1 text-xs">Pendente</span>
             </div>
