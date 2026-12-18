@@ -278,6 +278,8 @@ const eventPayload = z.object({
   address: z.string().max(500).optional(),
   province: z.string().max(100).optional(),
   municipality: z.string().max(100).optional(),
+  country_code: z.string().length(2).optional(),
+  timezone: z.string().max(64).optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
 });
@@ -386,6 +388,7 @@ export const createEvent = createServerFn({ method: "POST" })
         start_at: p.start_at, end_at: p.end_at || null,
         location_name: p.location_name, address: p.address || "",
         province: p.province || "", municipality: p.municipality || "",
+        country_code: p.country_code || "", timezone: p.timezone || "UTC",
         latitude: p.latitude, longitude: p.longitude,
         status, moderation_reasons: moderation.reasons,
         votes_count: 0, created_at: now, updated_at: now,
