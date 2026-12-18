@@ -124,7 +124,7 @@ function CompanyPage() {
             )}
             {vendor.whatsapp && (
               <Button variant="glass" asChild>
-                <a href={whatsappUrl(vendor.whatsapp, `Olá! Encontrei ${vendor.business_name} na Locapp.`, vendor.country_code)} target="_blank" rel="noreferrer">
+                <a href={whatsappUrl(vendor.whatsapp, `Olá! Encontrei ${vendor.business_name} na Locapp.`)} target="_blank" rel="noreferrer">
                   <MessageCircle /> WhatsApp
                 </a>
               </Button>
