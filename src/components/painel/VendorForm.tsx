@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
 import { createAccessToken } from "@/lib/appwrite-auth";
 import { saveVendor } from "@/lib/locapp-data.functions";
-import { MUNICIPALITIES, LUANDA_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
+import { DEFAULT_MAP_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { uploadImage, useSignedUrls } from "@/lib/media";
 import { MapView } from "@/components/map/MapView";
@@ -28,8 +28,12 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     phone: vendor?.phone ?? "",
     whatsapp: vendor?.whatsapp ?? "",
     address: vendor?.address ?? "",
-    municipality: vendor?.municipality ?? "Luanda",
-    province: vendor?.province ?? "Luanda",
+    municipality: vendor?.municipality ?? "",
+    province: vendor?.province ?? "",
+    country_name: vendor?.country_name ?? "Angola",
+    country_code: vendor?.country_code ?? "AO",
+    currency_code: vendor?.currency_code ?? "AOA",
+    timezone: vendor?.timezone ?? "Africa/Luanda",
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
@@ -167,7 +171,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Telefone" id="ph">
-            <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+244 9XX XXX XXX" />
+            <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
           <Field label="WhatsApp" id="wa">
             <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+244 9XX XXX XXX" />
@@ -187,22 +191,25 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <Input id="ad" maxLength={200} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Rua, número, bairro" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Município" id="mu">
-            <Select value={form.municipality} onValueChange={(v) => set("municipality", v)}>
-              <SelectTrigger id="mu">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MUNICIPALITIES.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <Field label="Cidade / localidade *" id="mu">
+            <Input id="mu" required maxLength={120} value={form.municipality} onChange={(e) => set("municipality", e.target.value)} placeholder="Cidade, vila ou localidade" />
           </Field>
-          <Field label="Província" id="pr">
-            <Input id="pr" maxLength={100} value={form.province} onChange={(e) => set("province", e.target.value)} />
+          <Field label="Região / estado / província" id="pr">
+            <Input id="pr" maxLength={120} value={form.province} onChange={(e) => set("province", e.target.value)} placeholder="Região administrativa" />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="País *" id="country-name">
+            <Input id="country-name" required maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
+          </Field>
+          <Field label="Código do país (ISO 3166-1, 2 letras) *" id="country-code">
+            <Input id="country-code" required minLength={2} maxLength={2} value={form.country_code} onChange={(e) => set("country_code", e.target.value.toUpperCase())} placeholder="AO" />
+          </Field>
+          <Field label="Moeda (ISO 4217, 3 letras) *" id="currency-code">
+            <Input id="currency-code" required minLength={3} maxLength={3} value={form.currency_code} onChange={(e) => set("currency_code", e.target.value.toUpperCase())} placeholder="AOA" />
+          </Field>
+          <Field label="Fuso horário (IANA) *" id="timezone">
+            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Africa/Luanda" />
           </Field>
         </div>
         <div>
@@ -215,8 +222,8 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <div className="h-64 overflow-hidden rounded-2xl border border-border">
             <MapView
               className="h-full w-full"
-              center={coords ?? LUANDA_CENTER}
-              zoom={coords ? 15 : 12}
+              center={coords ?? DEFAULT_MAP_CENTER}
+              zoom={coords ? 15 : 2}
               markers={coords ? [{ id: "me", lat: coords[0], lng: coords[1], title: form.business_name || "A sua empresa" }] : []}
               selectedId={coords ? "me" : null}
               onMapClick={(lat, lng) => setCoords([lat, lng])}
