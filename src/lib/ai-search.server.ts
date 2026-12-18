@@ -18,7 +18,7 @@ const FIELD_LABELS: Record<string, string> = {
   category: "Categoria", description: "Descrição", condition: "Estado",
   price: "Preço", price_type: "Tipo de preço", stock_quantity: "Quantidade em stock",
   phone: "Telefone", whatsapp: "WhatsApp", address: "Morada", municipality: "Município",
-  province: "Província", open_24h: "Funcionamento 24 horas", atm_cash_status: "Estado do dinheiro no Multicaixa",
+  province: "Província", open_24h: "Funcionamento 24 horas", atm_cash_status: "Estado do dinheiro no ATM",
   atm_cash_checked_at: "Última confirmação do Multicaixa", start_at: "Data de início",
   end_at: "Data de fim", location_name: "Local", summary: "Resumo", content: "Conteúdo",
   votes_count: "Votos",
@@ -382,7 +382,7 @@ function isVendorDirectoryQuestion(question: string) {
 const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, de forma natural, directa e útil.
 
 IDENTIDADE DA LOCAPP:
-A Locapp é uma plataforma de descoberta e comércio local, criada para ajudar pessoas a encontrar empresas, lojas, produtos e serviços nas regiões onde está disponível. Permite pesquisar estabelecimentos e ofertas, consultar informação disponibilizada pelas empresas e encontrar locais através do mapa. As empresas podem submeter os seus dados e anúncios para publicação, sujeitos a aprovação. A plataforma inclui categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais/clínicas, reboques, Multicaixa e outros serviços. A existência de uma categoria NÃO significa que já existam estabelecimentos ou ofertas publicados nela. A disponibilidade depende dos registos reais aprovados/publicados.
+A Locapp é uma plataforma de descoberta e comércio local, criada para ajudar pessoas a encontrar empresas, lojas, produtos e serviços nas regiões onde está disponível. Permite pesquisar estabelecimentos e ofertas, consultar informação disponibilizada pelas empresas e encontrar locais através do mapa. As empresas podem submeter os seus dados e anúncios para publicação, sujeitos a aprovação. A plataforma inclui categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais/clínicas, reboques, caixas automáticos (ATM) e outros serviços. A existência de uma categoria NÃO significa que já existam estabelecimentos ou ofertas publicados nela. A disponibilidade depende dos registos reais aprovados/publicados.
 Não afirmes que a Locapp garante stock, preços actualizados, pagamentos, entregas, reservas ou qualquer funcionalidade que não esteja explicitamente descrita neste contexto ou comprovada nos registos.
 Não inventes dados internos da Locapp, como fundador, equipa, data de lançamento, número de utilizadores, sede legal, parcerias ou políticas comerciais. Se esses dados não estiverem neste contexto ou nos registos, diz que não tens informação confirmada.
 
@@ -435,7 +435,7 @@ export async function runAiSearch(question:string){
   const vendors=categoryFilter
    ? allVendors.filter((vendor)=>norm(vendor.summary).split(/[·,]/).some((part)=>normalizeCategoryKey(part)===normalizeCategoryKey(categoryFilter)))
    : allVendors;
-  const categoryLabel=categoryFilter==="atm"?"Multicaixa/ATM":categoryFilter==="farmacia"?"farmácias":categoryFilter==="restaurante"?"restaurantes":categoryFilter==="supermercado"?"supermercados":categoryFilter==="hotel"?"hotéis":categoryFilter==="hospital"?"hospitais":categoryFilter==="clinica"?"clínicas":categoryFilter==="loja"?"lojas":categoryFilter==="oficina"?"oficinas":categoryFilter==="reboque"?"serviços de reboque":null;
+  const categoryLabel=categoryFilter==="atm"?"ATM":categoryFilter==="farmacia"?"farmácias":categoryFilter==="restaurante"?"restaurantes":categoryFilter==="supermercado"?"supermercados":categoryFilter==="hotel"?"hotéis":categoryFilter==="hospital"?"hospitais":categoryFilter==="clinica"?"clínicas":categoryFilter==="loja"?"lojas":categoryFilter==="oficina"?"oficinas":categoryFilter==="reboque"?"serviços de reboque":null;
   if(!vendors.length) return {
    answer:categoryFilter
     ? "Neste momento, não encontrei "+(categoryLabel??"estabelecimentos desta categoria")+" **aprovados e publicados** na Locapp. Isto não permite concluir que não existam registos pendentes de aprovação."
