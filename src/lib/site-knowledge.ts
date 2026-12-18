@@ -1,12 +1,12 @@
 /** Verified platform information, separate from live commercial records. */
 export const LOCAPP_SITE_KNOWLEDGE = {
   name: "Locapp",
-  area: "Luanda, Angola",
-  currency: "Kz",
-  purpose: "Localizar produtos, estabelecimentos e serviços locais e comparar preços publicados pelas próprias empresas.",
+  area: "localidades onde a Locapp está disponível",
+  currency: "moeda indicada em cada publicação",
+  purpose: "Localizar produtos, estabelecimentos e serviços nas localidades disponíveis e comparar preços publicados pelas próprias empresas, apresentados na moeda correspondente.",
   categories: ["Farmácias", "Restaurantes", "Supermercados", "Lojas e comércio", "Hotéis", "Hospitais e clínicas", "Reboques", "Multicaixa", "Outros"],
   pages: {
-    inicio: "Pesquisa, categorias, cartões deslizantes de estabelecimentos e produtos, mapa de Luanda ao fundo.",
+    inicio: "Pesquisa, categorias, cartões deslizantes de estabelecimentos e produtos, mapa interativo com os estabelecimentos nas localidades disponíveis.",
     estabelecimentos: "Lista por categoria, pesquisa por nome ou zona, Perto de mim e Ver no mapa para abrir o mapa em ecrã inteiro.",
     farmacias: "Pesquisa de farmácias e filtro Apenas 24/24; os horários são declarados pelos estabelecimentos.",
     produtos: "Catálogo e páginas de produto com fotografias, preço quando publicado, estabelecimento, contactos e comparação quando disponível.",
@@ -26,7 +26,7 @@ export const LOCAPP_SITE_KNOWLEDGE = {
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[?!.,;:]/g, "").replace(/\s+/g, " ").trim();
 
 const HELP = [
-  { match: /^(?:o que (?:e|faz)|quem e|para que serve|como funciona) (?:a |o )?(?:locapp|site|plataforma)$/, answer: `A Locapp ajuda a encontrar produtos, estabelecimentos e serviços em ${LOCAPP_SITE_KNOWLEDGE.area}. Pode explorar categorias, comparar preços publicados em ${LOCAPP_SITE_KNOWLEDGE.currency} e abrir a localização no mapa. Os dados são fornecidos pelas empresas; confirme preços, stock e horários diretamente com elas.` },
+  { match: /^(?:o que (?:e|faz)|quem e|para que serve|como funciona) (?:a |o )?(?:locapp|site|plataforma)$/, answer: `A Locapp ajuda a encontrar produtos, estabelecimentos e serviços nas localidades onde está disponível. Pode explorar categorias, comparar preços na moeda indicada em cada publicação e abrir a localização no mapa. Os dados são fornecidos pelas empresas; confirme preços, stock e horários diretamente com elas.` },
   { match: /^(?:como|onde) (?:posso |faco para )?(?:criar (?:uma |a |minha )?conta|(?:me )?registar(?:-me)?)(?: (?:na|no) (?:locapp|site))?$/, answer: "Abra Entrar / Criar conta e escolha o registo. Depois, no painel, registe o seu estabelecimento para gerir as suas publicações." },
   { match: /^(?:como|onde) (?:posso |faco para )?(?:publicar|adicionar|cadastrar|registar) (?:o meu |meu |um |uma |os meus |)(?:negocio|estabelecimento|empresa|produto|produtos|servico|servicos)(?: (?:na|no) (?:locapp|site))?$/, answer: LOCAPP_SITE_KNOWLEDGE.publishing },
   { match: /^(?:posso ter|como (?:adicionar|gerir|registar)) (?:mais de um|varios|outro|dois) estabelecimentos(?: (?:na mesma conta|na locapp))?$/, answer: "Sim, uma conta pode gerir vários estabelecimentos. No painel, use Adicionar estabelecimento; depois use Escolher estabelecimento para gerir o perfil e os produtos ou serviços de cada um separadamente." },
