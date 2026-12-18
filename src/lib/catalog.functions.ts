@@ -44,7 +44,7 @@ export const listVendors = createServerFn({ method: "GET" })
     let rows = vendorRows.map((r) => mapVendor(r, counts.get(appwriteId(r)) ?? 0));
     if (data.category) rows = rows.filter((v) => sanitize(v.category) === sanitize(data.category!));
     if (data.open24) rows = rows.filter((v) => v.open_24h);
-    if (data.q) rows = rows.filter((v) => [v.business_name, v.business_type, v.address, v.municipality, v.province].some((x) => matches(x, sanitize(data.q!))));
+    if (data.q) rows = rows.filter((v) => [v.business_name, v.business_type, v.address, v.municipality, v.province, v.country_name, v.country_code].some((x) => matches(x, sanitize(data.q!))));
     return rows.slice(0, data.limit ?? 200);
   });
 
