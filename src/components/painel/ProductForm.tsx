@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const empty = { name: "", category: "", price: "", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
+const empty = { name: "", category: "", price: "", currency: "AOA", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
 
 export function ProductForm({
   userId,
@@ -31,7 +31,7 @@ export function ProductForm({
   const profile = businessProfile(vendor.category);
   const categories = profile.categories;
   const defaultCat = categories[0] ?? "Outros";
-  const [f, setF] = useState({ ...empty, category: defaultCat });
+  const [f, setF] = useState({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "AOA" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,6 +43,7 @@ export function ProductForm({
         name: editing.name,
         category: editing.category ?? defaultCat,
         price: editing.price != null ? String(editing.price) : "",
+        currency: editing.currency || vendor.currency_code || "AOA",
         detail: editing.detail ?? "",
         stock: editing.stock_quantity != null ? String(editing.stock_quantity) : "0",
         description: editing.description ?? "",
@@ -52,7 +53,7 @@ export function ProductForm({
       });
       setImages(editing.image_urls ?? []);
     } else {
-      setF({ ...empty, category: defaultCat });
+      setF({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "AOA" });
       setImages([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,12 +67,13 @@ export function ProductForm({
       const price = hasPrice ? Number(f.price) : null;
       const stock = Number(f.stock);
       if (!f.name.trim()) throw new Error(`Indique o nome do ${profile.item}.`);
-      if (!hasPrice) throw new Error("Indique um preço válido em Kz.");
-      if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error("Indique um preço válido em Kz.");
+      if (!hasPrice) throw new Error(`Indique um preço válido em ${f.currency}.`);
+      if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error(`Indique um preço válido em ${f.currency}.`);
       const payload = {
         name: f.name.trim(),
         category: f.category,
         price: price as number,
+        currency: f.currency.trim().toUpperCase(),
         detail: f.detail.trim() || null,
         brand: profile.showBrand ? f.brand.trim() || null : null,
         description: f.description.trim(),
@@ -142,6 +144,9 @@ export function ProductForm({
         </Field>
         <Field label={`${profile.priceLabel} *`} id="pp">
           <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
+        </Field>
+        <Field label="Moeda (código ISO 4217)" id="pcurrency">
+          <Input id="pcurrency" required minLength={3} maxLength={3} value={f.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} placeholder="AOA" />
         </Field>
       </div>
       <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
