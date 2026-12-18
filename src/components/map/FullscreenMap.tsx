@@ -98,7 +98,8 @@ export function FullscreenMap({
       })),
     [vendors],
   );
-  const normalizedMapQuery = mapQuery.trim().toLocaleLowerCase("pt");
+  const normalizeMapText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt");
+  const normalizedMapQuery = normalizeMapText(mapQuery.trim());
   const mapSuggestions = useMemo(() => {
     if (normalizedMapQuery.length < 2) return [];
     return vendors.filter((item) => {
@@ -186,7 +187,7 @@ export function FullscreenMap({
             setRouting(false);
           }}
           route={route}
-          onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
+          onRouteModeChange={(mode) => { setRouteMode(mode); setRouteSelectedIndex(0); setRouteOptions([]); setRouteInfo(null); setRouteError(null); }}
           routeSelectedIndex={routeSelectedIndex}
           onRouteOptions={setRouteOptions}
           onRouteInfo={(info, err) => {
