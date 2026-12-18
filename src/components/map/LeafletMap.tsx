@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { LeafletMapProps } from "./map-types";
 import { cn } from "@/lib/utils";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
-import { LUANDA_CENTER } from "@/lib/locapp";
+import { DEFAULT_MAP_CENTER } from "@/lib/locapp";
 import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
 
 const pinIcon = (active: boolean, category?: string | null) =>
@@ -32,8 +32,8 @@ function escapeHtml(s: string) {
 
 export default function LeafletMap({
   markers = [],
-  center = LUANDA_CENTER,
-  zoom = 12,
+  center = DEFAULT_MAP_CENTER,
+  zoom = 2,
   interactive = true,
   selectedId,
   onMarkerClick,
