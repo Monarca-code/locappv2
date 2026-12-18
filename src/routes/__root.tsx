@@ -174,9 +174,9 @@ function SiteMapBackground() {
         markers={markers}
         interactive={false}
         center={[20, 0]}
-        zoom={1.5}
+        zoom={2}
       />
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-background/65" aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-background/25" aria-hidden="true" />
     </>
   );
 }
