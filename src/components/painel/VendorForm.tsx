@@ -175,7 +175,6 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           <Field label="WhatsApp" id="wa">
             <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
-        </div>
         </div>}
         {!isAtm && <Field label="Descrição" id="ds">
           <Textarea id="ds" rows={3} maxLength={1000} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="O que oferece, horários, serviços…" />
