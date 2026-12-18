@@ -10,6 +10,9 @@ export type VendorRow = {
   address: string | null;
   municipality: string | null;
   province: string;
+  country_code?: string | null;
+  currency_code?: string | null;
+  timezone?: string | null;
   latitude: number | null;
   longitude: number | null;
   open_24h: boolean;
@@ -55,6 +58,9 @@ export type PublicVendor = Pick<
   | "address"
   | "municipality"
   | "province"
+  | "country_code"
+  | "currency_code"
+  | "timezone"
   | "latitude"
   | "longitude"
   | "open_24h"
@@ -85,7 +91,7 @@ export type PublicProduct = Pick<
   | "updated_at"
 > & { vendor: Pick<PublicVendor, "id" | "business_name" | "municipality" | "address" | "latitude" | "longitude" | "is_demo"> | null };
 
-export const LUANDA_CENTER: [number, number] = [-8.8383, 13.2344];
+export const DEFAULT_MAP_CENTER: [number, number] = [20, 0];
 
 export type CategoryKey =
   | "farmacia"
@@ -175,67 +181,31 @@ export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = 
   restaurante: ["Carne", "Peixe", "Tradicional", "Acompanhamentos", "Bebidas", "Sobremesas", "Outros"],
 };
 
-/** Províncias de Angola (divisão político-administrativa atual). */
-export const ANGOLA_PROVINCES = [
-  "Bengo",
-  "Benguela",
-  "Bié",
-  "Cabinda",
-  "Cuando",
-  "Cubango",
-  "Cuanza Norte",
-  "Cuanza Sul",
-  "Cunene",
-  "Huambo",
-  "Huíla",
-  "Icolo e Bengo",
-  "Luanda",
-  "Lunda Norte",
-  "Lunda Sul",
-  "Malanje",
-  "Moxico",
-  "Moxico Leste",
-  "Namibe",
-  "Uíge",
-  "Zaire",
-] as const;
+/** Administrative areas are entered as free text because names and levels vary by country. */
 
-/** Mantido para compatibilidade com formulários que ainda selecionam municípios de Luanda. */
-export const MUNICIPALITIES = [
-  "Luanda",
-  "Belas",
-  "Talatona",
-  "Viana",
-  "Cacuaco",
-  "Cazenga",
-  "Kilamba Kiaxi",
-  "Icolo e Bengo",
-  "Quissama",
-];
-
-export function formatPrice(value: number | null | undefined, currency = "Kz") {
+export function formatPrice(value: number | null | undefined, currency = "AOA") {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Preço sob consulta";
-  return `${new Intl.NumberFormat("pt-AO", { maximumFractionDigits: 0 }).format(Number(value))} ${currency}`;
+  if (currency === "Kz") currency = "AOA";
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value));
+  } catch {
+    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`;
+  }
 }
 
 export function formatDate(value: string | null | undefined) {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "short", year: "numeric" }).format(d);
 }
 
 export function formatDateTime(value: string | null | undefined) {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("pt-AO", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Luanda",
+  return new Intl.DateTimeFormat(undefined, {
+    day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   }).format(d);
 }
 
