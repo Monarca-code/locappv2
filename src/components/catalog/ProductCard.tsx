@@ -52,7 +52,7 @@ export function ProductCard({ product, cheapest, compact = false, className }: {
             <MapPin className="h-3.5 w-3.5 shrink-0 text-highlight" />
             <span className="truncate">
               {product.vendor.business_name}
-              {product.vendor.municipality ? ` · ${product.vendor.municipality}` : ""}
+              {[product.vendor.municipality, product.vendor.country_name].filter(Boolean).length ? ` · ${[product.vendor.municipality, product.vendor.country_name].filter(Boolean).join(", ")}` : ""}
             </span>
           </Link>
         )}
