@@ -33,7 +33,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     country_name: vendor?.country_name ?? "",
     country_code: vendor?.country_code ?? "",
     currency_code: vendor?.currency_code ?? "",
-    timezone: vendor?.timezone ?? (vendor ? "Africa/Luanda" : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
+    timezone: vendor?.timezone ?? "",
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
@@ -209,7 +209,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             <Input id="currency-code" required minLength={3} maxLength={3} value={form.currency_code} onChange={(e) => set("currency_code", e.target.value.toUpperCase())} placeholder="Ex.: EUR" />
           </Field>
           <Field label="Fuso horário (IANA) *" id="timezone">
-            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Europe/Lisbon" />
+            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Ex.: Europe/Lisbon" />
           </Field>
         </div>
         <div>
