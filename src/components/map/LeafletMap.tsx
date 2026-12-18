@@ -127,7 +127,7 @@ export default function LeafletMap({
       const active = mk.id === selectedId;
       const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(active || markers.length <= 6, mk.category), zIndexOffset: active ? 1000 : 0 });
       marker.bindTooltip(
-        `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}${mk.category === "atm" ? `<br/><span>${escapeHtml(atmCashStatusLabel(mk.atmCashStatus ?? null))}</span>${mk.atmCashCheckedAt ? `<br/><small>Confirmado: ${escapeHtml(formatDateTime(mk.atmCashCheckedAt) ?? "")}</small>` : ""}` : ""}`,
+        `<strong>${escapeHtml(mk.title)}</strong>${mk.subtitle ? `<br/><span>${escapeHtml(mk.subtitle)}</span>` : ""}${mk.category === "atm" ? `<br/><span>${escapeHtml(atmCashStatusLabel(mk.atmCashStatus ?? null))}</span>${mk.atmCashCheckedAt ? `<br/><small>Confirmado: ${escapeHtml(formatDateTime(mk.atmCashCheckedAt, mk.timezone) ?? "")}</small>` : ""}` : ""}`,
         { direction: "top", offset: [0, -14] },
       );
       marker.on("click", () => clickRef.current?.(mk.id));
