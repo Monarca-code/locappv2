@@ -14,12 +14,12 @@ import { useGeolocation } from "@/hooks/use-geolocation";
 export const Route = createFileRoute("/farmacias")({
   head: () => ({
     meta: [
-      { title: "Farmácias no país | Locapp" },
-      { name: "description", content: "Encontre farmácias e lojas de saúde no país no mapa, com filtro 24/24 e produtos publicados." },
-      { property: "og:title", content: "Farmácias no país — Locapp" },
+      { title: "Farmácias perto de si | Locapp" },
+      { name: "description", content: "Encontre farmácias e lojas de saúde nas localidades disponíveis, com filtro 24/24 e produtos publicados." },
+      { property: "og:title", content: "Farmácias — Locapp" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:description", content: "Mapa de farmácias no país com preços e produtos publicados pelas próprias farmácias." },
+      { property: "og:description", content: "Mapa de farmácias com preços e produtos publicados pelos próprios estabelecimentos." },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(vendorsQuery({ category: "farmacia" })),
