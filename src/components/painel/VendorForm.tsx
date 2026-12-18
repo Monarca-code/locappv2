@@ -30,10 +30,10 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     address: vendor?.address ?? "",
     municipality: vendor?.municipality ?? "",
     province: vendor?.province ?? "",
-    country_name: vendor?.country_name ?? "Angola",
-    country_code: vendor?.country_code ?? "AO",
-    currency_code: vendor?.currency_code ?? "AOA",
-    timezone: vendor?.timezone ?? "Africa/Luanda",
+    country_name: vendor ? vendor.country_name ?? "Angola" : "",
+    country_code: vendor ? vendor.country_code ?? "AO" : "",
+    currency_code: vendor ? vendor.currency_code ?? "AOA" : "",
+    timezone: vendor?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
@@ -174,7 +174,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
           <Field label="WhatsApp" id="wa">
-            <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+244 9XX XXX XXX" />
+            <Input id="wa" type="tel" maxLength={50} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+ código internacional e número" />
           </Field>
         </div>
         <Field label="Descrição" id="ds">
@@ -209,7 +209,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             <Input id="currency-code" required minLength={3} maxLength={3} value={form.currency_code} onChange={(e) => set("currency_code", e.target.value.toUpperCase())} placeholder="AOA" />
           </Field>
           <Field label="Fuso horário (IANA) *" id="timezone">
-            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Africa/Luanda" />
+            <Input id="timezone" required maxLength={64} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Europe/Lisbon" />
           </Field>
         </div>
         <div>
