@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, MapPin, ThumbsUp, Plus, Loader2 } from "lucide-react";
+import { CalendarDays, MapPin, ThumbsUp, Plus, Loader2, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createAccessToken } from "@/lib/appwrite-auth";
 import { createEvent, listPublicEvents, voteForEvent } from "@/lib/locapp-data.functions";
@@ -25,6 +25,7 @@ function EventsPage() {
   const [showForm, setShowForm] = useState(search.novo);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [category, setCategory] = useState("");
   const [startAt, setStartAt] = useState("");
   const [locationName, setLocationName] = useState("");
@@ -41,14 +42,14 @@ function EventsPage() {
       if (!user) throw new Error("Entre na sua conta para publicar um evento.");
       const jwt = await createAccessToken();
       return createEvent({ data: { jwt, payload: {
-        title, description, category, start_at: new Date(startAt).toISOString(),
+        title, description, category, image_url: imageUrl.trim(), start_at: new Date(startAt).toISOString(),
         location_name: locationName, address,
         latitude: Number(latitude), longitude: Number(longitude),
       } } });
     },
     onSuccess: (result) => {
       toast.success(result.status === "published" ? "Evento publicado após verificação automática." : "Evento recebido e encaminhado para revisão administrativa.");
-      setShowForm(false); setTitle(""); setDescription(""); setCategory(""); setStartAt(""); setLocationName(""); setAddress(""); setLatitude(""); setLongitude("");
+      setShowForm(false); setTitle(""); setDescription(""); setImageUrl(""); setCategory(""); setStartAt(""); setLocationName(""); setAddress(""); setLatitude(""); setLongitude("");
       qc.invalidateQueries({ queryKey: ["public-events"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível publicar o evento."),
@@ -88,6 +89,7 @@ function EventsPage() {
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={e => {e.preventDefault(); publish.mutate();}}>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-title">Título</Label><Input id="event-title" required minLength={3} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)}/></div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-description">Descrição</Label><Textarea id="event-description" required minLength={10} value={description} onChange={e=>setDescription(e.target.value)}/></div>
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="event-image">Imagem do evento (URL, opcional)</Label><div className="flex items-center gap-2"><ImageIcon className="h-4 w-4 text-muted-foreground"/><Input id="event-image" type="url" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div></div>
             <div className="space-y-1.5"><Label htmlFor="event-category">Categoria (opcional)</Label><Input id="event-category" value={category} onChange={e=>setCategory(e.target.value)} placeholder="Música, desporto, cultura…"/></div>
             <div className="space-y-1.5"><Label htmlFor="event-date">Data e hora</Label><Input id="event-date" type="datetime-local" required value={startAt} onChange={e=>setStartAt(e.target.value)}/></div>
             <div className="space-y-1.5"><Label htmlFor="event-location">Local</Label><Input id="event-location" required value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="Nome do local"/></div>
@@ -103,6 +105,7 @@ function EventsPage() {
         {events.isLoading && <div className="col-span-full py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin"/></div>}
         {events.data?.map((event: any) => (
           <article key={event.id} className="rounded-3xl border border-border bg-card p-5">
+            {event.image_url && <img src={event.image_url} alt={`Imagem do evento ${event.title}`} loading="lazy" className="mb-4 aspect-[16/9] w-full rounded-2xl object-cover" />}
             <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Date(event.start_at).toLocaleString("pt-AO",{dateStyle:"medium",timeStyle:"short"})}</div>
             <h2 className="mt-3 font-display text-xl font-bold">{event.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{event.description}</p>
