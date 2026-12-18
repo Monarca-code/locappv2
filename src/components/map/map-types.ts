@@ -8,6 +8,7 @@ export type MapMarker = {
   category?: string | null | undefined;
   atmCashStatus?: "has_money" | "no_money" | null | undefined;
   atmCashCheckedAt?: string | null | undefined;
+  timezone?: string | null | undefined;
 };
 
 export type LeafletMapProps = {
