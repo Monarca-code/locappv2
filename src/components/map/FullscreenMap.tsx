@@ -91,7 +91,7 @@ export function FullscreenMap({
         lat: v.latitude as number,
         lng: v.longitude as number,
         title: v.business_name,
-        subtitle: v.municipality,
+        subtitle: [v.municipality, v.province, v.country_name].filter(Boolean).join(" · "),
         category: businessProfile(v.category).key,
         atmCashStatus: v.atm_cash_status,
         atmCashCheckedAt: v.atm_cash_checked_at,
@@ -103,7 +103,7 @@ export function FullscreenMap({
   const mapSuggestions = useMemo(() => {
     if (normalizedMapQuery.length < 2) return [];
     return vendors.filter((item) => {
-      const haystack = [item.business_name, item.address, item.municipality, item.category, item.business_type]
+      const haystack = [item.business_name, item.address, item.municipality, item.province, item.country_name, item.category, item.business_type]
         .filter(Boolean).join(" ");
       return normalizeMapText(haystack).includes(normalizedMapQuery);
     }).slice(0, 6);
@@ -167,7 +167,7 @@ export function FullscreenMap({
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-foreground">{item.business_name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{[item.address, item.municipality].filter(Boolean).join(" · ") || "Morada não indicada"}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{[item.address, item.municipality, item.province, item.country_name].filter(Boolean).join(" · ") || "Morada não indicada"}</span>
                   </span>
                 </button>
               ))}
