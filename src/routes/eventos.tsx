@@ -32,6 +32,7 @@ function EventsPage() {
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [countryName, setCountryName] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 
@@ -45,7 +46,7 @@ function EventsPage() {
       const jwt = await createAccessToken();
       return createEvent({ data: { jwt, payload: {
         title, description, category, image_url: imageUrl.trim(), start_at: new Date(startAt).toISOString(),
-        location_name: locationName, address, country_code: countryCode.toUpperCase(), timezone,
+        location_name: locationName, address, country_name: countryName, country_code: countryCode.toUpperCase(), timezone,
         latitude: Number(latitude), longitude: Number(longitude),
       } } });
     },
@@ -96,6 +97,7 @@ function EventsPage() {
             <div className="space-y-1.5"><Label htmlFor="event-date">Data e hora</Label><Input id="event-date" type="datetime-local" required value={startAt} onChange={e=>setStartAt(e.target.value)}/></div>
             <div className="space-y-1.5"><Label htmlFor="event-location">Local</Label><Input id="event-location" required value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="Nome do local"/></div>
             <div className="space-y-1.5"><Label htmlFor="event-address">Endereço</Label><Input id="event-address" value={address} onChange={e=>setAddress(e.target.value)}/></div>
+            <div className="space-y-1.5"><Label htmlFor="event-country-name">País</Label><Input id="event-country-name" value={countryName} onChange={e=>setCountryName(e.target.value)} placeholder="Nome do país"/></div>
             <div className="space-y-1.5"><Label htmlFor="event-country">Código do país (ISO 3166-1, opcional)</Label><Input id="event-country" minLength={2} maxLength={2} value={countryCode} onChange={e=>setCountryCode(e.target.value.toUpperCase())} placeholder="US"/></div>
             <div className="space-y-1.5"><Label htmlFor="event-timezone">Fuso horário (IANA)</Label><Input id="event-timezone" maxLength={64} value={timezone} onChange={e=>setTimezone(e.target.value)} placeholder="Europe/Lisbon"/></div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={locate}><MapPin className="mr-2 h-4 w-4"/> Usar a minha localização</Button><span className="text-xs text-muted-foreground">{latitude && longitude ? `GPS: ${latitude}, ${longitude}` : "Também pode inserir as coordenadas abaixo."}</span></div>
