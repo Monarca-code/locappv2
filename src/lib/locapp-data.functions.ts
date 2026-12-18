@@ -134,7 +134,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
-        country_name: d.country_name ?? "Angola", country_code: d.country_code ?? "AO", currency_code: d.currency_code ?? "AOA", timezone: d.timezone ?? "Africa/Luanda",
+        country_name: d.country_name ?? "", country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -203,7 +203,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
         description: d.description ?? "", stock_quantity: stock,
         available: stock === null ? true : stock > 0, status: d.status,
         image_urls: Array.isArray(d.image_urls) ? d.image_urls : [],
-        currency: String(d.currency ?? dataOf(vendor).currency_code ?? "AOA"), is_demo: false,
+        currency: String(d.currency ?? dataOf(vendor).currency_code ?? ""), is_demo: false,
         created_at: d.created_at ?? row.$createdAt, updated_at: row.$updatedAt ?? d.created_at,
       };
     });
