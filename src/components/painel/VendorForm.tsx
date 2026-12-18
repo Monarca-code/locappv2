@@ -146,8 +146,8 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           {galleryPaths.length < 5 && <button type="button" onClick={() => galleryRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-primary/50 text-xs text-primary"><ImagePlus className="h-5 w-5"/>Adicionar</button>}</div>
           <p className="text-xs text-muted-foreground">{galleryPaths.length}/5 fotografias selecionadas</p>
         </section>}
-        <Field label="Nome comercial *" id="bn">
-          <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Ex.: Farmácia Central" />
+        <Field label={isAtm ? "Nome do local *" : "Nome comercial *"} id="bn">
+          <Input id="bn" required maxLength={160} value={form.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder={isAtm ? "Ex.: ATM Angomart — Zango 3, 1.ª Paragem" : "Ex.: Farmácia Central"} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de negócio" id="cat">
@@ -242,7 +242,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         </div>
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
           {save.isPending && <Loader2 className="animate-spin" />}
-          {vendor ? "Guardar perfil" : "Registar empresa"}
+          {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : "Registar empresa"}
         </Button>
       </div>
     </form>
