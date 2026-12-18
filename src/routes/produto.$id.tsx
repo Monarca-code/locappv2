@@ -158,7 +158,7 @@ function ProductPage() {
           <div className="mt-auto grid grid-cols-2 gap-2 pt-8 sm:flex sm:flex-wrap">
             {vendor?.whatsapp && (
               <Button variant="hero" className="col-span-2 sm:col-span-1" asChild>
-                <a href={whatsappUrl(vendor.whatsapp, message)} target="_blank" rel="noreferrer">
+                <a href={whatsappUrl(vendor.whatsapp, message, vendor.country_code)} target="_blank" rel="noreferrer">
                   <MessageCircle /> Perguntar no WhatsApp
                 </a>
               </Button>
