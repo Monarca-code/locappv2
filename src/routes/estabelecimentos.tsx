@@ -33,7 +33,7 @@ export const Route = createFileRoute("/estabelecimentos")({
       { title: "Estabelecimentos | Locapp" },
       {
         name: "description",
-        content: "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas, reboques e Multicaixa em diferentes países, num só mapa.",
+        content: "Farmácias, restaurantes, supermercados, lojas, hotéis, clínicas, reboques e caixas automáticos (ATM) em diferentes países, num só mapa.",
       },
       { property: "og:title", content: "Estabelecimentos — Locapp" },
       { property: "og:type", content: "website" },
