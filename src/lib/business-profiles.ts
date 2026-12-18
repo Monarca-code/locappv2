@@ -138,7 +138,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
     itemsNav: "Serviços",
     namePlaceholder: "Ex.: Reboque de ligeiros",
     detailLabel: "Área de cobertura",
-    detailPlaceholder: "Ex.: No país",
+    detailPlaceholder: "Cidade, região ou países onde atua",
     stockLabel: null,
     showBrand: false,
     descriptionLabel: "Como funciona",
