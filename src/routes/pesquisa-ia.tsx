@@ -29,7 +29,7 @@ export const Route = createFileRoute("/pesquisa-ia")({
       { title: "Pesquisa IA | Locapp" },
       { name: "description", content: "Pergunte em linguagem natural e encontre produtos, preços e farmácias publicados na Locapp." },
       { property: "og:title", content: "Locapp AI — Pesquisa inteligente" },
-      { property: "og:description", content: "Pesquise produtos, preços e estabelecimentos no país com inteligência artificial." },
+      { property: "og:description", content: "Pesquise produtos, preços e estabelecimentos nas localidades disponíveis com inteligência artificial." },
     ],
   }),
   component: AiSearchPage,
