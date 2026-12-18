@@ -185,13 +185,15 @@ export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = 
 
 /** Administrative areas are entered as free text because names and levels vary by country. */
 
-export function formatPrice(value: number | null | undefined, currency = "AOA") {
+export function formatPrice(value: number | null | undefined, currency = "") {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Preço sob consulta";
   if (currency === "Kz") currency = "AOA";
+  const amount = Number(value);
+  if (!currency) return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount);
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value));
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
   } catch {
-    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`;
+    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)} ${currency}`;
   }
 }
 
