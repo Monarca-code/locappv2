@@ -341,7 +341,7 @@ async function checkEventForAutoPublication(payload: z.infer<typeof eventPayload
   }
   const text = `${payload.title} ${payload.description}`;
   const links = (text.split("http://").length - 1) + (text.split("https://").length - 1);
-  if (links.length > 2) reasons.push("Conteúdo contém excesso de ligações externas.");
+  if (links > 2) reasons.push("Conteúdo contém excesso de ligações externas.");
   if ([...text].some((char, index) => char.trim() && text.slice(index, index + 10) === char.repeat(10))) reasons.push("Conteúdo contém sequências repetitivas suspeitas.");
   const normalizedTitle = normalizeModerationText(payload.title);
   const normalizedLocation = normalizeModerationText(payload.location_name);
