@@ -110,7 +110,7 @@ function EventsPage() {
         {events.data?.map((event: any) => (
           <article key={event.id} className="rounded-3xl border border-border bg-card p-5">
             {event.image_url && <img src={event.image_url} alt={`Imagem do evento ${event.title}`} loading="lazy" className="mb-4 aspect-[16/9] w-full rounded-2xl object-cover" />}
-            <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Date(event.start_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</div>
+            <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short",...(event.timezone?{timeZone:event.timezone}:{})}).format(new Date(event.start_at))}</div>
             <h2 className="mt-3 font-display text-xl font-bold">{event.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{event.description}</p>
             <p className="mt-4 flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 text-highlight"/>{event.location_name}{event.address ? ` · ${event.address}` : ""}</p>
