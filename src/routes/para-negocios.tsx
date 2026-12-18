@@ -7,9 +7,9 @@ export const Route = createFileRoute("/para-negocios")({
   head: () => ({
     meta: [
       { title: "Para negócios — Publique produtos | Locapp" },
-      { name: "description", content: "Crie a conta da sua farmácia ou loja no país e publique produtos, preços e stock na Locapp." },
+      { name: "description", content: "Crie a conta da sua empresa e publique produtos, preços e stock na sua região." },
       { property: "og:title", content: "Publique o seu negócio na Locapp" },
-      { property: "og:description", content: "Chegue a mais clientes no país: publique produtos, preços e localização." },
+      { property: "og:description", content: "Chegue a mais clientes: publique produtos, preços e localização." },
     ],
   }),
   component: ForBusiness,
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/para-negocios")({
 const STEPS = [
   { icon: UserPlus, title: "Crie a conta", text: "Registo com e-mail ou Google, em menos de um minuto." },
   { icon: Store, title: "Registe o estabelecimento", text: "Nome comercial, contactos, morada e ponto no mapa." },
-  { icon: Camera, title: "Publique produtos", text: "Nome, preço em Kz, stock e fotografias da galeria." },
+  { icon: Camera, title: "Publique produtos", text: "Nome, preço na moeda local, stock e fotografias da galeria." },
   { icon: BarChart3, title: "Mantenha atualizado", text: "Edite preços, pause ou republique quando quiser." },
 ];
 
@@ -59,15 +59,15 @@ function ForBusiness() {
               <div>
                 <p className="font-display font-semibold">A sua farmácia</p>
                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5 text-highlight" /> No país
+                  <MapPin className="h-3.5 w-3.5 text-highlight" /> Perto de si
                 </p>
               </div>
             </div>
             <ul className="mt-4 space-y-2 text-sm">
               {[
-                ["Paracetamol 500 mg", "1 200 Kz"],
-                ["Termómetro digital", "8 500 Kz"],
-                ["Gel de mãos 250 ml", "950 Kz"],
+                ["Paracetamol 500 mg", "1 200 (moeda local)"],
+                ["Termómetro digital", "8 500 (moeda local)"],
+                ["Gel de mãos 250 ml", "950 (moeda local)"],
               ].map(([n, p]) => (
                 <li key={n} className="flex justify-between rounded-xl bg-surface px-3 py-2">
                   <span>{n}</span>
@@ -99,7 +99,7 @@ function ForBusiness() {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {[
             "Cada empresa só edita as suas próprias publicações",
-            "Preços em Kz com data de atualização visível",
+            "Preços na moeda do estabelecimento, com data de atualização visível",
             "Produtos podem ficar em rascunho até estarem prontos",
             "Fotografias carregadas diretamente do telemóvel",
           ].map((t) => (
