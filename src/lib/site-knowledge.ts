@@ -4,7 +4,7 @@ export const LOCAPP_SITE_KNOWLEDGE = {
   area: "localidades onde a Locapp está disponível",
   currency: "moeda indicada em cada publicação",
   purpose: "Localizar produtos, estabelecimentos e serviços nas localidades disponíveis e comparar preços publicados pelas próprias empresas, apresentados na moeda correspondente.",
-  categories: ["Farmácias", "Restaurantes", "Supermercados", "Lojas e comércio", "Hotéis", "Hospitais e clínicas", "Reboques", "Multicaixa", "Outros"],
+  categories: ["Farmácias", "Restaurantes", "Supermercados", "Lojas e comércio", "Hotéis", "Hospitais e clínicas", "Reboques", "Caixas automáticos (ATM)", "Outros"],
   pages: {
     inicio: "Pesquisa, categorias, cartões deslizantes de estabelecimentos e produtos, mapa interativo com os estabelecimentos nas localidades disponíveis.",
     estabelecimentos: "Lista por categoria, pesquisa por nome ou zona, Perto de mim e Ver no mapa para abrir o mapa em ecrã inteiro.",
