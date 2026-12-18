@@ -124,7 +124,7 @@ export function mapProduct(row: AppwriteRow, vendorRow?: AppwriteRow): PublicPro
     is_demo: false,
     updated_at: nullableText(d.updated_at) ?? nullableText(row.$updatedAt) ?? nullableText(d.created_at),
     vendor: v ? {
-      id: v.id, business_name: v.business_name, municipality: v.municipality, address: v.address,
+      id: v.id, business_name: v.business_name, municipality: v.municipality, address: v.address, country_name: v.country_name,
       latitude: v.latitude, longitude: v.longitude, is_demo: false,
     } : null,
   } as PublicProduct;
