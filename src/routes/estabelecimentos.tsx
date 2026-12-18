@@ -103,7 +103,7 @@ function Establishments() {
           <input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            placeholder="Nome, especialidade ou zona (ex.: Talatona)"
+            placeholder="Nome, especialidade ou cidade / localidade"
             className="h-12 w-full bg-transparent focus:outline-none"
             aria-label="Pesquisar estabelecimentos"
           />
