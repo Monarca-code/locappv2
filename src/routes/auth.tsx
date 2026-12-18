@@ -125,7 +125,7 @@ function AuthPage() {
       <div className="hidden lg:block">
         <p className="eyebrow">Conta Locapp</p>
         <h1 className="mt-3 font-display text-5xl font-extrabold leading-tight">
-          Explore Luanda <span className="text-gradient">com a Locapp.</span>
+          Explore o mundo <span className="text-gradient">com a Locapp.</span>
         </h1>
         <ul className="mt-8 space-y-4 text-foreground/85">
           {[
