@@ -104,7 +104,7 @@ function CompanyPage() {
                 {atmCashStatusLabel(vendor.atm_cash_status)}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                {vendor.atm_cash_checked_at ? `Última confirmação: ${formatDateTime(vendor.atm_cash_checked_at)}` : "Ainda não foi confirmada a disponibilidade."}
+                {vendor.atm_cash_checked_at ? `Última confirmação: ${formatDateTime(vendor.atm_cash_checked_at, vendor.timezone)}` : "Ainda não foi confirmada a disponibilidade."}
               </span>
             </div>
           )}
@@ -145,7 +145,7 @@ function CompanyPage() {
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
               center={[vendor.latitude, vendor.longitude]}
               zoom={15}
-              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: profile.key, atmCashStatus: vendor.atm_cash_status, atmCashCheckedAt: vendor.atm_cash_checked_at }]}
+              markers={[{ id: vendor.id, lat: vendor.latitude, lng: vendor.longitude, title: vendor.business_name, subtitle: vendor.address, category: profile.key, atmCashStatus: vendor.atm_cash_status, atmCashCheckedAt: vendor.atm_cash_checked_at, timezone: vendor.timezone }]}
               selectedId={vendor.id}
             />
           ) : (
