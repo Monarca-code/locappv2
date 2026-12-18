@@ -1,22 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link, useHydrated } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Bell,
+  Boxes,
   CalendarDays,
   ChevronDown,
   House,
   MapPin,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Package,
   Plus,
   Search,
+  Settings,
   Sparkles,
+  Store,
   UserRound,
+  X,
 } from "lucide-react";
 import { statsQuery } from "@/lib/queries";
 import { formatDate, mediaUrl } from "@/lib/locapp";
 import { productsQuery, vendorsQuery } from "@/lib/queries";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyVendors } from "@/hooks/use-my-vendors";
+import { useSignedUrls } from "@/lib/media";
+import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
+import { ThemeSetting } from "@/components/site/ThemeToggle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const NAV = [
@@ -57,20 +70,109 @@ export function SiteHeader() {
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <AreaPicker />
           <Notifications />
-          <Link
-            to={user ? "/conta" : "/auth"}
-            aria-label={user ? "Abrir perfil" : "Entrar ou criar conta"}
-            title={user ? "Perfil" : "Entrar"}
-            className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight md:grid"
-          >
-            <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-lg">
-              <UserRound className="h-[18px] w-[18px]" />
-              {profileImage && <img src={profileImage} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" onError={(event) => event.currentTarget.remove()} />}
-            </span>
-          </Link>
+          <AccountButton />
         </div>
       </div>
     </header>
+  );
+}
+
+function AccountButton() {
+  const { user } = useAuth();
+  const vendors = useMyVendors(user?.id);
+  const prefs = (user?.prefs ?? {}) as Record<string, unknown>;
+  const profilePhoto = typeof prefs.avatar_url === "string" ? prefs.avatar_url : typeof prefs.picture === "string" ? prefs.picture : null;
+  const vendorPath = vendors.data?.find((vendor) => vendor.image_url)?.image_url ?? null;
+  const signed = useSignedUrls(!profilePhoto && vendorPath ? [vendorPath] : []);
+  const profileImage = profilePhoto ?? (vendorPath ? signed.data?.[vendorPath] : null) ?? null;
+  const [brokenProfileImage, setBrokenProfileImage] = useState(false);
+  const [open, setOpen] = useState(false);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  useEffect(() => setBrokenProfileImage(false), [profileImage]);
+  const isBusiness = user?.prefs?.locapp_account_type === "business";
+
+  async function signOut() {
+    setOpen(false);
+    await qc.cancelQueries();
+    qc.clear();
+    await appwriteSignOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="Abrir perfil"
+          aria-expanded={open}
+          title="Perfil"
+          className="hidden h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-surface text-foreground transition hover:border-highlight/60 hover:text-highlight md:grid"
+        >
+          {user && profileImage && !brokenProfileImage ? (
+            <img src={profileImage} alt="" referrerPolicy="no-referrer" onError={() => setBrokenProfileImage(true)} className="h-full w-full object-cover" />
+          ) : (
+            <UserRound className="h-[18px] w-[18px]" />
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} className="w-80 max-h-[min(75dvh,36rem)] overflow-y-auto rounded-2xl border-border bg-popover p-4 shadow-2xl">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">{user ? "A minha conta" : "Bem-vindo à Locapp"}</p>
+            <p className="truncate text-xs text-muted-foreground">{user?.email ?? "Entre para gerir a sua conta"}</p>
+          </div>
+          <button type="button" onClick={() => setOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted" aria-label="Fechar">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-1">
+          {user ? (
+            <>
+              <Link to="/conta" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                <Settings className="h-4 w-4 text-highlight" /> Minha conta
+              </Link>
+              {isBusiness && (
+                <>
+                  <Link to="/painel" search={{ secao: "dashboard" }} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                    <LayoutDashboard className="h-4 w-4 text-highlight" /> Gestão da empresa
+                  </Link>
+                  <Link to="/painel" search={{ secao: "produtos" }} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                    <Package className="h-4 w-4 text-highlight" /> Produtos
+                  </Link>
+                  <Link to="/painel" search={{ secao: "stock" }} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+                    <Boxes className="h-4 w-4 text-highlight" /> Stock
+                  </Link>
+                </>
+              )}
+            </>
+          ) : (
+            <Link to="/auth" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+              <LogIn className="h-4 w-4 text-highlight" /> Entrar ou criar conta
+            </Link>
+          )}
+          <Link to={isBusiness ? "/painel" : "/para-negocios"} search={isBusiness ? { secao: "novo" } : undefined} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+            <Store className="h-4 w-4 text-highlight" /> {isBusiness ? "Adicionar outro estabelecimento" : "Registar um estabelecimento"}
+          </Link>
+          <Link to="/sobre" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-muted">
+            <UserRound className="h-4 w-4 text-highlight" /> Sobre a Locapp e contactos
+          </Link>
+        </div>
+
+        <div className="my-3 border-t border-border pt-3">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Aparência</p>
+          <ThemeSetting />
+        </div>
+
+        {user && (
+          <button type="button" onClick={signOut} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-destructive hover:bg-muted">
+            <LogOut className="h-4 w-4" /> Terminar sessão
+          </button>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
