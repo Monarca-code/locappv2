@@ -115,7 +115,7 @@ function EventsPage() {
             <div className="flex items-center gap-2 text-xs font-medium text-highlight"><CalendarDays className="h-4 w-4"/>{new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short",...(event.timezone?{timeZone:event.timezone}:{})}).format(new Date(event.start_at))}</div>
             <h2 className="mt-3 font-display text-xl font-bold">{event.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{event.description}</p>
-            <p className="mt-4 flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 text-highlight"/>{event.location_name}{event.address ? ` · ${event.address}` : ""}</p>
+            <p className="mt-4 flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 text-highlight"/>{[event.location_name,event.address,event.country_name].filter(Boolean).join(" · ")}</p>
             <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
               <span className="text-sm text-muted-foreground">{Number(event.votes_count ?? 0)} gostos</span>
               <Button
