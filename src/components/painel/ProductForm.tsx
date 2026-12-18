@@ -53,7 +53,7 @@ export function ProductForm({
       });
       setImages(editing.image_urls ?? []);
     } else {
-      setF({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "AOA" });
+      setF({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "" });
       setImages([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,7 +91,7 @@ export function ProductForm({
       qc.invalidateQueries({ queryKey: ["my-products"] });
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["vendors"] });
-      setF({ ...empty, category: defaultCat });
+      setF({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "" });
       setImages([]);
       onDone();
     },
