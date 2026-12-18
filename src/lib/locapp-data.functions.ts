@@ -155,7 +155,7 @@ export const updateAtmCashStatus = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const vendor = await ownedVendor(userId, data.vendorId);
     if (businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).key !== "atm") {
-      throw new Error("A atualização de dinheiro só está disponível para Multicaixas.");
+      throw new Error("A atualização de disponibilidade só está disponível para caixas automáticos (ATM).");
     }
     const checkedAt = new Date().toISOString();
     await appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", {
