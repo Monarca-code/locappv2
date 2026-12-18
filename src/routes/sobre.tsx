@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/sobre")({
   head: () => ({
     meta: [
-      { title: "Sobre a Locapp | No país" },
-      { name: "description", content: "A Locapp ajuda a encontrar produtos, estabelecimentos e serviços no país, com informação publicada pelas próprias empresas." },
+      { title: "Sobre a Locapp | Perto de si" },
+      { name: "description", content: "A Locapp ajuda a encontrar produtos, estabelecimentos e serviços nas localidades onde está disponível, com informação publicada pelas próprias empresas." },
       { property: "og:title", content: "Sobre a Locapp" },
-      { property: "og:description", content: "A plataforma do país para localizar produtos, comparar preços e descobrir serviços." },
+      { property: "og:description", content: "Uma plataforma para localizar produtos, comparar preços e descobrir serviços em diferentes regiões do mundo." },
     ],
   }),
   component: About,
@@ -30,7 +30,7 @@ function About() {
       <section className="max-w-3xl">
         <p className="eyebrow">Sobre nós</p>
         <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-6xl">
-          Tudo o que existe no país, <span className="text-gradient">num só lugar.</span>
+          O que precisa, <span className="text-gradient">mais perto de si.</span>
         </h1>
         <p className="mt-5 text-lg text-foreground/80">
           A Locapp é uma plataforma para localizar produtos, estabelecimentos e prestadores de serviços. Queremos que qualquer pessoa encontre o
@@ -52,7 +52,7 @@ function About() {
 
       <section className="mt-16">
         <h2 className="font-display text-2xl font-bold sm:text-3xl">Expansão por fases</h2>
-        <p className="mt-2 text-muted-foreground">Começamos pelas farmácias e pela saúde, e abrimos cada nova área à medida que as empresas se registam.</p>
+        <p className="mt-2 text-muted-foreground">As categorias e localidades disponíveis expandem-se à medida que novas empresas se registam.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {CATEGORIES.map((c) => (
             <CategoryLink
@@ -74,7 +74,7 @@ function About() {
         <div className="bg-panel rounded-3xl border border-border p-7">
           <Compass className="h-7 w-7 text-highlight" />
           <h2 className="mt-4 font-display text-2xl font-bold">Contacto</h2>
-          <p className="mt-2 text-muted-foreground">Estamos no país. Tem uma farmácia, loja ou serviço? Crie a sua conta empresarial e publique hoje.</p>
+          <p className="mt-2 text-muted-foreground">Tem uma empresa, loja ou serviço? Crie a sua conta empresarial e publique na sua região.</p>
           <Button variant="hero" className="mt-6" asChild>
             <Link to="/para-negocios">
               Publicar o meu negócio <ArrowRight />
