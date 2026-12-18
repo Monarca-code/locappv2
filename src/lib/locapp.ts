@@ -91,7 +91,7 @@ export type PublicProduct = Pick<
   | "image_urls"
   | "is_demo"
   | "updated_at"
-> & { vendor: Pick<PublicVendor, "id" | "business_name" | "municipality" | "address" | "latitude" | "longitude" | "is_demo"> | null };
+> & { vendor: Pick<PublicVendor, "id" | "business_name" | "municipality" | "address" | "country_name" | "latitude" | "longitude" | "is_demo"> | null };
 
 export const DEFAULT_MAP_CENTER: [number, number] = [20, 0];
 
