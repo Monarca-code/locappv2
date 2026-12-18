@@ -33,7 +33,7 @@ export function ProductCard({ product, cheapest, compact = false, className }: {
       </Link>
       <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "p-2" : "p-3 sm:p-4")}>
         {product.category && <p className={cn("truncate font-semibold uppercase tracking-wider text-highlight/90", compact ? "text-[10px]" : "text-[11px] sm:text-xs")}>{product.category}</p>}
-        <h3 className={cn(cn("line-clamp-2 font-display font-semibold leading-snug text-foreground", compact ? "mt-0.5 text-[13px] leading-tight" : "mt-1 text-sm sm:text-base"))}>
+        <h3 className={cn("line-clamp-2 font-display font-semibold leading-snug text-foreground", compact ? "mt-0.5 text-[13px] leading-tight" : "mt-1 text-sm sm:text-base")}>
           <Link to="/produto/$id" params={{ id: product.id }} className="transition hover:text-highlight">
             {product.name}
           </Link>
