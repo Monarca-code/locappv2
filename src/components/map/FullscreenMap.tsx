@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Crosshair, Loader2, MapPin, Navigation, Phone, X } from "lucide-react";
+import { ArrowUpRight, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ export function FullscreenMap({
   startRoute?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(initialSelectedId ?? null);
+  const [mapQuery, setMapQuery] = useState("");
   const [panelVisible, setPanelVisible] = useState(true);
   const [panelExpanded, setPanelExpanded] = useState(false);
   const touchStartY = useRef<number | null>(null);
@@ -97,6 +98,16 @@ export function FullscreenMap({
       })),
     [vendors],
   );
+  const normalizeMapText = useCallback((value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt"), []);
+  const normalizedMapQuery = normalizeMapText(mapQuery.trim());
+  const mapSuggestions = useMemo(() => {
+    if (normalizedMapQuery.length < 2) return [];
+    return vendors.filter((item) => {
+      const haystack = [item.business_name, item.address, item.municipality, item.category, item.business_type]
+        .filter(Boolean).join(" ");
+      return normalizeMapText(haystack).includes(normalizedMapQuery);
+    }).slice(0, 6);
+  }, [vendors, normalizedMapQuery, normalizeMapText]);
   const vendor = vendors.find((v) => v.id === selected) ?? null;
   const gallery = vendor?.gallery_urls ?? [];
   const gallerySigned = useSignedUrls(gallery);
@@ -109,13 +120,13 @@ export function FullscreenMap({
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa em ecrã inteiro">
-      <header className="glass flex h-16 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
+      <header className="glass flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3 sm:px-5">
         <div className="flex items-center gap-3">
           <Logo compact />
           <span className="hidden text-sm text-muted-foreground sm:inline">· Explorar mapa</span>
         </div>
-        <Button variant="glass" onClick={onClose} aria-label="Fechar mapa e voltar">
-          <X /> Fechar mapa
+        <Button size="sm" variant="glass" className="h-8 px-2.5 text-xs" onClick={onClose} aria-label="Fechar mapa e voltar">
+          <X className="h-3.5 w-3.5" /> Fechar
         </Button>
       </header>
 
@@ -126,6 +137,46 @@ export function FullscreenMap({
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
           </div>
         )}
+        <div className="absolute left-1/2 top-3 z-[620] w-[min(92vw,420px)] -translate-x-1/2">
+          <div className="flex h-11 items-center gap-2 rounded-2xl border border-border bg-background/95 px-3 shadow-lg backdrop-blur">
+            <Search className="h-4 w-4 shrink-0 text-highlight" />
+            <input
+              value={mapQuery}
+              onChange={(event) => setMapQuery(event.target.value)}
+              placeholder="Pesquisar estabelecimento no mapa..."
+              aria-label="Pesquisar estabelecimento no mapa"
+              autoComplete="off"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {mapQuery && <button type="button" onClick={() => setMapQuery("")} aria-label="Limpar pesquisa" className="rounded-md p-1 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>}
+          </div>
+          {mapSuggestions.length > 0 && (
+            <div className="mt-1 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur">
+              {mapSuggestions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelected(item.id);
+                    setPanelVisible(true);
+                    setRouting(false);
+                    setMapQuery("");
+                  }}
+                  className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2.5 text-left last:border-0 hover:bg-surface-raised"
+                >
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-foreground">{item.business_name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{[item.address, item.municipality].filter(Boolean).join(" · ") || "Morada não indicada"}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && (
+            <p className="mt-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
+          )}
+        </div>
         <MapView
           className="absolute inset-0"
           markers={markers}
@@ -136,7 +187,7 @@ export function FullscreenMap({
             setRouting(false);
           }}
           route={route}
-          onRouteModeChange={(mode) => { setRouteMode(mode); setRouteInfo(null); setRouteError(null); }}
+          onRouteModeChange={(mode) => { setRouteMode(mode); setRouteSelectedIndex(0); setRouteOptions([]); setRouteInfo(null); setRouteError(null); }}
           routeSelectedIndex={routeSelectedIndex}
           onRouteOptions={setRouteOptions}
           onRouteInfo={(info, err) => {
