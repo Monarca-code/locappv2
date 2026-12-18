@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
@@ -98,7 +98,7 @@ export function FullscreenMap({
       })),
     [vendors],
   );
-  const normalizeMapText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt");
+  const normalizeMapText = useCallback((value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt"), []);
   const normalizedMapQuery = normalizeMapText(mapQuery.trim());
   const mapSuggestions = useMemo(() => {
     if (normalizedMapQuery.length < 2) return [];
@@ -107,7 +107,7 @@ export function FullscreenMap({
         .filter(Boolean).join(" ");
       return normalizeMapText(haystack).includes(normalizedMapQuery);
     }).slice(0, 6);
-  }, [vendors, normalizedMapQuery]);
+  }, [vendors, normalizedMapQuery, normalizeMapText]);
   const vendor = vendors.find((v) => v.id === selected) ?? null;
   const gallery = vendor?.gallery_urls ?? [];
   const gallerySigned = useSignedUrls(gallery);
