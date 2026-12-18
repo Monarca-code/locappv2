@@ -159,7 +159,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { key: "hotel", label: "Hotéis", singular: "Hotel", hint: "Alojamento" },
   { key: "hospital", label: "Hospitais e clínicas", singular: "Hospital / clínica", hint: "Consultas e urgências" },
   { key: "reboque", label: "Reboques", singular: "Reboque", hint: "Assistência rodoviária" },
-  { key: "atm", label: "Multicaixa", singular: "Multicaixa", hint: "Dinheiro e papel" },
+  { key: "atm", label: "Caixas automáticos (ATM)", singular: "Caixa automático", hint: "Levantamentos e serviços bancários" },
   { key: "outros", label: "Outros serviços", singular: "Outro negócio", hint: "Serviços diversos" },
 ];
 
@@ -185,13 +185,15 @@ export const PRODUCT_CATEGORIES: Record<"farmacia" | "restaurante", string[]> = 
 
 /** Administrative areas are entered as free text because names and levels vary by country. */
 
-export function formatPrice(value: number | null | undefined, currency = "AOA") {
+export function formatPrice(value: number | null | undefined, currency = "") {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Preço sob consulta";
   if (currency === "Kz") currency = "AOA";
+  const amount = Number(value);
+  if (!currency) return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount);
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value));
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
   } catch {
-    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`;
+    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)} ${currency}`;
   }
 }
 
@@ -202,12 +204,13 @@ export function formatDate(value: string | null | undefined) {
   return new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "short", year: "numeric" }).format(d);
 }
 
-export function formatDateTime(value: string | null | undefined) {
+export function formatDateTime(value: string | null | undefined, timeZone?: string) {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
   return new Intl.DateTimeFormat(undefined, {
     day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    ...(timeZone ? { timeZone } : {}),
   }).format(d);
 }
 

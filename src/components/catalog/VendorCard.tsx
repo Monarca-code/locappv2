@@ -62,7 +62,7 @@ export function VendorCard({
         )}
         {businessProfile(vendor.category).key === "atm" && (
           <p className="text-xs text-muted-foreground">
-            {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at)}` : "Sem confirmação de disponibilidade"}
+            {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at, vendor.timezone)}` : "Sem confirmação de disponibilidade"}
           </p>
         )}
         {businessProfile(vendor.category).canPublishItems && (

@@ -5,11 +5,11 @@ import { runAiSearch, AiSearchError } from "@/lib/ai-search.server";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Verified Locapp platform knowledge", () => {
-  it("keeps Luanda as the operating area", () => {
-    expect(LOCAPP_SITE_KNOWLEDGE.area).toBe("Luanda, Angola");
-  });
-  it("keeps prices in Kz", () => {
-    expect(LOCAPP_SITE_KNOWLEDGE.currency).toBe("Kz");
+  it("does not bind the platform to a single country or currency", () => {
+    expect(LOCAPP_SITE_KNOWLEDGE.area).toContain("localidades");
+    expect(LOCAPP_SITE_KNOWLEDGE.area).not.toMatch(/Luanda|Angola/);
+    expect(LOCAPP_SITE_KNOWLEDGE.currency).toContain("moeda");
+    expect(LOCAPP_SITE_KNOWLEDGE.currency).not.toBe("Kz");
   });
   it("requires explicit GPS consent", () => {
     expect(LOCAPP_SITE_KNOWLEDGE.maps.gpsRequiresExplicitClick).toBe(true);

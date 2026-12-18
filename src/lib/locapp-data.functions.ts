@@ -99,9 +99,9 @@ const vendorPayload = z.object({
   municipality: z.string().min(1).max(1000),
   province: z.string().max(1000).default(""),
   country_name: z.string().min(2).max(120),
-  country_code: z.string().length(2),
-  currency_code: z.string().length(3),
-  timezone: z.string().max(64),
+  country_code: z.string().regex(/^[A-Za-z]{2}$/),
+  currency_code: z.string().regex(/^[A-Za-z]{3}$/),
+  timezone: z.string().min(1).max(64),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
   open_24h: z.boolean().optional(),
@@ -134,7 +134,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
-        country_name: d.country_name ?? "Angola", country_code: d.country_code ?? "AO", currency_code: d.currency_code ?? "AOA", timezone: d.timezone ?? "Africa/Luanda",
+        country_name: d.country_name ?? "", country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -155,7 +155,7 @@ export const updateAtmCashStatus = createServerFn({ method: "POST" })
     const userId = await authorize(data.jwt);
     const vendor = await ownedVendor(userId, data.vendorId);
     if (businessProfile(String(dataOf(vendor).category ?? dataOf(vendor).business_type ?? "outros")).key !== "atm") {
-      throw new Error("A atualização de dinheiro só está disponível para Multicaixas.");
+      throw new Error("A atualização de disponibilidade só está disponível para caixas automáticos (ATM).");
     }
     const checkedAt = new Date().toISOString();
     await appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(data.vendorId)}`, "PATCH", {
@@ -169,6 +169,8 @@ export const saveVendor = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
     const p = data.payload;
+    try { new Intl.DateTimeFormat("en", { timeZone: p.timezone }); }
+    catch { throw new Error("Indique um fuso horário IANA válido para o país do estabelecimento."); }
     const values = {
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
@@ -203,7 +205,7 @@ export const getMyProducts = createServerFn({ method: "POST", strict: false })
         description: d.description ?? "", stock_quantity: stock,
         available: stock === null ? true : stock > 0, status: d.status,
         image_urls: Array.isArray(d.image_urls) ? d.image_urls : [],
-        currency: String(d.currency ?? dataOf(vendor).currency_code ?? "AOA"), is_demo: false,
+        currency: String(d.currency ?? dataOf(vendor).currency_code ?? ""), is_demo: false,
         created_at: d.created_at ?? row.$createdAt, updated_at: row.$updatedAt ?? d.created_at,
       };
     });

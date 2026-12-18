@@ -162,7 +162,7 @@ const PROFILES: Record<CategoryKey, BusinessProfile> = {
     priceLabel: "Taxa (opcional)",
     priceRequired: false,
     categories: ["Levantamento", "Pagamentos", "Depósito", "Consulta de saldo", "Outros"],
-    intro: "Mantenha a localização e os dados de identificação do Multicaixa atualizados.",
+    intro: "Mantenha a localização e a disponibilidade do caixa automático atualizadas.",
   },
   outros: {
     key: "outros",
