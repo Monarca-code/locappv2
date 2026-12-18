@@ -10,6 +10,7 @@ export type VendorRow = {
   address: string | null;
   municipality: string | null;
   province: string;
+  country_name?: string | null;
   country_code?: string | null;
   currency_code?: string | null;
   timezone?: string | null;
@@ -58,6 +59,7 @@ export type PublicVendor = Pick<
   | "address"
   | "municipality"
   | "province"
+  | "country_name"
   | "country_code"
   | "currency_code"
   | "timezone"
