@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const empty = { name: "", category: "", price: "", currency: "AOA", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
+const empty = { name: "", category: "", price: "", currency: "", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
 
 export function ProductForm({
   userId,
@@ -31,7 +31,7 @@ export function ProductForm({
   const profile = businessProfile(vendor.category);
   const categories = profile.categories;
   const defaultCat = categories[0] ?? "Outros";
-  const [f, setF] = useState({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "AOA" });
+  const [f, setF] = useState({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,7 +43,7 @@ export function ProductForm({
         name: editing.name,
         category: editing.category ?? defaultCat,
         price: editing.price != null ? String(editing.price) : "",
-        currency: editing.currency || vendor.currency_code || "AOA",
+        currency: editing.currency || vendor.currency_code || "",
         detail: editing.detail ?? "",
         stock: editing.stock_quantity != null ? String(editing.stock_quantity) : "0",
         description: editing.description ?? "",
@@ -67,6 +67,7 @@ export function ProductForm({
       const price = hasPrice ? Number(f.price) : null;
       const stock = Number(f.stock);
       if (!f.name.trim()) throw new Error(`Indique o nome do ${profile.item}.`);
+      if (!/^[A-Z]{3}$/.test(f.currency.trim().toUpperCase())) throw new Error("Indique o código internacional da moeda (ISO 4217) definido para este estabelecimento.");
       if (!hasPrice) throw new Error(`Indique um preço válido em ${f.currency}.`);
       if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error(`Indique um preço válido em ${f.currency}.`);
       const payload = {
@@ -146,7 +147,7 @@ export function ProductForm({
           <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
         </Field>
         <Field label="Moeda (código ISO 4217)" id="pcurrency">
-          <Input id="pcurrency" required minLength={3} maxLength={3} value={f.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} placeholder="AOA" />
+          <Input id="pcurrency" required minLength={3} maxLength={3} value={f.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} placeholder="Ex.: EUR" />
         </Field>
       </div>
       <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
