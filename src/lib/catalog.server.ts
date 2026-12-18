@@ -86,6 +86,7 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
     address: text(d.address),
     municipality: text(d.municipality),
     province: text(d.province),
+    country_name: nullableText(d.country_name) ?? "Angola",
     country_code: nullableText(d.country_code) ?? "AO",
     currency_code: nullableText(d.currency_code) ?? "AOA",
     timezone: nullableText(d.timezone) ?? (String(d.country_code ?? "AO") === "AO" ? "Africa/Luanda" : null),
