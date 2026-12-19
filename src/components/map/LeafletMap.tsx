@@ -257,6 +257,8 @@ export default function LeafletMap({
   const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
   const routeLinesRef = useRef<L.Polyline[]>([]);
   const routeOptionsRef = useRef<RouteOption[]>([]);
+  const routeSelectedIndexRef = useRef(routeSelectedIndex);
+  routeSelectedIndexRef.current = routeSelectedIndex;
   useEffect(() => {
     const m = map.current;
     const g = routeLayer.current;
@@ -307,7 +309,7 @@ export default function LeafletMap({
         routeLinesRef.current = nextLines;
         routeOptionsRef.current = options;
         onRouteOptions?.(options);
-        const selectedIndex = Math.min(routeSelectedIndex, options.length - 1);
+        const selectedIndex = Math.min(routeSelectedIndexRef.current, options.length - 1);
         const selectedLine = nextLines[selectedIndex];
         const selectedOption = options[selectedIndex];
         if (selectedLine && selectedOption) {
