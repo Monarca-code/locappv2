@@ -140,6 +140,9 @@ export default function MapLibreMap(props: LeafletMapProps) {
     let map: MapLibreMap | null = null;
     let observer: ResizeObserver | undefined;
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    fallbackTimer = setTimeout(() => {
+      if (!disposed) setUseFallback(true);
+    }, 10000);
     loadMapLibre().then((api) => {
       if (disposed || !container.current) return;
       apiRef.current = api;
@@ -160,9 +163,6 @@ export default function MapLibreMap(props: LeafletMapProps) {
         pitchWithRotate: false,
       });
       mapRef.current = map;
-      fallbackTimer = setTimeout(() => {
-        if (!disposed) setUseFallback(true);
-      }, 12000);
       if (interactive) map.addControl(new api.NavigationControl({ showCompass: false, showZoom: true }), "bottom-right");
       map.on("load", () => {
         if (disposed || !map) return;
