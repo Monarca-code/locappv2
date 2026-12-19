@@ -195,6 +195,15 @@ export function FullscreenMap({
                         : routeError ?? "A calcular o percurso…"}
                 </p>
               )}
+              {routing && routeError && geo.position && hasCoords(vendor) && (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&origin=${geo.position[0]},${geo.position[1]}&destination=${vendor.latitude},${vendor.longitude}&travelmode=${routeMode === "foot" ? "walking" : "driving"}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-primary hover:bg-surface-raised"
+                >Abrir percurso no Google Maps <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Button variant="hero" size="sm" asChild>
                   <Link to="/empresa/$id" params={{ id: vendor.id }} onClick={onClose}>
