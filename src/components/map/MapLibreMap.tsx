@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
-import { LUANDA_CENTER, atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
+import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
 import { getDirections } from "@/lib/directions.functions";
+
+const LUANDA_CENTER: [number, number] = [13.2344, -8.8383];
 
 type MapLibreMarker = {
   setLngLat(value: [number, number]): MapLibreMarker;
