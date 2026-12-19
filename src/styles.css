@@ -342,7 +342,7 @@
 /* Calmer rendering of the standard OpenStreetMap tiles */
 .locapp-tiles {
   /* Full street detail: roads and names stay clearly visible */
-  filter: contrast(1.04);
+  filter: saturate(0.82) contrast(1.035) brightness(1.015);
 }
 .locapp-route {
   stroke: var(--primary);
@@ -359,6 +359,22 @@
 /* Dark map: inverted standard tiles, kept muted */
 .dark .locapp-tiles {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.95) saturate(0.6);
+}
+/* Compact, rounded map controls inspired by modern navigation apps. */
+.leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 13px;
+  box-shadow: 0 3px 14px oklch(0.2 0.05 255 / 16%);
+}
+.leaflet-control-zoom a {
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  border: 0 !important;
+}
+.leaflet-control-zoom a + a {
+  border-top: 1px solid var(--border) !important;
 }
 .leaflet-control-attribution {
   background: color-mix(in oklab, var(--background) 80%, transparent) !important;
