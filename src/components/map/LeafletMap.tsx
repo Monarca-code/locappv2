@@ -255,68 +255,71 @@ export default function LeafletMap({
   }, [bearing, userLocation]);
 
   const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
+  const routeLinesRef = useRef<L.Polyline[]>([]);
+  const routeOptionsRef = useRef<RouteOption[]>([]);
   useEffect(() => {
     const m = map.current;
     const g = routeLayer.current;
     if (!m || !g) return;
+    let cancelled = false;
 
     if (!route) {
       g.clearLayers();
+      routeLinesRef.current = [];
+      routeOptionsRef.current = [];
       onRouteOptions?.([]);
       routeInfoRef.current?.(null);
       return;
     }
 
-    let cancelled = false;
     const [fLat, fLng] = route.from;
     const [tLat, tLng] = route.to;
     const routerBase = route.mode === "foot"
       ? "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
       : "https://router.project-osrm.org/route/v1/driving/";
+    const requestUrl = `${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=3&steps=false`;
 
-    // Keep the current route visible while the replacement is being calculated.
-    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=false`)
+    fetch(requestUrl)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
         if (cancelled) return;
-        const item = d.code === "Ok" ? d.routes?.[0] : undefined;
-        if (!item?.geometry?.coordinates?.length) throw new Error("no-route");
-
-        const coordinates = item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
-        const nextLayer = L.layerGroup();
-        // White casing + blue core improve contrast over both light and dark map tiles.
-        L.polyline(coordinates, {
-          color: "#ffffff",
-          weight: 11,
-          opacity: 0.96,
-          lineCap: "round",
-          lineJoin: "round",
-          interactive: false,
-        }).addTo(nextLayer);
-        const line = L.polyline(coordinates, {
-          color: "#1769d2",
-          weight: 7,
-          opacity: 1,
-          lineCap: "round",
-          lineJoin: "round",
-          interactive: false,
-        }).addTo(nextLayer);
-
-        if (cancelled) return;
-        g.clearLayers();
-        nextLayer.addTo(g);
-        onRouteOptions?.([{
+        if (d.code !== "Ok" || !d.routes?.length) throw new Error("no-route");
+        const options: RouteOption[] = d.routes.slice(0, 3).map((item) => ({
           distanceM: item.distance,
           durationS: item.duration,
-          coordinates,
-        }]);
-        userMoved.current = true;
-        m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
-        routeInfoRef.current?.({ distanceM: item.distance, durationS: item.duration });
+          coordinates: item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+        }));
+        const nextLayer = L.layerGroup();
+        const nextLines = options.map((option) => {
+          L.polyline(option.coordinates, {
+            color: "#ffffff", weight: 11, opacity: 0.94,
+            lineCap: "round", lineJoin: "round", interactive: false,
+          }).addTo(nextLayer);
+          return L.polyline(option.coordinates, {
+            color: "#7da9d8", weight: 4, opacity: 0.66,
+            lineCap: "round", lineJoin: "round", interactive: false,
+          }).addTo(nextLayer);
+        });
+        if (cancelled) return;
+        // Swap layers only after a complete response, avoiding the route disappearing while loading.
+        g.clearLayers();
+        nextLayer.addTo(g);
+        routeLinesRef.current = nextLines;
+        routeOptionsRef.current = options;
+        onRouteOptions?.(options);
+        const selectedIndex = Math.min(routeSelectedIndex, options.length - 1);
+        const selectedLine = nextLines[selectedIndex];
+        const selectedOption = options[selectedIndex];
+        if (selectedLine && selectedOption) {
+          selectedLine.setStyle({ color: "#1769d2", weight: 7, opacity: 1 });
+          selectedLine.bringToFront();
+          userMoved.current = true;
+          m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
+          routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
+        }
       })
       .catch(() => {
         if (cancelled) return;
-        // Keep a visible fallback only when the routing service fails.
         const fallback = L.layerGroup();
         L.polyline([route.from, route.to], {
           color: "#ffffff", weight: 10, opacity: 0.9, lineCap: "round", lineJoin: "round", interactive: false,
@@ -328,13 +331,37 @@ export default function LeafletMap({
         if (cancelled) return;
         g.clearLayers();
         fallback.addTo(g);
+        routeLinesRef.current = [];
+        routeOptionsRef.current = [];
         onRouteOptions?.([]);
         m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
-        routeInfoRef.current?.(null, "Não foi possível calcular o percurso pelas ruas. A linha apresentada é apenas uma ligação directa.");
+        routeInfoRef.current?.(null, "Não foi possível calcular percursos pelas ruas. A linha directa é apenas uma referência.");
       });
     return () => { cancelled = true; };
+    // routeSelectedIndex is intentionally excluded: selecting an alternative must not refetch or clear routes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !route || !routeLinesRef.current.length) return;
+    const selectedIndex = Math.min(routeSelectedIndex, routeLinesRef.current.length - 1);
+    routeLinesRef.current.forEach((line, index) => {
+      const active = index === selectedIndex;
+      line.setStyle({
+        color: active ? "#1769d2" : "#7da9d8",
+        weight: active ? 7 : 4,
+        opacity: active ? 1 : 0.66,
+      });
+      if (active) line.bringToFront();
+    });
+    const selectedLine = routeLinesRef.current[selectedIndex];
+    const selectedOption = routeOptionsRef.current[selectedIndex];
+    if (selectedLine && selectedOption) {
+      m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
+      routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
+    }
+  }, [routeSelectedIndex, routeKey]);
 
   return (
     <div className={cn("isolate", className?.match(/\b(absolute|fixed)\b/) ? null : "relative", className)}>
