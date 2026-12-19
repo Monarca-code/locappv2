@@ -189,7 +189,7 @@ export default function MapLibreMap(props: LeafletMapProps) {
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
     fallbackTimer = setTimeout(() => {
       if (!disposed) setUseFallback(true);
-    }, 10000);
+    }, 1800);
     loadMapLibre().then((api) => {
       if (disposed || !container.current) return;
       apiRef.current = api;
