@@ -10,6 +10,8 @@ import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { LUANDA_CENTER } from "@/lib/locapp";
 import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
 
+const ESTABLISHMENT_MARKERS_MIN_ZOOM = 15;
+
 const pinIcon = (active: boolean, category?: string | null) =>
   L.divIcon({
     className: "locapp-pin",
@@ -102,6 +104,17 @@ export default function LeafletMap({
     }).addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
+    const syncMarkerVisibility = () => {
+      const markerLayer = layer.current;
+      if (!markerLayer) return;
+      if (m.getZoom() >= ESTABLISHMENT_MARKERS_MIN_ZOOM) {
+        if (!m.hasLayer(markerLayer)) markerLayer.addTo(m);
+      } else if (m.hasLayer(markerLayer)) {
+        m.removeLayer(markerLayer);
+      }
+    };
+    m.on("zoomend", syncMarkerVisibility);
+    syncMarkerVisibility();
     meLayer.current = L.layerGroup().addTo(m);
     routeLayer.current = L.layerGroup().addTo(m);
     map.current = m;
@@ -153,7 +166,7 @@ export default function LeafletMap({
     const mk = markers.find((x) => x.id === selectedId);
     if (mk) {
       userMoved.current = true;
-      m.flyTo([mk.lat, mk.lng], Math.max(m.getZoom(), 14), { duration: 0.8 });
+      m.flyTo([mk.lat, mk.lng], Math.max(m.getZoom(), ESTABLISHMENT_MARKERS_MIN_ZOOM), { duration: 0.8 });
     }
   }, [selectedId, markers]);
 
