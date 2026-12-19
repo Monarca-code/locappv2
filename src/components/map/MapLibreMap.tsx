@@ -7,7 +7,7 @@ import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { atmCashStatusLabel, formatDateTime } from "@/lib/locapp";
 import { getDirections } from "@/lib/directions.functions";
 
-const LUANDA_CENTER: [number, number] = [13.2344, -8.8383];
+const LUANDA_CENTER: [number, number] = [-8.8383, 13.2344];
 
 type MapLibreMarker = {
   setLngLat(value: [number, number]): MapLibreMarker;
