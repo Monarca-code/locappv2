@@ -123,7 +123,7 @@ export function FullscreenMap({
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa em ecrã inteiro">
-      <header className="glass flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3 sm:px-5">
+      <header className="glass absolute inset-x-3 top-3 z-[700] flex h-11 items-center justify-between gap-2 rounded-2xl border border-border/70 px-3 shadow-lg backdrop-blur-xl sm:relative sm:inset-auto sm:z-auto sm:h-12 sm:shrink-0 sm:rounded-none sm:border-x-0 sm:border-t-0 sm:shadow-none sm:px-5">
         <div className="flex items-center gap-3">
           <Logo compact />
           <span className="hidden text-sm text-muted-foreground sm:inline">· Explorar mapa</span>
@@ -140,7 +140,7 @@ export function FullscreenMap({
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
           </div>
         )}
-        <div className="absolute left-1/2 top-3 z-[620] w-[min(92vw,420px)] -translate-x-1/2">
+        <div className="absolute left-1/2 top-[4.25rem] z-[620] w-[min(92vw,420px)] -translate-x-1/2 sm:top-3">
           <div className="flex h-11 items-center gap-2 rounded-2xl border border-border bg-background/95 px-3 shadow-lg backdrop-blur">
             <Search className="h-4 w-4 shrink-0 text-highlight" />
             <input
@@ -202,9 +202,9 @@ export function FullscreenMap({
           fitToMarkers={!initialSelectedId}
         />
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center px-2 pb-0 pt-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:px-2 sm:pb-0">
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-lg translate-y-0 rounded-2xl border border-border px-4 pt-2 pb-3 transition-[max-height,transform] duration-200", panelExpanded ? "max-h-[min(72dvh,640px)] overflow-y-auto" : "max-h-[112px] overflow-hidden")}>
+            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-full max-w-lg translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelExpanded ? "max-h-[min(72dvh,640px)] overflow-y-auto" : "max-h-[124px] overflow-hidden sm:max-h-[112px]")}>
               <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
