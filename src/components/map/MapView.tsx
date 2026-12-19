@@ -3,7 +3,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import type { LeafletMapProps } from "./map-types";
 import { cn } from "@/lib/utils";
 
-const LeafletMap = lazy(() => import("./LeafletMap"));
+const LeafletMap = lazy(() => import("./MapLibreMap"));
 
 function MapSkeleton({ className }: { className?: string | undefined }) {
   return <div className={cn("grid-lines animate-pulse bg-surface", className)} aria-hidden="true" />;
