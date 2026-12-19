@@ -74,6 +74,31 @@ function loadMapLibre(): Promise<MapLibreApi> {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
   if (window.__locappMapLibrePromise) return window.__locappMapLibrePromise;
   window.__locappMapLibrePromise = new Promise((resolve, reject) => {
+    // The map must not depend on a third-party CSS request to position its
+    // WebGL canvas. If the CDN stylesheet is blocked, the map otherwise
+    // initialises but its canvas can remain invisible/unstyled.
+    if (!document.querySelector("style[data-locapp-maplibre-core]")) {
+      const style = document.createElement("style");
+      style.dataset.locappMaplibreCore = "true";
+      style.textContent = `
+        .maplibregl-map{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;font:12px/20px sans-serif}
+        .maplibregl-canvas{position:absolute;left:0;top:0}
+        .maplibregl-canvas-container{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+        .maplibregl-canvas-container.maplibregl-interactive{cursor:grab;touch-action:pan-x pan-y}
+        .maplibregl-canvas-container.maplibregl-interactive:active{cursor:grabbing}
+        .maplibregl-control-container{position:absolute;inset:0;pointer-events:none}
+        .maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{position:absolute;pointer-events:none;z-index:2}
+        .maplibregl-ctrl-top-left{top:0;left:0}.maplibregl-ctrl-top-right{top:0;right:0}
+        .maplibregl-ctrl-bottom-left{bottom:0;left:0}.maplibregl-ctrl-bottom-right{right:0;bottom:0}
+        .maplibregl-ctrl{clear:both;pointer-events:auto;transform:translate(0,0)}
+        .maplibregl-ctrl-group{border-radius:4px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.1)}
+        .maplibregl-ctrl-group button{display:block;width:29px;height:29px;border:0;background:transparent;cursor:pointer}
+        .maplibregl-ctrl-attrib{background:rgba(255,255,255,.8);padding:0 5px;margin:0;font-size:10px}
+        .maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
+        .maplibregl-ctrl button .maplibregl-ctrl-icon{display:block;width:100%;height:100%}
+      `;
+      document.head.appendChild(style);
+    }
     if (!document.querySelector('link[data-locapp-maplibre-css]')) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
