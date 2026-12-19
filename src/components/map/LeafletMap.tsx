@@ -254,48 +254,83 @@ export default function LeafletMap({
     return () => window.clearTimeout(timer);
   }, [bearing, userLocation]);
 
-  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode};${routeSelectedIndex}` : "";
+  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
   useEffect(() => {
     const m = map.current;
     const g = routeLayer.current;
     if (!m || !g) return;
-    g.clearLayers();
-    if (!route) { onRouteOptions?.([]); return; }
+
+    if (!route) {
+      g.clearLayers();
+      onRouteOptions?.([]);
+      routeInfoRef.current?.(null);
+      return;
+    }
+
     let cancelled = false;
     const [fLat, fLng] = route.from;
     const [tLat, tLng] = route.to;
     const routerBase = route.mode === "foot"
       ? "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
       : "https://router.project-osrm.org/route/v1/driving/";
-    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=true`)
+
+    // Keep the current route visible while the replacement is being calculated.
+    fetch(`${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=false`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
         if (cancelled) return;
-        if (d.code !== "Ok" || !d.routes?.length) throw new Error("no-route");
-        const options = d.routes.slice(0, 3).map((item) => ({
-          distanceM: item.distance, durationS: item.duration,
-          coordinates: item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
-        }));
-        onRouteOptions?.(options);
-        options.forEach((option, index) => {
-          const active = index === routeSelectedIndex;
-          const line = L.polyline(option.coordinates, {
-            color: ["#1769d2", "#3989e8", "#79b5f5"][index] ?? "#79b5f5",
-            weight: active ? 7 : 4, opacity: active ? 1 : 0.62,
-          }).addTo(g);
-          if (active) {
-            userMoved.current = true;
-            m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
-            routeInfoRef.current?.({ distanceM: option.distanceM, durationS: option.durationS });
-          }
-        });
+        const item = d.code === "Ok" ? d.routes?.[0] : undefined;
+        if (!item?.geometry?.coordinates?.length) throw new Error("no-route");
+
+        const coordinates = item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
+        const nextLayer = L.layerGroup();
+        // White casing + blue core improve contrast over both light and dark map tiles.
+        L.polyline(coordinates, {
+          color: "#ffffff",
+          weight: 11,
+          opacity: 0.96,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: false,
+        }).addTo(nextLayer);
+        const line = L.polyline(coordinates, {
+          color: "#1769d2",
+          weight: 7,
+          opacity: 1,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: false,
+        }).addTo(nextLayer);
+
+        if (cancelled) return;
+        g.clearLayers();
+        nextLayer.addTo(g);
+        onRouteOptions?.([{
+          distanceM: item.distance,
+          durationS: item.duration,
+          coordinates,
+        }]);
+        userMoved.current = true;
+        m.fitBounds(line.getBounds(), { padding: [70, 70], maxZoom: 17 });
+        routeInfoRef.current?.({ distanceM: item.distance, durationS: item.duration });
       })
       .catch(() => {
         if (cancelled) return;
+        // Keep a visible fallback only when the routing service fails.
+        const fallback = L.layerGroup();
+        L.polyline([route.from, route.to], {
+          color: "#ffffff", weight: 10, opacity: 0.9, lineCap: "round", lineJoin: "round", interactive: false,
+        }).addTo(fallback);
+        L.polyline([route.from, route.to], {
+          color: "#1769d2", weight: 6, opacity: 0.95, dashArray: "8 9",
+          lineCap: "round", lineJoin: "round", interactive: false,
+        }).addTo(fallback);
+        if (cancelled) return;
+        g.clearLayers();
+        fallback.addTo(g);
         onRouteOptions?.([]);
-        L.polyline([route.from, route.to], { color: "#1769d2", weight: 4, dashArray: "6 8" }).addTo(g);
         m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
-        routeInfoRef.current?.(null, "Não foi possível calcular percursos alternativos pelas ruas. Mostramos a linha direta.");
+        routeInfoRef.current?.(null, "Não foi possível calcular o percurso pelas ruas. A linha apresentada é apenas uma ligação directa.");
       });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
