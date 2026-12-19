@@ -18,6 +18,7 @@ type MapLibreMap = {
   off(event: string, callback: (...args: any[]) => void): void;
   remove(): void;
   resize(): void;
+  addControl(control: unknown, position?: string): void;
   getZoom(): number;
   getBearing(): number;
   setBearing(value: number): void;
@@ -153,6 +154,7 @@ export default function MapLibreMap({
         pitchWithRotate: false,
       });
       mapRef.current = map;
+      if (interactive) map.addControl(new api.NavigationControl({ showCompass: false, showZoom: true }), "bottom-right");
       map.on("load", () => {
         if (disposed || !map) return;
         map.addSource("locapp-routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
