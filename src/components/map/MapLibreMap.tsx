@@ -185,7 +185,13 @@ export default function MapLibreMap(props: LeafletMapProps) {
         callbacks.current.onMapClick?.(event.lngLat.lat, event.lngLat.lng);
       });
       map.on("error", (event: any) => {
-        if (event?.error && !disposed) setMapError("Alguns elementos do mapa não puderam ser carregados.");
+        if (event?.error && !disposed) {
+          setMapError("O mapa principal não conseguiu carregar. A activar o mapa alternativo…");
+          // Tile/style failures can happen after MapLibre fires "load".
+          // In that case the initial timeout has already been cleared, so
+          // switch to Leaflet instead of leaving only the map background.
+          setUseFallback(true);
+        }
       });
       observer = new ResizeObserver(() => map?.resize());
       observer.observe(container.current);
