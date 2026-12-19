@@ -35,7 +35,7 @@ function escapeHtml(s: string) {
 export default function LeafletMap({
   markers = [],
   center = DEFAULT_MAP_CENTER,
-  zoom = 1.5,
+  zoom = 12,
   interactive = true,
   selectedId,
   onMarkerClick,
@@ -87,12 +87,12 @@ export default function LeafletMap({
       rotateControl: false,
       shiftKeyRotate: false,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 19,
       maxNativeZoom: 19,
       detectRetina: false,
       className: "locapp-tiles",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> — Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCAN, METI, and the GIS User Community',
     }).addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
@@ -117,6 +117,8 @@ export default function LeafletMap({
     });
     m.on("dragstart", () => (userMoved.current = true));
     el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
+    const initialResize = requestAnimationFrame(() => m.invalidateSize({ pan: false }));
+    const delayedResize = window.setTimeout(() => m.invalidateSize({ pan: false }), 250);
     const ro = new ResizeObserver(() => {
       m.invalidateSize();
       if (boundsRef.current && !userMoved.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
@@ -124,6 +126,8 @@ export default function LeafletMap({
     ro.observe(el.current);
     return () => {
       ro.disconnect();
+      cancelAnimationFrame(initialResize);
+      window.clearTimeout(delayedResize);
       m.remove();
       map.current = null;
     };
