@@ -4,7 +4,7 @@ import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
 import { CarFront, Compass, Footprints, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { LeafletMapProps } from "./map-types";
+import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
 import { MARKER_ICON_SVG } from "./marker-icon-svg";
 import { DEFAULT_MAP_CENTER } from "@/lib/locapp";
