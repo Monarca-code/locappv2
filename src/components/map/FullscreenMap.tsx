@@ -43,6 +43,8 @@ export function FullscreenMap({
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
 
   function startRouting() {
+    setPanelVisible(true);
+    setPanelExpanded(true);
     setRouting(true);
     setRouteInfo(null);
     setRouteOptions([]);
@@ -202,12 +204,12 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center px-2 pb-0 pt-2">
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md translate-y-0 rounded-2xl border border-border px-3 pt-1.5 pb-2 transition-all duration-200", panelExpanded ? "max-h-[min(68dvh,600px)] overflow-y-auto" : "max-h-[104px] overflow-hidden")}>
-              <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
+            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-lg translate-y-0 rounded-2xl border border-border px-4 pt-2 pb-3 transition-[max-height,transform] duration-200", panelExpanded ? "max-h-[min(72dvh,640px)] overflow-y-auto" : "max-h-[112px] overflow-hidden")}>
+              <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
-                  <h3 className="truncate font-display text-base font-semibold">{vendor.business_name}</h3>
+                  <h3 className="truncate font-display text-base font-semibold tracking-tight">{vendor.business_name}</h3>
                   {panelExpanded && vendor.business_type && <p className="text-xs text-highlight/90">{vendor.business_type}</p>}
                   {panelExpanded && businessProfile(vendor.category).key === "atm" && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -235,9 +237,9 @@ export function FullscreenMap({
                   </span>
                 )}
               </p>}
-              {panelExpanded && routing && routeOptions.length > 1 && <div className="mt-3 space-y-1.5"><p className="text-xs font-semibold text-muted-foreground">Rotas alternativas</p>{routeOptions.map((option,index) => <button key={index} type="button" onClick={() => { setRouteSelectedIndex(index); setRouteInfo({distanceM:option.distanceM,durationS:option.durationS}); }} className={cn("flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm",routeSelectedIndex===index?"border-primary bg-primary/10":"border-border bg-background")}><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:["#1769d2","#3989e8","#79b5f5"][index]}}/>Rota {index+1}</span><span className="font-medium">{(option.distanceM/1000).toFixed(1)} km · {Math.max(1,Math.round(option.durationS/60))} min</span></button>)}</div>}
+              {panelExpanded && routing && routeOptions.length > 1 && <div className="mt-3 space-y-2"><p className="text-xs font-semibold tracking-wide text-muted-foreground">PERCURSOS ALTERNATIVOS</p>{routeOptions.map((option,index) => <button key={index} type="button" onClick={() => { setRouteSelectedIndex(index); setRouteInfo({distanceM:option.distanceM,durationS:option.durationS}); }} className={cn("flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left text-sm transition-colors",routeSelectedIndex===index?"border-primary bg-primary/10 shadow-sm":"border-border bg-background hover:bg-surface-raised")}><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:["#1769d2","#3989e8","#79b5f5"][index]}}/>Rota {index+1}</span><span className="font-medium">{(option.distanceM/1000).toFixed(1)} km · {Math.max(1,Math.round(option.durationS/60))} min</span></button>)}</div>}
               {routing && (
-                <p className="mt-3 rounded-xl bg-surface-raised px-3 py-2 text-sm" aria-live="polite">
+                <p className="mt-3 rounded-xl bg-surface-raised px-3.5 py-3 text-sm" aria-live="polite">
                   {geo.status === "loading"
                     ? "A obter a sua localização…"
                     : geo.message && !geo.position
