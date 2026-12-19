@@ -339,6 +339,9 @@
   background: var(--background);
   font-family: var(--font-sans);
 }
+.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal !important;
+}
 /* Calmer rendering of the standard OpenStreetMap tiles */
 .locapp-tiles {
   /* Full street detail: roads and names stay clearly visible */
