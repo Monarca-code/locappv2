@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import LeafletMap from "./LeafletMap";
 import { CarFront, Compass, Footprints, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
@@ -102,7 +103,8 @@ function routeCacheKey(route: NonNullable<LeafletMapProps["route"]>) {
   return ["locapp-route-v1", route.mode, ...route.from, ...route.to].join(":");
 }
 
-export default function MapLibreMap({
+export default function MapLibreMap(props: LeafletMapProps) {
+  const {
   markers = [],
   center = LUANDA_CENTER,
   zoom = 12,
@@ -119,7 +121,7 @@ export default function MapLibreMap({
   onRouteModeChange,
   routeSelectedIndex = 0,
   onRouteOptions,
-}: LeafletMapProps) {
+  } = props;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const apiRef = useRef<MapLibreApi | null>(null);
@@ -128,6 +130,7 @@ export default function MapLibreMap({
   const callbacks = useRef({ onMarkerClick, onMapClick, onRouteInfo, onRouteOptions });
   callbacks.current = { onMarkerClick, onMapClick, onRouteInfo, onRouteOptions };
   const [mapReady, setMapReady] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [loadingRoute, setLoadingRoute] = useState(false);
   const routeKey = route ? routeCacheKey(route) : "";
@@ -136,6 +139,7 @@ export default function MapLibreMap({
     let disposed = false;
     let map: MapLibreMap | null = null;
     let observer: ResizeObserver | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
     loadMapLibre().then((api) => {
       if (disposed || !container.current) return;
       apiRef.current = api;
@@ -156,9 +160,13 @@ export default function MapLibreMap({
         pitchWithRotate: false,
       });
       mapRef.current = map;
+      fallbackTimer = setTimeout(() => {
+        if (!disposed) setUseFallback(true);
+      }, 12000);
       if (interactive) map.addControl(new api.NavigationControl({ showCompass: false, showZoom: true }), "bottom-right");
       map.on("load", () => {
         if (disposed || !map) return;
+        if (fallbackTimer) clearTimeout(fallbackTimer);
         map.addSource("locapp-routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({
           id: "locapp-route-line",
@@ -182,10 +190,14 @@ export default function MapLibreMap({
       observer = new ResizeObserver(() => map?.resize());
       observer.observe(container.current);
     }).catch((error: unknown) => {
-      if (!disposed) setMapError(error instanceof Error ? error.message : "Não foi possível abrir o mapa.");
+      if (!disposed) {
+        setMapError(error instanceof Error ? error.message : "Não foi possível abrir o mapa.");
+        setUseFallback(true);
+      }
     });
     return () => {
       disposed = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       observer?.disconnect();
       markerRefs.current.forEach((marker) => marker.remove());
       markerRefs.current = [];
@@ -341,6 +353,8 @@ export default function MapLibreMap({
   const toggleMode = useCallback(() => {
     if (route && onRouteModeChange) onRouteModeChange(route.mode === "foot" ? "driving" : "foot");
   }, [route, onRouteModeChange]);
+
+  if (useFallback) return <LeafletMap {...props} />;
 
   return (
     <div className={cn("isolate", className?.match(/\b(absolute|fixed)\b/) ? null : "relative", className)}>
