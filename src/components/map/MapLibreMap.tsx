@@ -44,7 +44,29 @@ declare global {
   }
 }
 
-const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+// Reuse the original Locapp OpenStreetMap raster cartography so changing
+// the rendering engine does not change the map's familiar visual appearance.
+const MAP_STYLE = {
+  version: 8,
+  sources: {
+    "locapp-original-map": {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
+  },
+  layers: [
+    {
+      id: "locapp-original-map",
+      type: "raster",
+      source: "locapp-original-map",
+      minzoom: 0,
+      maxzoom: 22,
+    },
+  ],
+};
 const SCRIPT_URL = "https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js";
 const CSS_URL = "https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css";
 
@@ -148,7 +170,7 @@ export default function MapLibreMap(props: LeafletMapProps) {
       apiRef.current = api;
       map = new api.Map({
         container: container.current,
-        style: STYLE_URL,
+        style: MAP_STYLE,
         center: [center[1], center[0]],
         zoom,
         attributionControl: true,
