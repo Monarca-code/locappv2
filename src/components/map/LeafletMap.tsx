@@ -87,13 +87,12 @@ export default function LeafletMap({
       rotateControl: false,
       shiftKeyRotate: false,
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 19,
       maxNativeZoom: 19,
-      subdomains: "abcd",
       detectRetina: false,
       className: "locapp-tiles",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> — Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCAN, METI, and the GIS User Community',
     }).addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
