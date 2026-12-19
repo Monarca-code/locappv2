@@ -2,12 +2,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * Locapp brand mark.
- * The same uploaded brand image is used throughout the interface.
+ * Uses the existing PNG brand asset from the public directory.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <img
-      src="/locapp-logo.jpg"
+      src="/locapp-logo.png"
       alt="Locapp"
       className={cn("h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9", className)}
       width={48}
