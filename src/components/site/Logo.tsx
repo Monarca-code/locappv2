@@ -2,15 +2,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Locapp brand mark.
- * Uses the favicon shipped in /public so the logo does not depend on
- * the former Lovable asset proxy.
+ * Uses the existing PNG brand asset from the public directory.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <img
-      src="/favicon.png"
-      alt=""
-      aria-hidden="true"
+      src="/locapp-logo.png"
+      alt="Locapp"
       className={cn("h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9", className)}
       width={48}
       height={48}
