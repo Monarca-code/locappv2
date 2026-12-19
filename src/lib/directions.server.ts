@@ -3,60 +3,89 @@ type RouteOption = { distanceM: number; durationS: number; coordinates: [number,
 type CachedResult = { expiresAt: number; result: { routes: RouteOption[] } };
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const MAX_REQUESTS_PER_MINUTE = 35;
+const MIN_REQUEST_INTERVAL_MS = 1_100;
 const routeCache = new Map<string, CachedResult>();
-const requestWindows = new Map<string, { startedAt: number; count: number }>();
+let lastUpstreamRequestAt = 0;
 
 function keyOf(input: RouteRequest) {
   return [input.mode, ...input.from.map((n) => n.toFixed(5)), ...input.to.map((n) => n.toFixed(5))].join(":");
 }
 
+/**
+ * Uses the community FOSSGIS OSRM servers. They provide worldwide car and
+ * pedestrian routing from OpenStreetMap data without an API key.
+ * Keep requests user-triggered, cached, and below the published 1 req/sec limit.
+ */
 export async function calculateDirections(input: RouteRequest): Promise<{ routes: RouteOption[] }> {
   const key = keyOf(input);
   const cached = routeCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.result;
 
-  const apiKey = process.env.OPENROUTESERVICE_API_KEY;
-  if (!apiKey) throw new Error("O serviço de rotas ainda não está configurado. A chave do OpenRouteService deve ser adicionada ao servidor.");
-
-  // Best-effort protection per server instance. A global daily quota needs a persistent counter.
   const now = Date.now();
-  const window = requestWindows.get("global");
-  if (window && now - window.startedAt < 60_000 && window.count >= MAX_REQUESTS_PER_MINUTE) {
-    throw new Error("O serviço de rotas atingiu o limite temporário. Aguarde um minuto e tente novamente.");
+  const waitMs = MIN_REQUEST_INTERVAL_MS - (now - lastUpstreamRequestAt);
+  if (waitMs > 0) {
+    throw new Error("Aguarde um instante antes de pedir outra rota.");
   }
-  if (!window || now - window.startedAt >= 60_000) requestWindows.set("global", { startedAt: now, count: 1 });
-  else requestWindows.set("global", { ...window, count: window.count + 1 });
 
-  const profile = input.mode === "foot" ? "foot-walking" : "driving-car";
-  const response = await fetch("https://api.heigit.org/openrouteservice/v2/directions/" + profile + "/geojson", {
-    method: "POST",
-    headers: { Authorization: apiKey, "Content-Type": "application/json", Accept: "application/geo+json, application/json" },
-    body: JSON.stringify({
-      coordinates: [[input.from[1], input.from[0]], [input.to[1], input.to[0]]],
-      instructions: false,
-      alternative_routes: { target_count: 3, weight_factor: 1.4, share_factor: 0.6 },
-    }),
+  const service = input.mode === "foot" ? "routed-foot" : "routed-car";
+  const coordinates = [input.from, input.to]
+    .map(([lat, lng]) => `${lng},${lat}`)
+    .join(";");
+  const url = `https://routing.openstreetmap.de/${service}/route/v1/driving/${coordinates}?alternatives=3&overview=full&geometries=geojson&steps=false`;
+
+  lastUpstreamRequestAt = now;
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Locapp/1.0 (https://locappv2.vercel.app; map routing)",
+    },
     signal: AbortSignal.timeout(18_000),
   });
 
-  if (response.status === 429) throw new Error("O limite de pedidos de rotas foi atingido. Tente novamente mais tarde ou abra o percurso no Google Maps.");
-  if (response.status === 401 || response.status === 403) throw new Error("A chave do serviço de rotas é inválida ou não tem autorização.");
-  if (!response.ok) throw new Error("Não foi possível calcular a rota neste momento (código " + response.status + ").");
+  if (response.status === 429) {
+    throw new Error("O serviço comunitário de rotas está temporariamente ocupado. Tente novamente mais tarde.");
+  }
+  if (!response.ok) {
+    throw new Error("Não foi possível calcular a rota neste momento (código " + response.status + ").");
+  }
 
-  const payload = await response.json() as { features?: Array<{ geometry?: { coordinates?: [number, number][] }; properties?: { summary?: { distance?: number; duration?: number } } }> };
-  const routes = (payload.features ?? []).slice(0, 3).flatMap((feature) => {
-    const coordinates = feature.geometry?.coordinates;
-    const summary = feature.properties?.summary;
-    if (!coordinates?.length || !summary || !Number.isFinite(summary.distance) || !Number.isFinite(summary.duration)) return [];
-    return [{ distanceM: summary.distance as number, durationS: summary.duration as number, coordinates: coordinates.map(([lng, lat]) => [lat, lng] as [number, number]) }];
+  const payload = await response.json() as {
+    code?: string;
+    message?: string;
+    routes?: Array<{
+      distance?: number;
+      duration?: number;
+      geometry?: { coordinates?: [number, number][] };
+    }>;
+  };
+
+  if (payload.code !== "Ok") {
+    throw new Error(payload.message || "Não foi encontrado um percurso para este destino.");
+  }
+
+  const routes = (payload.routes ?? []).slice(0, 3).flatMap((route) => {
+    const coordinates = route.geometry?.coordinates;
+    if (!coordinates?.length || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) return [];
+    return [{
+      distanceM: route.distance as number,
+      durationS: route.duration as number,
+      coordinates: coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+    }];
   });
+
   if (!routes.length) throw new Error("Não foi encontrado um percurso para este destino.");
+
   const result = { routes };
   routeCache.set(key, { expiresAt: now + CACHE_TTL_MS, result });
   if (routeCache.size > 500) {
-    for (const [cacheKey, value] of routeCache) if (value.expiresAt <= now) routeCache.delete(cacheKey);
-    while (routeCache.size > 500) routeCache.delete(routeCache.keys().next().value as string);
+    for (const [cacheKey, value] of routeCache) {
+      if (value.expiresAt <= now) routeCache.delete(cacheKey);
+    }
+    while (routeCache.size > 500) {
+      const oldestKey = routeCache.keys().next().value;
+      if (!oldestKey) break;
+      routeCache.delete(oldestKey);
+    }
   }
   return result;
 }
