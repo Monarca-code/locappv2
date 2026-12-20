@@ -213,7 +213,7 @@ export function FullscreenMap({
             {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
           </div>
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 55) setPanelLevel((level) => level === 0 ? 1 : 2); if (delta < -55) setPanelLevel((level) => level === 2 ? 1 : 0); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-full max-w-lg translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelLevel === 2 ? "max-h-[min(78dvh,720px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[230px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
+            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 55) setPanelLevel((level) => level === 0 ? 1 : 2); if (delta < -55) setPanelLevel((level) => level === 2 ? 1 : 0); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
               <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground" onClick={() => setPanelLevel((level) => level === 2 ? 1 : level === 1 ? 2 : 1)} aria-expanded={panelLevel === 2}><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelLevel === 2 ? "Recolher informações" : panelLevel === 1 ? "Puxe para ver informações" : "Abrir informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -277,6 +277,9 @@ export function FullscreenMap({
                   </Button>
                 )}
               </div>
+              <p className="mt-3 border-t border-border/60 pt-2 text-center text-[9px] leading-4 text-muted-foreground">
+                Mapa © colaboradores do OpenStreetMap · CARTO
+              </p>
             </aside>
           )}
           <div className="pointer-events-auto absolute bottom-[calc(max(6px,env(safe-area-inset-bottom))+68px)] sm:bottom-[calc(max(6px,env(safe-area-inset-bottom))+118px)] right-3 rounded-full border border-border bg-background/90 px-2 py-0.5 text-[10px] text-muted-foreground shadow backdrop-blur">{markers.length} locais</div>
