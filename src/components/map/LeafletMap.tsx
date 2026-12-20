@@ -264,6 +264,7 @@ export default function LeafletMap({
     const g = routeLayer.current;
     if (!m || !g) return;
     let cancelled = false;
+    const controller = new AbortController();
 
     if (!route) {
       g.clearLayers();
@@ -281,16 +282,29 @@ export default function LeafletMap({
       : "https://router.project-osrm.org/route/v1/driving/";
     const requestUrl = `${routerBase}${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson&alternatives=3&steps=false`;
 
-    fetch(requestUrl)
+    fetch(requestUrl, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }) => {
         if (cancelled) return;
         if (d.code !== "Ok" || !d.routes?.length) throw new Error("no-route");
-        const options: RouteOption[] = d.routes.slice(0, 3).map((item) => ({
-          distanceM: item.distance,
-          durationS: item.duration,
-          coordinates: item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
-        }));
+        const seenRoutes = new Set<string>();
+        const options: RouteOption[] = d.routes
+          .map((item) => ({
+            distanceM: item.distance,
+            durationS: item.duration,
+            coordinates: item.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+          }))
+          .filter((option) => {
+            const stride = Math.max(1, Math.floor(option.coordinates.length / 8));
+            const signature = option.coordinates
+              .filter((_, index) => index % stride === 0)
+              .map(([lat, lng]) => `${lat.toFixed(5)},${lng.toFixed(5)}`)
+              .join("|");
+            if (seenRoutes.has(signature)) return false;
+            seenRoutes.add(signature);
+            return true;
+          })
+          .slice(0, 3);
         const nextLayer = L.layerGroup();
         const nextLines = options.map((option) => {
           L.polyline(option.coordinates, {
@@ -320,8 +334,8 @@ export default function LeafletMap({
           routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
         }
       })
-      .catch(() => {
-        if (cancelled) return;
+      .catch((error: unknown) => {
+        if (cancelled || (error instanceof DOMException && error.name === "AbortError")) return;
         const fallback = L.layerGroup();
         L.polyline([route.from, route.to], {
           color: "#ffffff", weight: 10, opacity: 0.9, lineCap: "round", lineJoin: "round", interactive: false,
@@ -339,7 +353,7 @@ export default function LeafletMap({
         m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
         routeInfoRef.current?.(null, "Não foi possível calcular percursos pelas ruas. A linha directa é apenas uma referência.");
       });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
     // routeSelectedIndex is intentionally excluded: selecting an alternative must not refetch or clear routes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
