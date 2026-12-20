@@ -42,6 +42,7 @@ export default function LeafletMap({
   userLocation,
   onOrientationMessage,
   onLocateUser,
+  onStartRoute,
   fitToMarkers = false,
   onMapClick,
   className,
@@ -433,16 +434,16 @@ export default function LeafletMap({
           }}>
             <Compass />
           </Button>
-          {route && onRouteModeChange && (
+          {selectedId && markers.some((marker) => marker.id === selectedId) && onStartRoute && (
             <Button
               type="button"
               variant="glass"
               size="icon"
-              aria-label={`Alternar para ${route.mode === "foot" ? "automóvel" : "pedestre"}`}
-              title={`Alternar para ${route.mode === "foot" ? "Automóvel" : "Pedestre"}`}
-              onClick={() => onRouteModeChange(route.mode === "foot" ? "driving" : "foot")}
+              aria-label={route ? `Alternar para ${route.mode === "foot" ? "automóvel" : "pedestre"}` : "Traçar rota para o estabelecimento seleccionado"}
+              title={route ? (route.mode === "foot" ? "Automóvel" : "Pedestre") : "Traçar rota"}
+              onClick={() => route && onRouteModeChange ? onRouteModeChange(route.mode === "foot" ? "driving" : "foot") : onStartRoute()}
             >
-              {route.mode === "foot" ? <Footprints /> : <CarFront />}
+              {route ? (route.mode === "foot" ? <Footprints /> : <CarFront />) : <Navigation /> }
             </Button>
           )}
         </div>
