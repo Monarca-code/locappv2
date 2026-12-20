@@ -140,7 +140,7 @@ export function FullscreenMap({
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
           </div>
         )}
-        <div className="absolute left-1/2 top-3 z-[620] hidden w-[min(92vw,420px)] -translate-x-1/2 sm:block">
+        <div className="absolute left-1/2 top-3 z-[620] hidden w-[min(94vw,520px)] -translate-x-1/2 sm:block">
           <div className="flex h-11 items-center gap-2 rounded-2xl border border-border bg-background/95 px-3 shadow-lg backdrop-blur">
             <Search className="h-4 w-4 shrink-0 text-highlight" />
             <input
@@ -203,8 +203,8 @@ export function FullscreenMap({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:px-2 sm:pb-0">
-          <div className={cn("pointer-events-auto absolute left-3 right-3 z-[520] sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
-            <div className="flex h-12 items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
+          <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
+            <div className="flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
               <Search className="h-4 w-4 shrink-0 text-highlight" />
               <input value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Pesquisar no Locapp" aria-label="Pesquisar estabelecimento no mapa" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               {mapQuery && <button type="button" onClick={() => setMapQuery("")} aria-label="Limpar pesquisa" className="rounded-md p-1 text-muted-foreground"><X className="h-4 w-4" /></button>}
