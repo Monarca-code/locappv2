@@ -276,7 +276,7 @@ export default function LeafletMap({
     return () => window.clearTimeout(timer);
   }, [bearing, userLocation]);
 
-  const routeKey = route ? `${route.from.join(",")};${route.to.join(",")};${route.mode}` : "";
+  const routeKey = route ? `${route.from.map((v) => v.toFixed(3)).join(",")};${route.to.map((v) => v.toFixed(5)).join(",")};${route.mode}` : "";
   const routeLinesRef = useRef<L.Polyline[]>([]);
   const routeOptionsRef = useRef<RouteOption[]>([]);
   const routeSelectedIndexRef = useRef(routeSelectedIndex);
@@ -351,8 +351,6 @@ export default function LeafletMap({
         if (selectedLine && selectedOption) {
           selectedLine.setStyle({ color: "#1769d2", weight: 7, opacity: 1 });
           selectedLine.bringToFront();
-          userMoved.current = true;
-          m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
           routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
         }
       })
@@ -372,7 +370,6 @@ export default function LeafletMap({
         routeLinesRef.current = [];
         routeOptionsRef.current = [];
         onRouteOptions?.([]);
-        m.fitBounds(L.latLngBounds([route.from, route.to]), { padding: [70, 70] });
         routeInfoRef.current?.(null, "Não foi possível calcular percursos pelas ruas. A linha directa é apenas uma referência.");
       });
     return () => { cancelled = true; controller.abort(); };
@@ -396,7 +393,6 @@ export default function LeafletMap({
     const selectedLine = routeLinesRef.current[selectedIndex];
     const selectedOption = routeOptionsRef.current[selectedIndex];
     if (selectedLine && selectedOption) {
-      m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
       routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
     }
   }, [routeSelectedIndex, routeKey]);
