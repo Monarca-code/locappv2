@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, CarFront, Footprints, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export function FullscreenMap({
   const [panelVisible, setPanelVisible] = useState(true);
   const [panelLevel, setPanelLevel] = useState<0 | 1 | 2>(1);
   const touchStartY = useRef<number | null>(null);
+  const [panelDrag, setPanelDrag] = useState(0);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
   const [routeMode, setRouteMode] = useState<"foot" | "driving">("driving");
@@ -203,7 +204,7 @@ export function FullscreenMap({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:px-2 sm:pb-0">
-          <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
+          <div className={cn("pointer-events-auto absolute left-1 right-1 z-[900] flex flex-col-reverse sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
             <div className="flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
               <Search className="h-4 w-4 shrink-0 text-highlight" />
               <input value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Pesquisar no Locapp" aria-label="Pesquisar estabelecimento no mapa" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
@@ -213,7 +214,7 @@ export function FullscreenMap({
             {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
           </div>
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 55) setPanelLevel((level) => level === 0 ? 1 : 2); if (delta < -55) setPanelLevel((level) => level === 2 ? 1 : 0); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
+            <aside onPointerDown={(e) => { e.stopPropagation(); touchStartY.current = e.clientY; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (touchStartY.current !== null) { e.stopPropagation(); setPanelDrag(Math.max(-220, Math.min(220, touchStartY.current - e.clientY))); } }} onPointerUp={(e) => { e.stopPropagation(); const delta = panelDrag || (touchStartY.current ?? e.clientY) - e.clientY; if (delta > 45) setPanelLevel((level) => level === 0 ? 1 : 2); else if (delta < -45) setPanelLevel((level) => level === 2 ? 1 : 0); touchStartY.current = null; setPanelDrag(0); }} onPointerCancel={() => { touchStartY.current = null; setPanelDrag(0); }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "none", transform: panelDrag ? `translateY(${-panelDrag}px)` : undefined, transition: panelDrag ? "none" : "transform 180ms ease-out" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
               <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground" onClick={() => setPanelLevel((level) => level === 2 ? 1 : level === 1 ? 2 : 1)} aria-expanded={panelLevel === 2}><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelLevel === 2 ? "Recolher informações" : panelLevel === 1 ? "Puxe para ver informações" : "Abrir informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -231,9 +232,9 @@ export function FullscreenMap({
                     </div>
                   )}
                 </div>
-                <button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={routing ? () => setRouteMode((mode) => mode === "foot" ? "driving" : "foot") : startRouting} className="rounded-lg border border-border/70 bg-background p-2 text-highlight shadow-sm" aria-label={routing ? (routeMode === "foot" ? "Mudar para automóvel" : "Mudar para pedestre") : "Traçar rota"} title={routing ? (routeMode === "foot" ? "Automóvel" : "Pedestre") : "Traçar rota"}>{routing ? (routeMode === "foot" ? <Footprints className="h-4 w-4"/> : <CarFront className="h-4 w-4"/>) : <Navigation className="h-4 w-4"/>}</button><button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
-                </button>
+                </button></div>
               </div>
               {panelLevel > 0 && vendor.description && <p className="mt-2 text-sm text-muted-foreground">{vendor.description}</p>}
               {panelLevel > 0 && gallery.length > 0 && <div className="mt-2 grid grid-cols-3 gap-2">{gallery.map((path) => <button key={path} type="button" onClick={() => setExpandedImage(gallerySigned.data?.[path] ?? null)} className="overflow-hidden rounded-lg" aria-label="Ampliar fotografia"><img src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full object-cover"/></button>)}</div>}
