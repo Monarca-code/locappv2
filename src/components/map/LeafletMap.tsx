@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
-import { CarFront, Compass, Footprints, RotateCw } from "lucide-react";
+import { CarFront, Compass, Footprints, Minus, Plus, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export default function LeafletMap({
     const m = L.map(el.current, {
       center,
       zoom,
-      zoomControl: interactive,
+      zoomControl: false,
       dragging: interactive,
       scrollWheelZoom: interactive,
       doubleClickZoom: interactive,
@@ -406,10 +406,14 @@ export default function LeafletMap({
       <div ref={el} className="absolute inset-0" />
       {interactive && (
         <div className="absolute right-3 top-16 z-[500] flex flex-col gap-2 sm:top-3">
-          <Button variant="glass" size="icon" aria-label="Rodar mapa" title="Rodar mapa" onClick={() => {
+          <Button variant="glass" size="icon" aria-label="Orientar mapa para norte" title="Orientar para norte" onClick={() => {
             const current = map.current;
-            if (current) current.setBearing((current.getBearing() + 45) % 360);
+            if (current) current.setBearing(0);
           }}><RotateCw /></Button>
+          <div className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/90 shadow-lg backdrop-blur">
+            <Button variant="ghost" size="icon" className="rounded-none border-b border-border/60" aria-label="Aumentar zoom" title="Aumentar zoom" onClick={() => map.current?.zoomIn(1, { animate: true })}><Plus /></Button>
+            <Button variant="ghost" size="icon" className="rounded-none" aria-label="Diminuir zoom" title="Diminuir zoom" onClick={() => map.current?.zoomOut(1, { animate: true })}><Minus /></Button>
+          </div>
           <Button variant="glass" size="icon" aria-label="Ir para a minha localização" title="A minha localização" onClick={() => {
             // iOS requires compass permission to be requested directly from a user gesture.
             const orientationApi = DeviceOrientationEvent as typeof DeviceOrientationEvent & {
