@@ -84,7 +84,7 @@ export default function LeafletMap({
       keyboard: interactive,
       attributionControl: true,
       rotate: interactive,
-      touchRotate: interactive,
+      touchRotate: false,
       rotateControl: false,
       shiftKeyRotate: false,
     });
@@ -277,7 +277,7 @@ export default function LeafletMap({
     return () => window.clearTimeout(timer);
   }, [bearing, userLocation]);
 
-  const routeKey = route ? `${route.from.map((v) => v.toFixed(3)).join(",")};${route.to.map((v) => v.toFixed(5)).join(",")};${route.mode}` : "";
+  const routeKey = route ? `${route.to.map((v) => v.toFixed(5)).join(",")};${route.mode}` : "";
   const routeLinesRef = useRef<L.Polyline[]>([]);
   const routeOptionsRef = useRef<RouteOption[]>([]);
   const routeSelectedIndexRef = useRef(routeSelectedIndex);
@@ -357,6 +357,12 @@ export default function LeafletMap({
       })
       .catch((error: unknown) => {
         if (cancelled || (error instanceof DOMException && error.name === "AbortError")) return;
+        // Preserve the last successful street routes during temporary router failures.
+        if (cancelled) return;
+        if (routeLinesRef.current.length > 0) {
+          routeInfoRef.current?.(null, "A atualizar o percurso…");
+          return;
+        }
         const fallback = L.layerGroup();
         L.polyline([route.from, route.to], {
           color: "#ffffff", weight: 10, opacity: 0.9, lineCap: "round", lineJoin: "round", interactive: false,
@@ -365,12 +371,7 @@ export default function LeafletMap({
           color: "#1769d2", weight: 6, opacity: 0.95, dashArray: "8 9",
           lineCap: "round", lineJoin: "round", interactive: false,
         }).addTo(fallback);
-        if (cancelled) return;
-        g.clearLayers();
         fallback.addTo(g);
-        routeLinesRef.current = [];
-        routeOptionsRef.current = [];
-        onRouteOptions?.([]);
         routeInfoRef.current?.(null, "Não foi possível calcular percursos pelas ruas. A linha directa é apenas uma referência.");
       });
     return () => { cancelled = true; controller.abort(); };
