@@ -181,7 +181,7 @@ export default function LeafletMap({
     const mk = markers.find((x) => x.id === selectedId);
     if (mk) {
       userMoved.current = true;
-      m.flyTo([mk.lat, mk.lng], Math.max(m.getZoom(), ESTABLISHMENT_MARKERS_MIN_ZOOM), { duration: 0.8 });
+      m.setView([mk.lat, mk.lng], Math.max(m.getZoom(), ESTABLISHMENT_MARKERS_MIN_ZOOM), { animate: false });
     }
   }, [selectedId, markers]);
 
@@ -202,7 +202,7 @@ export default function LeafletMap({
       meMarkerRef.current.setLatLng(userLocation);
       if (recenterOnNextFixRef.current) {
         recenterOnNextFixRef.current = false;
-        m.flyTo(userLocation, Math.max(m.getZoom(), 16), { duration: 0.8 });
+        m.setView(userLocation, Math.max(m.getZoom(), 16), { animate: false });
       }
       return;
     }
@@ -219,7 +219,7 @@ export default function LeafletMap({
     // Only the first GPS fix recentres the map. Subsequent fixes move the marker only.
     if (!hasCenteredOnUserRef.current && !hasRoute) {
       hasCenteredOnUserRef.current = true;
-      m.flyTo(userLocation, Math.max(m.getZoom(), 15), { duration: 0.8 });
+      m.setView(userLocation, Math.max(m.getZoom(), 15), { animate: false });
     }
   }, [userLocation, hasRoute]);
 
@@ -429,7 +429,7 @@ export default function LeafletMap({
             onLocateUser?.();
             if (userLocation) {
               recenterOnNextFixRef.current = false;
-              map.current?.flyTo(userLocation, Math.max(map.current.getZoom(), 16), { duration: 0.8 });
+              map.current?.setView(userLocation, Math.max(map.current.getZoom(), 16), { animate: false });
             }
           }}>
             <Compass />
