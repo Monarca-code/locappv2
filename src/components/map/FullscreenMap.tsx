@@ -233,7 +233,7 @@ export function FullscreenMap({
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={() => setPanelVisible(false) className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
                 </button></div>
               </div>
