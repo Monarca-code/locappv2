@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, CarFront, Footprints, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -200,6 +200,7 @@ export function FullscreenMap({
           }}
           userLocation={geo.position}
           onLocateUser={geo.locate}
+          onStartRoute={startRouting}
           fitToMarkers={!initialSelectedId}
         />
 
@@ -232,7 +233,7 @@ export function FullscreenMap({
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={routing ? () => setRouteMode((mode) => mode === "foot" ? "driving" : "foot") : startRouting} className="rounded-lg border border-border/70 bg-background p-2 text-highlight shadow-sm" aria-label={routing ? (routeMode === "foot" ? "Mudar para automóvel" : "Mudar para pedestre") : "Traçar rota"} title={routing ? (routeMode === "foot" ? "Automóvel" : "Pedestre") : "Traçar rota"}>{routing ? (routeMode === "foot" ? <Footprints className="h-4 w-4"/> : <CarFront className="h-4 w-4"/>) : <Navigation className="h-4 w-4"/>}</button><button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={() => setPanelVisible(false) className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
                 </button></div>
               </div>
