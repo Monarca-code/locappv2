@@ -87,13 +87,33 @@ export default function LeafletMap({
       rotateControl: false,
       shiftKeyRotate: false,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    // Primary OSM tiles with an automatic Carto fallback. A tile-server outage
+    // must not leave the whole map blank.
+    const primaryTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       maxNativeZoom: 19,
       detectRetina: false,
+      updateWhenIdle: true,
+      keepBuffer: 3,
       className: "locapp-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
+    let tileErrors = 0;
+    let usingFallbackTiles = false;
+    primaryTiles.on("tileerror", () => {
+      tileErrors += 1;
+      if (usingFallbackTiles || tileErrors < 3) return;
+      usingFallbackTiles = true;
+      m.removeLayer(primaryTiles);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        maxZoom: 20,
+        detectRetina: true,
+        updateWhenIdle: true,
+        keepBuffer: 3,
+        className: "locapp-tiles",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      }).addTo(m);
+    });
     m.on("click", (e: L.LeafletMouseEvent) => mapClickRef.current?.(e.latlng.lat, e.latlng.lng));
     layer.current = L.layerGroup().addTo(m);
     const syncMarkerVisibility = () => {
@@ -118,10 +138,12 @@ export default function LeafletMap({
     m.on("dragstart", () => (userMoved.current = true));
     el.current.addEventListener("wheel", () => (userMoved.current = true), { passive: true });
     const ro = new ResizeObserver(() => {
-      m.invalidateSize();
+      m.invalidateSize({ pan: false });
       if (boundsRef.current && !userMoved.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
     });
     ro.observe(el.current);
+    // Fullscreen dialogs can finish their first layout one frame after mount.
+    requestAnimationFrame(() => m.invalidateSize({ pan: false }));
     return () => {
       ro.disconnect();
       m.remove();
