@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
-import { CarFront, Compass, Footprints, Minus, Plus, RotateCw } from "lucide-react";
+import { CarFront, Compass, Footprints, Minus, Plus, RotateCw, Route as RouteIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,7 @@ export default function LeafletMap({
   userLocation,
   onOrientationMessage,
   onLocateUser,
+  onStartRoute,
   fitToMarkers = false,
   onMapClick,
   className,
@@ -437,6 +438,18 @@ export default function LeafletMap({
           }}>
             <Compass />
           </Button>
+          {onStartRoute && (
+            <Button
+              type="button"
+              variant="hero"
+              size="icon"
+              aria-label="Traçar rota até ao estabelecimento selecionado"
+              title="Traçar rota"
+              onClick={onStartRoute}
+            >
+              <RouteIcon />
+            </Button>
+          )}
           {route && onRouteModeChange && (
             <Button
               type="button"
