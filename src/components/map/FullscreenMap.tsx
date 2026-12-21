@@ -6,7 +6,7 @@ import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useGeolocation } from "@/hooks/use-geolocation";
-import { atmCashStatusLabel, distanceKm, formatDateTime, hasCoords, type PublicVendor } from "@/lib/locapp";
+import { atmCashStatusLabel, categoryInfo, distanceKm, formatDateTime, hasCoords, type PublicVendor } from "@/lib/locapp";
 import { businessProfile } from "@/lib/business-profiles";
 import { cn } from "@/lib/utils";
 import { useSignedUrls } from "@/lib/media";
@@ -280,7 +280,7 @@ export function FullscreenMap({
                 </div>
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" className="text-[10px]">{businessProfile(vendor.category).key === "atm" ? "ATM" : businessProfile(vendor.category).item}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{categoryInfo(vendor.category).singular}</Badge>
                     {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
                   </div>
                   <h3 className="line-clamp-2 break-words font-display text-base font-semibold leading-tight tracking-tight">{vendor.business_name}</h3>
@@ -341,7 +341,7 @@ export function FullscreenMap({
                 <section className="mt-4 border-t border-border/60 pt-3">
                   <div className="mb-2.5 flex items-end justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-semibold tracking-tight">Mais {businessProfile(vendor.category).key === "atm" ? "ATM" : "estabelecimentos"} deste tipo</h4>
+                      <h4 className="text-sm font-semibold tracking-tight">Mais opções semelhantes</h4>
                       <p className="mt-0.5 text-[11px] text-muted-foreground">Outras opções na mesma categoria</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-surface-raised px-2 py-1 text-[10px] font-medium text-muted-foreground">{relatedVendors.length} locais</span>
@@ -360,7 +360,7 @@ export function FullscreenMap({
                             ? <img src={relatedImagesSigned.data[item.image_url]} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                             : <div className="flex h-full w-full items-center justify-center text-highlight/80"><Building2 className="h-7 w-7" /></div>}
                           <span className="absolute bottom-1.5 left-1.5 rounded-full border border-white/20 bg-background/90 px-1.5 py-0.5 text-[9px] font-medium text-foreground shadow-sm backdrop-blur">
-                            {businessProfile(item.category).key === "atm" ? atmCashStatusLabel(item.atm_cash_status) : item.business_type || businessProfile(item.category).key}
+                            {categoryInfo(item.category).singular}
                           </span>
                         </div>
                         <div className="p-2.5">
