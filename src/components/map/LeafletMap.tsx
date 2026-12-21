@@ -75,6 +75,7 @@ export default function LeafletMap({
   mapClickRef.current = onMapClick;
   const boundsRef = useRef<L.LatLngBounds | null>(null);
   const routeLayer = useRef<L.LayerGroup | null>(null);
+  const routeHasBeenFramedRef = useRef(false);
   const routeInfoRef = useRef(onRouteInfo);
   routeInfoRef.current = onRouteInfo;
   const userMoved = useRef(false);
@@ -180,20 +181,22 @@ export default function LeafletMap({
       marker.addTo(g);
       pts.push([mk.lat, mk.lng]);
     }
-    boundsRef.current = fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
-    if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
-    else if (fitToMarkers && !selectedId) m.setView(pts[0] ?? center, pts.length ? 15 : zoom);
-  }, [markers, selectedId, fitToMarkers]);
+    boundsRef.current = !hasRoute && fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
+    if (!hasRoute) {
+      if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
+      else if (fitToMarkers && !selectedId) m.setView(pts[0] ?? center, pts.length ? 15 : zoom);
+    }
+  }, [markers, selectedId, fitToMarkers, hasRoute]);
 
   useEffect(() => {
     const m = map.current;
-    if (!m || !selectedId) return;
+    if (!m || !selectedId || hasRoute) return;
     const mk = markers.find((x) => x.id === selectedId);
     if (mk) {
       userMoved.current = true;
       m.flyTo([mk.lat, mk.lng], Math.max(m.getZoom(), ESTABLISHMENT_MARKERS_MIN_ZOOM), { duration: 0.8 });
     }
-  }, [selectedId, markers]);
+  }, [selectedId, markers, hasRoute]);
 
   useEffect(() => {
     const m = map.current;
@@ -311,6 +314,7 @@ export default function LeafletMap({
     const controller = new AbortController();
 
     if (!stableRoute) {
+      routeHasBeenFramedRef.current = false;
       g.clearLayers();
       routeLinesRef.current = [];
       routeOptionsRef.current = [];
@@ -343,8 +347,12 @@ export default function LeafletMap({
       if (selectedLine && selectedOption) {
         selectedLine.setStyle({ color: "#1769d2", weight: 7, opacity: 1 });
         selectedLine.bringToFront();
-        userMoved.current = true;
-        m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
+        // Frame the route only once when route guidance starts. GPS refreshes and
+        // alternative-route changes must never pull the user's map viewport back.
+        if (!routeHasBeenFramedRef.current) {
+          routeHasBeenFramedRef.current = true;
+          m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
+        }
         routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
       }
     };
@@ -428,7 +436,10 @@ export default function LeafletMap({
         routeLinesRef.current = [];
         routeOptionsRef.current = [];
         onRouteOptions?.([]);
-        m.fitBounds(L.latLngBounds([stableRoute.from, stableRoute.to]), { padding: [70, 70] });
+        if (!routeHasBeenFramedRef.current) {
+          routeHasBeenFramedRef.current = true;
+          m.fitBounds(L.latLngBounds([stableRoute.from, stableRoute.to]), { padding: [70, 70] });
+        }
         routeInfoRef.current?.(null, "Não foi possível calcular percursos pelas ruas. A linha directa é apenas uma referência.");
       });
     return () => { cancelled = true; controller.abort(); };
@@ -452,7 +463,7 @@ export default function LeafletMap({
     const selectedLine = routeLinesRef.current[selectedIndex];
     const selectedOption = routeOptionsRef.current[selectedIndex];
     if (selectedLine && selectedOption) {
-      m.fitBounds(selectedLine.getBounds(), { padding: [70, 70], maxZoom: 17 });
+      // Switching alternatives changes only the highlighted line, not the map viewport.
       routeInfoRef.current?.({ distanceM: selectedOption.distanceM, durationS: selectedOption.durationS });
     }
   }, [routeSelectedIndex, routeKey]);
