@@ -78,7 +78,7 @@ function Establishments() {
       </div>
 
       {/* Category chips */}
-      <div className="scrollbar-none rail-fade -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-8 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrar por área">
+      <div className="relative z-20 scrollbar-none rail-fade -mx-4 mt-6 mb-2 flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:mt-8 sm:mb-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrar por área">
         <Chip active={!search.categoria} onClick={() => navigate({ search: (s) => ({ ...s, categoria: undefined }) })}>
           Todos <span className="text-xs opacity-70">{stats.vendors}</span>
         </Chip>
@@ -92,7 +92,7 @@ function Establishments() {
       </div>
 
       <form
-        className="bg-panel mt-4 flex flex-col gap-3 rounded-3xl border border-border p-3 md:flex-row md:items-center"
+        className="bg-panel relative z-10 mt-0 flex flex-col gap-3 rounded-3xl border border-border p-3 md:mt-4 md:flex-row md:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           navigate({ search: (s) => ({ ...s, q: term.trim() || undefined }) });
