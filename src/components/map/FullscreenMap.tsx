@@ -224,7 +224,7 @@ export function FullscreenMap({
           fitToMarkers={!initialSelectedId}
         />
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:px-2 sm:pb-0">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-end justify-center px-0 pb-[env(safe-area-inset-bottom)] pt-0 sm:bottom-4 sm:px-2 sm:pb-0">
           <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] flex flex-col sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
             <div className="order-2 flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
               <Search className="h-4 w-4 shrink-0 text-highlight" />
