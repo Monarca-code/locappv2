@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Loader2, MapPin, Navigation, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, Loader2, MapPin, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -201,6 +201,7 @@ export function FullscreenMap({
           }}
           userLocation={geo.position}
           onLocateUser={geo.locate}
+          onStartRoute={vendor && hasCoords(vendor) ? startRouting : undefined}
           fitToMarkers={!initialSelectedId}
         />
 
@@ -256,7 +257,7 @@ export function FullscreenMap({
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
                   <h3 className="truncate font-display text-base font-semibold tracking-tight">{vendor.business_name}</h3>
-                  {panelLevel > 0 && vendor.business_type && <p className="text-xs text-highlight/90">{vendor.business_type}</p>}
+                  {panelLevel > 0 && vendor.business_type && <p className="line-clamp-1 break-words text-xs text-highlight/90">{vendor.business_type}</p>}
                   {panelLevel > 0 && businessProfile(vendor.category).key === "atm" && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
@@ -272,11 +273,11 @@ export function FullscreenMap({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              {panelLevel > 0 && vendor.description && <p className="mt-2 text-sm text-muted-foreground">{vendor.description}</p>}
+              {panelLevel > 0 && vendor.description && <p className="mt-2 line-clamp-2 break-words text-[13px] leading-5 text-muted-foreground">{vendor.description}</p>}
               {panelLevel > 0 && gallery.length > 0 && <div className="mt-2 grid grid-cols-3 gap-2">{gallery.map((path) => <button key={path} type="button" onClick={() => setExpandedImage(gallerySigned.data?.[path] ?? null)} className="overflow-hidden rounded-lg" aria-label="Ampliar fotografia"><img src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full object-cover"/></button>)}</div>}
               {panelLevel > 0 && <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
-                {[vendor.address, vendor.municipality].filter(Boolean).join(" — ") || "Morada não indicada"}
+                <span className="line-clamp-2 min-w-0 break-words">{[vendor.address, vendor.municipality].filter(Boolean).join(" — ") || "Morada não indicada"}</span>
                 {geo.position && hasCoords(vendor) && (
                   <span className="ml-auto shrink-0 font-semibold text-foreground">
                     {distanceKm(geo.position, [vendor.latitude, vendor.longitude]).toFixed(1)} km
@@ -301,11 +302,6 @@ export function FullscreenMap({
                     {businessProfile(vendor.category).canPublishItems ? "Ver produtos" : "Ver estabelecimento"} <ArrowUpRight />
                   </Link>
                 </Button>
-                {hasCoords(vendor) && (
-                  <Button variant={routing ? "hero" : "glass"} size="sm" onClick={routing ? () => setRouting(false) : startRouting}>
-                    <Navigation /> {routing ? "Parar rota" : "Rota"}
-                  </Button>
-                )}
                 {vendor.phone && (
                   <Button variant="glass" size="sm" className={panelLevel === 2 ? "" : "hidden"} asChild>
                     <a href={`tel:${vendor.phone}`}>
