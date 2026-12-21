@@ -142,8 +142,8 @@ export function FullscreenMap({
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
           </div>
         )}
-        <div className="absolute left-1/2 top-3 z-[620] hidden w-[min(94vw,520px)] -translate-x-1/2 sm:block">
-          <div className="flex h-11 items-center gap-2 rounded-2xl border border-border bg-background/95 px-3 shadow-lg backdrop-blur">
+        <div className="absolute left-1/2 top-3 z-[620] hidden w-[min(94vw,520px)] -translate-x-1/2 flex-col sm:flex">
+          <div className="order-2 flex h-11 items-center gap-2 rounded-2xl border border-border bg-background/95 px-3 shadow-lg backdrop-blur">
             <Search className="h-4 w-4 shrink-0 text-highlight" />
             <input
               value={mapQuery}
@@ -156,7 +156,7 @@ export function FullscreenMap({
             {mapQuery && <button type="button" onClick={() => setMapQuery("")} aria-label="Limpar pesquisa" className="rounded-md p-1 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>}
           </div>
           {mapSuggestions.length > 0 && (
-            <div className="mt-1 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur">
+            <div className="order-1 mb-1 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur">
               {mapSuggestions.map((item) => (
                 <button
                   key={item.id}
@@ -179,7 +179,7 @@ export function FullscreenMap({
             </div>
           )}
           {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && (
-            <p className="mt-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
+            <p className="order-1 mb-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
           )}
         </div>
         <MapView
@@ -206,14 +206,14 @@ export function FullscreenMap({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex justify-center px-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:px-2 sm:pb-0">
-          <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
-            <div className="flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
+          <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] flex flex-col sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
+            <div className="order-2 flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
               <Search className="h-4 w-4 shrink-0 text-highlight" />
               <input value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Pesquisar no Locapp" aria-label="Pesquisar estabelecimento no mapa" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               {mapQuery && <button type="button" onClick={() => setMapQuery("")} aria-label="Limpar pesquisa" className="rounded-md p-1 text-muted-foreground"><X className="h-4 w-4" /></button>}
             </div>
-            {mapSuggestions.length > 0 && <div className="mb-2 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur-2xl">{mapSuggestions.map((item) => <button key={item.id} type="button" onClick={() => { setSelected(item.id); setPanelVisible(true); setPanelLevel(1); setRouting(false); setMapQuery(""); }} className="flex w-full items-center gap-2 border-b border-border/60 px-3 py-3 text-left last:border-0"><MapPin className="h-4 w-4 shrink-0 text-highlight"/><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.business_name}</span></button>)}</div>}
-            {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
+            {mapSuggestions.length > 0 && <div className="order-1 mb-2 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur-2xl">{mapSuggestions.map((item) => <button key={item.id} type="button" onClick={() => { setSelected(item.id); setPanelVisible(true); setPanelLevel(1); setRouting(false); setMapQuery(""); }} className="flex w-full items-center gap-2 border-b border-border/60 px-3 py-3 text-left last:border-0"><MapPin className="h-4 w-4 shrink-0 text-highlight"/><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.business_name}</span></button>)}</div>}
+            {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="order-1 mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
           </div>
           {vendor && panelVisible && (
             <aside onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y", ...(panelDragHeight !== null ? { maxHeight: `${panelDragHeight}px`, transition: "none" } : {}) }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelDragHeight !== null ? "" : panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
