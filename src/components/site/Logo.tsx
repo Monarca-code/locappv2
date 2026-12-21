@@ -9,7 +9,7 @@ export function LogoMark({ className }: { className?: string }) {
     <img
       src="/locapp-logo.png"
       alt="Locapp"
-      className={cn("h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9", className)}
+      className={cn("h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11", className)}
       width={48}
       height={48}
     />
@@ -19,9 +19,9 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark className="h-8 w-8 sm:h-9 sm:w-9" />
+      <LogoMark className="h-10 w-10 sm:h-11 sm:w-11" />
       <span className="flex min-w-0 flex-col leading-none">
-        <span className="font-display text-[1.25rem] font-extrabold tracking-tight text-foreground sm:text-[1.4rem]">
+        <span className="font-display text-[1.45rem] font-extrabold tracking-tight text-foreground sm:text-[1.65rem]">
           Locapp
         </span>
         {!compact && (
