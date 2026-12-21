@@ -30,7 +30,9 @@ export function FullscreenMap({
   const [mapQuery, setMapQuery] = useState("");
   const [panelVisible, setPanelVisible] = useState(true);
   const [panelExpanded, setPanelExpanded] = useState(false);
-  const touchStartY = useRef<number | null>(null);
+  const [panelDragHeight, setPanelDragHeight] = useState<number | null>(null);
+  const panelDragRef = useRef<{ pointerId: number; startY: number; startHeight: number } | null>(null);
+  const panelDidDragRef = useRef(false);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
   const [routeMode, setRouteMode] = useState<"foot" | "driving">("driving");
@@ -202,8 +204,43 @@ export function FullscreenMap({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[500] flex justify-center px-2 pb-0 pt-2">
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 35) setPanelExpanded(true); if (delta < -35) setPanelExpanded(false); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md translate-y-0 rounded-2xl border border-border px-3 pt-1.5 pb-2 transition-all duration-200", panelExpanded ? "max-h-[min(68dvh,600px)] overflow-y-auto" : "max-h-[104px] overflow-hidden")}>
-              <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] text-muted-foreground" onClick={() => setPanelExpanded((v) => !v)} aria-expanded={panelExpanded}><span className="h-1 w-10 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
+            <aside onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y", ...(panelDragHeight !== null ? { maxHeight: `${panelDragHeight}px`, transition: "none" } : {}) }} className={cn("bg-panel shadow-card pointer-events-auto w-full max-w-md translate-y-0 rounded-2xl border border-border px-3 pt-1.5 pb-2 transition-[max-height] duration-200", panelExpanded ? "max-h-[min(68dvh,600px)] overflow-y-auto" : "max-h-[104px] overflow-hidden")}>
+              <button
+                type="button"
+                className="mx-auto mb-2 flex w-full touch-none flex-col items-center gap-1 text-[11px] text-muted-foreground select-none"
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const aside = event.currentTarget.closest("aside");
+                  if (!aside) return;
+                  panelDragRef.current = { pointerId: event.pointerId, startY: event.clientY, startHeight: aside.getBoundingClientRect().height };
+                  panelDidDragRef.current = false;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                  const drag = panelDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  const maxHeight = Math.min(window.innerHeight * 0.68, 600);
+                  const nextHeight = Math.min(maxHeight, Math.max(104, drag.startHeight + drag.startY - event.clientY));
+                  if (Math.abs(event.clientY - drag.startY) > 3) panelDidDragRef.current = true;
+                  setPanelDragHeight(nextHeight);
+                }}
+                onPointerUp={(event) => {
+                  const drag = panelDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  const maxHeight = Math.min(window.innerHeight * 0.68, 600);
+                  const nextHeight = Math.min(maxHeight, Math.max(104, drag.startHeight + drag.startY - event.clientY));
+                  if (panelDidDragRef.current) setPanelExpanded(nextHeight >= Math.max(180, maxHeight * 0.48));
+                  panelDragRef.current = null;
+                  setPanelDragHeight(null);
+                }}
+                onPointerCancel={() => { panelDragRef.current = null; setPanelDragHeight(null); }}
+                onClick={() => {
+                  if (panelDidDragRef.current) { panelDidDragRef.current = false; return; }
+                  setPanelExpanded((value) => !value);
+                }}
+                aria-expanded={panelExpanded}
+              ><span className="h-1 w-10 rounded-full bg-muted-foreground/40"/>{panelExpanded ? "Recolher informações" : "Puxe para ver informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
