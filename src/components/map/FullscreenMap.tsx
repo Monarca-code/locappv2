@@ -46,7 +46,7 @@ export function FullscreenMap({
 
   function startRouting() {
     setPanelVisible(true);
-    setPanelLevel(2);
+    // Starting a route must not expand or reposition the information sheet.
     setRouting(true);
     setRouteInfo(null);
     setRouteOptions([]);
@@ -224,7 +224,7 @@ export function FullscreenMap({
           fitToMarkers={!initialSelectedId}
         />
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-end justify-center px-0 pb-[env(safe-area-inset-bottom)] pt-0 sm:bottom-4 sm:px-2 sm:pb-0">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-end justify-center px-0 pb-[env(safe-area-inset-bottom)] pt-0 sm:bottom-0 sm:px-0 sm:pb-0">
           <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] flex flex-col sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
             <div className="order-2 flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
               <Search className="h-4 w-4 shrink-0 text-highlight" />
@@ -235,7 +235,7 @@ export function FullscreenMap({
             {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="order-1 mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
           </div>
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y", ...(panelDragHeight !== null ? { maxHeight: `${panelDragHeight}px`, transition: "none" } : {}) }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelDragHeight !== null ? "" : panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[190px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
+            <aside onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y", ...(panelDragHeight !== null ? { maxHeight: `${panelDragHeight}px`, transition: "none" } : {}) }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none sm:pt-2 sm:pb-3 sm:shadow-card", panelDragHeight !== null ? "" : panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[190px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
               <button
                 type="button"
                 className="mx-auto mb-2 flex w-full touch-none select-none flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground"
