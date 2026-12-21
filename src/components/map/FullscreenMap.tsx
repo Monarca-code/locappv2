@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Loader2, MapPin, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, Building2, Loader2, MapPin, Phone, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -116,6 +116,25 @@ export function FullscreenMap({
   const vendor = vendors.find((v) => v.id === selected) ?? null;
   const gallery = vendor?.gallery_urls ?? [];
   const gallerySigned = useSignedUrls(gallery);
+  const vendorImagePaths = useMemo(() => vendor?.image_url ? [vendor.image_url] : [], [vendor?.image_url]);
+  const vendorImageSigned = useSignedUrls(vendorImagePaths);
+  const relatedVendors = useMemo(() => {
+    if (!vendor) return [];
+    return vendors
+      .filter((item) => item.id !== vendor.id && businessProfile(item.category).key === businessProfile(vendor.category).key)
+      .sort((a, b) => {
+        if (!geo.position) return a.business_name.localeCompare(b.business_name, "pt");
+        const aDistance = hasCoords(a) ? distanceKm(geo.position, [a.latitude, a.longitude]) : Number.POSITIVE_INFINITY;
+        const bDistance = hasCoords(b) ? distanceKm(geo.position, [b.latitude, b.longitude]) : Number.POSITIVE_INFINITY;
+        return aDistance - bDistance;
+      })
+      .slice(0, 6);
+  }, [vendors, vendor, geo.position]);
+  const relatedImagePaths = useMemo(
+    () => relatedVendors.map((item) => item.image_url).filter((value): value is string => Boolean(value)),
+    [relatedVendors],
+  );
+  const relatedImagesSigned = useSignedUrls(relatedImagePaths);
   const route =
     routing && geo.position && vendor && hasCoords(vendor)
       ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
@@ -253,26 +272,34 @@ export function FullscreenMap({
                 }}
                 aria-expanded={panelLevel === 2}
               ><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelLevel === 2 ? "Recolher informações" : panelLevel === 1 ? "Puxe para ver informações" : "Abrir informações"}</button>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
-                  <h3 className="truncate font-display text-base font-semibold tracking-tight">{vendor.business_name}</h3>
-                  {panelLevel > 0 && vendor.business_type && <p className="line-clamp-1 break-words text-xs text-highlight/90">{vendor.business_type}</p>}
-                  {panelLevel > 0 && businessProfile(vendor.category).key === "atm" && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
-                        {atmCashStatusLabel(vendor.atm_cash_status)}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at, vendor.timezone)}` : "Ainda sem confirmação"}
-                      </span>
-                    </div>
-                  )}
+              <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-background/55 p-3 shadow-sm">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br from-primary/15 via-surface-raised to-highlight/10">
+                  {vendor.image_url && vendorImageSigned.data?.[vendor.image_url]
+                    ? <img src={vendorImageSigned.data[vendor.image_url]} alt={`Imagem de ${vendor.business_name}`} className="h-full w-full object-cover" />
+                    : <div className="flex h-full w-full items-center justify-center text-highlight"><Building2 className="h-6 w-6" /></div>}
                 </div>
-                <button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground hover:text-foreground" aria-label="Fechar detalhes">
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" className="text-[10px]">{businessProfile(vendor.category).key === "atm" ? "ATM" : businessProfile(vendor.category).item}</Badge>
+                    {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
+                  </div>
+                  <h3 className="line-clamp-2 break-words font-display text-base font-semibold leading-tight tracking-tight">{vendor.business_name}</h3>
+                  {panelLevel > 0 && vendor.business_type && <p className="mt-1 line-clamp-1 break-words text-xs text-highlight/90">{vendor.business_type}</p>}
+                </div>
+                <button type="button" onClick={() => setPanelVisible(false)} className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-surface-raised hover:text-foreground" aria-label="Fechar detalhes">
                   <X className="h-4 w-4" />
                 </button>
               </div>
+              {panelLevel > 0 && businessProfile(vendor.category).key === "atm" && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-surface-raised/80 px-3 py-2">
+                  <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
+                    {atmCashStatusLabel(vendor.atm_cash_status)}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {vendor.atm_cash_checked_at ? `Confirmado em ${formatDateTime(vendor.atm_cash_checked_at, vendor.timezone)}` : "Ainda sem confirmação"}
+                  </span>
+                </div>
+              )}
               {panelLevel > 0 && vendor.description && <p className="mt-2 line-clamp-2 break-words text-[13px] leading-5 text-muted-foreground">{vendor.description}</p>}
               {panelLevel > 0 && gallery.length > 0 && <div className="mt-2 grid grid-cols-3 gap-2">{gallery.map((path) => <button key={path} type="button" onClick={() => setExpandedImage(gallerySigned.data?.[path] ?? null)} className="overflow-hidden rounded-lg" aria-label="Ampliar fotografia"><img src={gallerySigned.data?.[path] ?? ""} alt={`Fotografia de ${vendor.business_name}`} className="aspect-[4/3] w-full object-cover"/></button>)}</div>}
               {panelLevel > 0 && <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
@@ -310,6 +337,50 @@ export function FullscreenMap({
                   </Button>
                 )}
               </div>
+              {panelLevel === 2 && relatedVendors.length > 0 && (
+                <section className="mt-4 border-t border-border/60 pt-3">
+                  <div className="mb-2.5 flex items-end justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-semibold tracking-tight">Mais {businessProfile(vendor.category).key === "atm" ? "ATM" : "estabelecimentos"} deste tipo</h4>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">Outras opções na mesma categoria</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-surface-raised px-2 py-1 text-[10px] font-medium text-muted-foreground">{relatedVendors.length} locais</span>
+                  </div>
+                  <div className="-mx-1 grid grid-cols-2 gap-2 px-1">
+                    {relatedVendors.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => { setSelected(item.id); setPanelVisible(true); setPanelLevel(2); setRouting(false); setRouteInfo(null); setRouteOptions([]); }}
+                        className="group min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background/75 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        aria-label={`Ver ${item.business_name} no mapa`}
+                      >
+                        <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/10 via-surface-raised to-highlight/10">
+                          {item.image_url && relatedImagesSigned.data?.[item.image_url]
+                            ? <img src={relatedImagesSigned.data[item.image_url]} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                            : <div className="flex h-full w-full items-center justify-center text-highlight/80"><Building2 className="h-7 w-7" /></div>}
+                          <span className="absolute bottom-1.5 left-1.5 rounded-full border border-white/20 bg-background/90 px-1.5 py-0.5 text-[9px] font-medium text-foreground shadow-sm backdrop-blur">
+                            {businessProfile(item.category).key === "atm" ? atmCashStatusLabel(item.atm_cash_status) : item.business_type || businessProfile(item.category).key}
+                          </span>
+                        </div>
+                        <div className="p-2.5">
+                          <p className="line-clamp-1 text-xs font-semibold leading-4 text-foreground">{item.business_name}</p>
+                          <p className="mt-1 flex items-center gap-1 text-[10px] leading-4 text-muted-foreground">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span className="line-clamp-1 min-w-0">{item.municipality || item.province || item.country_name || "Localização não indicada"}</span>
+                          </p>
+                          {geo.position && hasCoords(item) && <p className="mt-1 text-[10px] font-medium text-highlight">{distanceKm(geo.position, [item.latitude, item.longitude]).toFixed(1)} km de distância</p>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {panelLevel === 2 && relatedVendors.length === 0 && (
+                <section className="mt-4 border-t border-border/60 pt-3">
+                  <p className="text-xs text-muted-foreground">Ainda não existem outros estabelecimentos desta categoria nesta área.</p>
+                </section>
+              )}
               <p className="mt-3 border-t border-border/60 pt-2 text-center text-[9px] leading-4 text-muted-foreground">
                 Mapa © colaboradores do OpenStreetMap · CARTO
               </p>
