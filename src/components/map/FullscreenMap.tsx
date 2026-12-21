@@ -30,7 +30,9 @@ export function FullscreenMap({
   const [mapQuery, setMapQuery] = useState("");
   const [panelVisible, setPanelVisible] = useState(true);
   const [panelLevel, setPanelLevel] = useState<0 | 1 | 2>(1);
-  const touchStartY = useRef<number | null>(null);
+  const [panelDragHeight, setPanelDragHeight] = useState<number | null>(null);
+  const panelDragRef = useRef<{ pointerId: number; startY: number; startHeight: number } | null>(null);
+  const panelDidDragRef = useRef(false);
   const geo = useGeolocation();
   const [routing, setRouting] = useState(false);
   const [routeMode, setRouteMode] = useState<"foot" | "driving">("driving");
@@ -213,8 +215,43 @@ export function FullscreenMap({
             {normalizedMapQuery.length >= 2 && mapSuggestions.length === 0 && <p className="mb-2 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>}
           </div>
           {vendor && panelVisible && (
-            <aside onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => { e.stopPropagation(); touchStartY.current = e.touches[0]?.clientY ?? null; }} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => { e.stopPropagation(); const delta = (touchStartY.current ?? e.changedTouches[0]?.clientY ?? 0) - (e.changedTouches[0]?.clientY ?? 0); if (delta > 55) setPanelLevel((level) => level === 0 ? 1 : 2); if (delta < -55) setPanelLevel((level) => level === 2 ? 1 : 0); touchStartY.current = null; }} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y" }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
-              <button type="button" className="mx-auto mb-2 flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground" onClick={() => setPanelLevel((level) => level === 2 ? 1 : level === 1 ? 2 : 1)} aria-expanded={panelLevel === 2}><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelLevel === 2 ? "Recolher informações" : panelLevel === 1 ? "Puxe para ver informações" : "Abrir informações"}</button>
+            <aside onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} style={{ touchAction: "pan-y", ...(panelDragHeight !== null ? { maxHeight: `${panelDragHeight}px`, transition: "none" } : {}) }} className={cn("bg-panel/95 shadow-[0_-12px_45px_rgba(0,0,0,0.18)] pointer-events-auto w-[calc(100%-12px)] max-w-none translate-y-0 rounded-t-[1.6rem] border border-border/80 px-4 pt-3 pb-4 backdrop-blur-2xl transition-[max-height,transform] duration-200 sm:w-full sm:max-w-lg sm:rounded-2xl sm:pt-2 sm:pb-3 sm:shadow-card", panelDragHeight !== null ? "" : panelLevel === 2 ? "max-h-[min(86dvh,780px)] overflow-y-auto" : panelLevel === 1 ? "max-h-[260px] overflow-y-auto sm:max-h-[112px] sm:overflow-hidden" : "max-h-[68px] overflow-hidden")}>
+              <button
+                type="button"
+                className="mx-auto mb-2 flex w-full touch-none select-none flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground"
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const aside = event.currentTarget.closest("aside");
+                  if (!aside) return;
+                  panelDragRef.current = { pointerId: event.pointerId, startY: event.clientY, startHeight: aside.getBoundingClientRect().height };
+                  panelDidDragRef.current = false;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                  const drag = panelDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  const maxHeight = Math.min(window.innerHeight * 0.86, 780);
+                  const nextHeight = Math.min(maxHeight, Math.max(68, drag.startHeight + drag.startY - event.clientY));
+                  if (Math.abs(event.clientY - drag.startY) > 3) panelDidDragRef.current = true;
+                  setPanelDragHeight(nextHeight);
+                }}
+                onPointerUp={(event) => {
+                  const drag = panelDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  const maxHeight = Math.min(window.innerHeight * 0.86, 780);
+                  const nextHeight = Math.min(maxHeight, Math.max(68, drag.startHeight + drag.startY - event.clientY));
+                  if (panelDidDragRef.current) setPanelLevel(nextHeight < 150 ? 0 : nextHeight < Math.min(420, maxHeight * 0.58) ? 1 : 2);
+                  panelDragRef.current = null;
+                  setPanelDragHeight(null);
+                }}
+                onPointerCancel={() => { panelDragRef.current = null; setPanelDragHeight(null); }}
+                onClick={() => {
+                  if (panelDidDragRef.current) { panelDidDragRef.current = false; return; }
+                  setPanelLevel((level) => level === 2 ? 1 : level === 1 ? 2 : 1);
+                }}
+                aria-expanded={panelLevel === 2}
+              ><span className="h-1 w-10 rounded-full bg-muted-foreground/45"/>{panelLevel === 2 ? "Recolher informações" : panelLevel === 1 ? "Puxe para ver informações" : "Abrir informações"}</button>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {vendor.is_demo && <Badge variant="demo" className="mb-1.5">Demonstração</Badge>}
