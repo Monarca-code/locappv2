@@ -73,12 +73,12 @@ export function VendorCard({
         )}
       </div>
 
-      <div className="mt-4 flex gap-2 sm:mt-5">
+      <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
         {onShowOnMap && (
           <button
             type="button"
             onClick={onShowOnMap}
-            className="flex-1 whitespace-nowrap rounded-xl border border-border px-2.5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-highlight/50 hover:bg-surface-raised"
+            className="min-w-0 flex-1 whitespace-normal rounded-xl border border-border px-2 py-2.5 text-center text-xs font-semibold leading-tight text-foreground transition-colors hover:border-highlight/50 hover:bg-surface-raised sm:text-sm"
           >
             Ver no mapa
           </button>
@@ -86,7 +86,7 @@ export function VendorCard({
         <Link
           to="/empresa/$id"
           params={{ id: vendor.id }}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-2.5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-normal rounded-xl bg-primary px-2 py-2.5 text-center text-xs font-semibold leading-tight text-primary-foreground transition-colors hover:bg-primary/90 sm:gap-1.5 sm:text-sm"
         >
           Ver detalhes <ArrowUpRight className="hidden h-4 w-4 min-[400px]:block" />
         </Link>
