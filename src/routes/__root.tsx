@@ -160,10 +160,12 @@ function NetworkStatusBanner() {
   const [online, setOnline] = useState(true);
   const [unstable, setUnstable] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const update = () => {
       setOnline(navigator.onLine);
+      setVisible(true);
       const connection = (navigator as Navigator & {
         connection?: { effectiveType?: string; downlink?: number; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
       }).connection;
@@ -183,12 +185,20 @@ function NetworkStatusBanner() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!visible) return;
+    const timeout = window.setTimeout(() => setVisible(false), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [visible, online, unstable]);
+
   async function reconnect() {
     setChecking(true);
     try {
       const response = await fetch("/", { method: "HEAD", cache: "no-store" });
       if (response.ok) {
         setOnline(true);
+        setUnstable(false);
+        setVisible(false);
         await queryClient.invalidateQueries();
       } else {
         setOnline(false);
@@ -200,7 +210,7 @@ function NetworkStatusBanner() {
     }
   }
 
-  if (online && !unstable) return null;
+  if (!visible || (online && !unstable)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-[100] flex justify-center md:top-20" aria-live="polite">
