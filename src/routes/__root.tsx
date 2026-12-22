@@ -161,10 +161,12 @@ function NetworkStatusBanner() {
   const [unstable, setUnstable] = useState(false);
   const [checking, setChecking] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [reconnected, setReconnected] = useState(false);
 
   useEffect(() => {
     const update = () => {
       setOnline(navigator.onLine);
+      setReconnected(false);
       setVisible(true);
       const connection = (navigator as Navigator & {
         connection?: { effectiveType?: string; downlink?: number; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
@@ -196,12 +198,15 @@ function NetworkStatusBanner() {
     try {
       const response = await fetch("/", { method: "HEAD", cache: "no-store" });
       if (response.ok) {
+        await queryClient.invalidateQueries();
         setOnline(true);
         setUnstable(false);
-        setVisible(false);
-        await queryClient.invalidateQueries();
+        setReconnected(true);
+        setVisible(true);
       } else {
         setOnline(false);
+        setReconnected(false);
+        setVisible(true);
       }
     } catch {
       setOnline(false);
@@ -210,19 +215,19 @@ function NetworkStatusBanner() {
     }
   }
 
-  if (!visible || (online && !unstable)) return null;
+  if (!visible || (online && !unstable && !reconnected)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-[100] flex justify-center md:top-20" aria-live="polite">
-      <div className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md ${online ? "border-amber-300 bg-amber-50/95 text-amber-950" : "border-red-300 bg-red-50/95 text-red-950"}`}>
-        {online ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
+      <div className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md ${reconnected ? "border-emerald-300 bg-emerald-50/95 text-emerald-950" : online ? "border-amber-300 bg-amber-50/95 text-amber-950" : "border-red-300 bg-red-50/95 text-red-950"}`}>
+        {reconnected ? <Wifi className="h-4 w-4 shrink-0" /> : online ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <p className="min-w-0 flex-1 text-xs font-medium leading-snug">
-          {online ? "A ligação está instável. Algumas informações podem demorar a carregar." : "Sem ligação à internet. Verifique a rede para continuar."}
+          {reconnected ? "Reconectado com sucesso! A ligação foi restabelecida." : online ? "A ligação está instável. Algumas informações podem demorar a carregar." : "Sem ligação à internet. Verifique a rede para continuar."}
         </p>
-        <button type="button" onClick={reconnect} disabled={checking} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-current/20 px-2 py-1.5 text-xs font-semibold disabled:opacity-60">
+        {!reconnected && <button type="button" onClick={reconnect} disabled={checking} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-current/20 px-2 py-1.5 text-xs font-semibold disabled:opacity-60">
           {checking ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
           {checking ? "A verificar" : "Reconectar"}
-        </button>
+        </button>}
       </div>
     </div>
   );
