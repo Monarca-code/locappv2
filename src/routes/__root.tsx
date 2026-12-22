@@ -16,8 +16,6 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
-import { MapView } from "@/components/map/MapView";
-import { vendorsQuery } from "@/lib/queries";
 
 function NotFoundComponent() {
   return (
@@ -154,33 +152,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SiteMapBackground() {
-  const { data: vendors = [] } = useQuery(vendorsQuery());
-  const markers = vendors
-    .filter((vendor) => vendor.latitude !== null && vendor.longitude !== null && Number.isFinite(vendor.latitude) && Number.isFinite(vendor.longitude))
-    .map((vendor) => ({
-    id: vendor.id,
-    lat: vendor.latitude as number,
-    lng: vendor.longitude as number,
-    title: vendor.business_name,
-    subtitle: vendor.municipality,
-    category: vendor.category,
-  }));
-
-  return (
-    <>
-      <MapView
-        className="fixed inset-0 z-0"
-        markers={markers}
-        interactive={false}
-        center={[20, 0]}
-        zoom={2}
-      />
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-background/25" aria-hidden="true" />
-    </>
-  );
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -188,7 +159,6 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <div className="relative isolate flex min-h-screen flex-col">
-          <SiteMapBackground />
           <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
           <main className="flex-1 pb-20 md:pb-0">
