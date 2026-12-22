@@ -31,31 +31,56 @@ const TABLE_IDS = {
   vendor_ratings: "vendor_ratings",
 } as const;
 
+const PUBLIC_ROWS_CACHE_TTL = 15_000;
+const publicRowsCache = new Map<keyof typeof TABLE_IDS, { expiresAt: number; rows: AppwriteRow[] }>();
+const publicRowsPending = new Map<keyof typeof TABLE_IDS, Promise<AppwriteRow[]>>();
+
+export function invalidatePublicRowsCache(tableName?: keyof typeof TABLE_IDS) {
+  if (tableName) publicRowsCache.delete(tableName);
+  else publicRowsCache.clear();
+}
+
 export async function listRows(tableName: keyof typeof TABLE_IDS): Promise<AppwriteRow[]> {
   config();
-  // TablesDB endpoints require the table ID. These IDs were verified in the Locapp database.
-  const tableId = TABLE_IDS[tableName];
-  const all: AppwriteRow[] = [];
-  const pageSize = 500;
-  for (let offset = 0; ; offset += pageSize) {
-    const url = new URL(`${endpoint()}/tablesdb/${databaseId()}/tables/${tableId}/rows`);
-    url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [pageSize] }));
-    url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
-    const response = await fetch(url, {
-      headers: { "X-Appwrite-Project": projectId(), "X-Appwrite-Key": apiKey(), "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error("Appwrite TablesDB error", tableId, response.status, detail.slice(0, 500));
-      throw new Error(`Appwrite não conseguiu ler a tabela ${tableId} (HTTP ${response.status}).`);
+  const cached = publicRowsCache.get(tableName);
+  if (cached && cached.expiresAt > Date.now()) return cached.rows;
+
+  const pending = publicRowsPending.get(tableName);
+  if (pending) return pending;
+
+  const request = (async () => {
+    // TablesDB endpoints require the table ID. These IDs were verified in the Locapp database.
+    const tableId = TABLE_IDS[tableName];
+    const all: AppwriteRow[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const url = new URL(`${endpoint()}/tablesdb/${databaseId()}/tables/${tableId}/rows`);
+      url.searchParams.append("queries[]", JSON.stringify({ method: "limit", values: [pageSize] }));
+      url.searchParams.append("queries[]", JSON.stringify({ method: "offset", values: [offset] }));
+      const response = await fetch(url, {
+        headers: { "X-Appwrite-Project": projectId(), "X-Appwrite-Key": apiKey(), "Content-Type": "application/json" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        console.error("Appwrite TablesDB error", tableId, response.status, detail.slice(0, 500));
+        throw new Error(`Appwrite não conseguiu ler a tabela ${tableId} (HTTP ${response.status}).`);
+      }
+      const payload = (await response.json()) as { rows?: AppwriteRow[] };
+      const rows = Array.isArray(payload.rows) ? payload.rows : [];
+      all.push(...rows);
+      if (rows.length < pageSize) break;
     }
-    const payload = (await response.json()) as { rows?: AppwriteRow[] };
-    const rows = Array.isArray(payload.rows) ? payload.rows : [];
-    all.push(...rows);
-    if (rows.length < pageSize) break;
+    publicRowsCache.set(tableName, { rows: all, expiresAt: Date.now() + PUBLIC_ROWS_CACHE_TTL });
+    return all;
+  })();
+
+  publicRowsPending.set(tableName, request);
+  try {
+    return await request;
+  } finally {
+    publicRowsPending.delete(tableName);
   }
-  return all;
 }
 
 export function isApprovedVendor(row: AppwriteRow): boolean {
