@@ -39,6 +39,9 @@ function EventsPage() {
   const events = useQuery({
     queryKey: ["public-events", user?.$id ?? "anonymous"],
     queryFn: async () => listPublicEvents({ data: user ? { jwt: await createAccessToken() } : {} }),
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const publish = useMutation({
     mutationFn: async () => {
@@ -63,11 +66,31 @@ function EventsPage() {
       const jwt = await createAccessToken();
       return voteForEvent({ data: { jwt, eventId } });
     },
-    onSuccess: (result) => {
-      toast.success(result.liked ? "Gostou deste evento." : "Gosto removido.");
-      qc.invalidateQueries({ queryKey: ["public-events"] });
+    onMutate: async (eventId) => {
+      const queryKey = ["public-events", user?.$id ?? "anonymous"] as const;
+      await qc.cancelQueries({ queryKey });
+      const previous = qc.getQueryData<any[]>(queryKey);
+      qc.setQueryData<any[]>(queryKey, (current) =>
+        current?.map((event) => event.id !== eventId ? event : {
+          ...event,
+          liked_by_me: !Boolean(event.liked_by_me),
+          votes_count: Math.max(0, Number(event.votes_count ?? 0) + (event.liked_by_me ? -1 : 1)),
+        }),
+      );
+      return { queryKey, previous };
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível atualizar o gosto."),
+    onSuccess: (result, eventId) => {
+      const queryKey = ["public-events", user?.$id ?? "anonymous"] as const;
+      qc.setQueryData<any[]>(queryKey, (current) =>
+        current?.map((event) => event.id === eventId
+          ? { ...event, liked_by_me: result.liked, votes_count: result.votes_count }
+          : event),
+      );
+    },
+    onError: (error, _eventId, context) => {
+      if (context?.previous) qc.setQueryData(context.queryKey, context.previous);
+      toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o gosto.");
+    },
   });
 
   function locate() {
@@ -122,10 +145,10 @@ function EventsPage() {
                 size="sm"
                 variant={event.liked_by_me ? "default" : "outline"}
                 aria-pressed={Boolean(event.liked_by_me)}
-                disabled={vote.isPending}
+                disabled={vote.isPending && vote.variables === event.id}
                 onClick={() => user ? vote.mutate(event.id) : navigate({to:"/auth",search:{modo:"entrar",redirect:"/eventos"}})}
               >
-                <ThumbsUp className={`mr-2 h-4 w-4 transition-transform duration-200 ${event.liked_by_me ? "fill-current animate-like-pop" : "animate-unlike-pop"}`} />
+                <ThumbsUp className={`mr-2 h-4 w-4 transition-transform duration-150 ease-out ${event.liked_by_me ? "fill-current" : ""} active:scale-90`} />
                 {event.liked_by_me ? "Gostei" : "Gostar"}
               </Button>
             </div>
