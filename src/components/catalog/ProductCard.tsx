@@ -42,7 +42,7 @@ export function ProductCard({ product, cheapest, compact = false, className }: {
         {product.price == null ? (
           <p className={cn("text-sm font-semibold text-foreground/75", compact ? "mt-1.5" : "mt-2.5 sm:mt-3")}>Preço sob consulta</p>
         ) : (
-          <p className={cn("font-display font-bold text-foreground", compact ? "mt-1.5 text-base" : "mt-2.5 text-lg sm:mt-3 sm:text-xl")}>{formatPrice(product.price, product.currency)}</p>
+          <p className={cn("min-w-0 max-w-full whitespace-normal break-words [overflow-wrap:anywhere] font-display font-bold leading-tight text-foreground", compact ? "mt-1.5 text-[clamp(0.9rem,4.2vw,1rem)]" : "mt-2.5 text-[clamp(1rem,4.5vw,1.25rem)] sm:mt-3 sm:text-xl")}>{formatPrice(product.price, product.currency)}</p>
         )}
         {product.vendor && (
           <Link
