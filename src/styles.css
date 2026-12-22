@@ -99,7 +99,7 @@
   --secondary: oklch(0.96 0.008 250);
   --secondary-foreground: oklch(0.3 0.085 254);
   --muted: oklch(0.96 0.008 250);
-  --muted-foreground: oklch(0.47 0.04 255);
+  --muted-foreground: oklch(0.39 0.045 255);
   --accent: oklch(0.95 0.025 245);
   --accent-foreground: oklch(0.392 0.118 252.1);
 
@@ -167,7 +167,7 @@
   --secondary: oklch(0.255 0.042 258);
   --secondary-foreground: oklch(0.955 0.01 250);
   --muted: oklch(0.255 0.042 258);
-  --muted-foreground: oklch(0.74 0.03 252);
+  --muted-foreground: oklch(0.8 0.025 252);
   --accent: oklch(0.28 0.05 252);
   --accent-foreground: oklch(0.9 0.04 245);
 
@@ -262,7 +262,7 @@
 
 /* Accent text: solid logo orange, like the tagline (no gradient text) */
 @utility text-gradient {
-  color: var(--brand-orange);
+  color: var(--brand-orange-text);
 }
 
 /* Primary action surface: solid strong blue */
