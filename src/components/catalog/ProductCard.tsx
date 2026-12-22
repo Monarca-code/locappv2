@@ -31,24 +31,24 @@ export function ProductCard({ product, cheapest, compact = false, className }: {
           {!product.available && <Badge variant="soon">Indisponível</Badge>}
         </div>
       </Link>
-      <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "p-2" : "p-3 sm:p-4")}>
-        {product.category && <p className={cn("truncate font-semibold uppercase tracking-wider text-highlight/90", compact ? "text-[10px]" : "text-[11px] sm:text-xs")}>{product.category}</p>}
-        <h3 className={cn("line-clamp-2 font-display font-semibold leading-snug text-foreground", compact ? "mt-0.5 text-[13px] leading-tight" : "mt-1 text-sm sm:text-base")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "p-1.5" : "p-3 sm:p-4")}>
+        {product.category && <p className={cn("truncate font-semibold uppercase tracking-wider text-highlight/90", compact ? "text-[9px] leading-tight" : "text-[11px] sm:text-xs")}>{product.category}</p>}
+        <h3 className={cn("line-clamp-2 font-display font-semibold leading-snug text-foreground", compact ? "mt-0.5 text-xs leading-tight" : "mt-1 text-sm sm:text-base")}>
           <Link to="/produto/$id" params={{ id: product.id }} className="transition hover:text-highlight">
             {product.name}
           </Link>
         </h3>
-        {product.brand && <p className={cn("truncate text-muted-foreground", compact ? "text-[11px]" : "text-xs sm:text-sm")}>{product.brand}</p>}
+        {product.brand && <p className={cn("truncate text-muted-foreground", compact ? "text-[10px] leading-tight" : "text-xs sm:text-sm")}>{product.brand}</p>}
         {product.price == null ? (
           <p className={cn("text-sm font-semibold text-foreground/75", compact ? "mt-1.5" : "mt-2.5 sm:mt-3")}>Preço sob consulta</p>
         ) : (
-          <p className={cn("min-w-0 max-w-full whitespace-normal break-words [overflow-wrap:anywhere] font-display font-bold leading-tight text-foreground", compact ? "mt-1.5 text-[clamp(0.9rem,4.2vw,1rem)]" : "mt-2.5 text-[clamp(1rem,4.5vw,1.25rem)] sm:mt-3 sm:text-xl")}>{formatPrice(product.price, product.currency)}</p>
+          <p className={cn("min-w-0 max-w-full whitespace-normal break-words [overflow-wrap:anywhere] font-display font-bold leading-tight text-foreground", compact ? "mt-1 text-[13px]" : "mt-2.5 text-[clamp(1rem,4.5vw,1.25rem)] sm:mt-3 sm:text-xl")}>{formatPrice(product.price, product.currency)}</p>
         )}
         {product.vendor && (
           <Link
             to="/empresa/$id"
             params={{ id: product.vendor.id }}
-            className={cn("flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground transition hover:text-highlight", compact ? "mt-1.5 text-[11px]" : "mt-2.5 sm:mt-3 sm:text-sm")}
+            className={cn("flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground transition hover:text-highlight", compact ? "mt-1 text-[10px] leading-tight" : "mt-2.5 sm:mt-3 sm:text-sm")}
           >
             <MapPin className={cn("shrink-0 text-highlight", compact ? "h-3 w-3" : "h-3.5 w-3.5")} />
             <span className="truncate">
@@ -58,7 +58,7 @@ export function ProductCard({ product, cheapest, compact = false, className }: {
           </Link>
         )}
         {formatDate(product.updated_at) && (
-          <p className={cn("mt-auto flex items-center gap-1.5 text-muted-foreground/80", compact ? "pt-1.5 text-[10px]" : "pt-3 text-[11px] sm:text-xs")} title="Data da última atualização">
+          <p className={cn("mt-auto flex items-center gap-1.5 text-muted-foreground/80", compact ? "pt-1 text-[9px] leading-tight" : "pt-3 text-[11px] sm:text-xs")} title="Data da última atualização">
             <Clock3 className="h-3 w-3 shrink-0" />
             <span className="truncate">
               <span className="hidden min-[400px]:inline">Atualizado a </span>
