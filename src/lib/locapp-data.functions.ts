@@ -435,8 +435,11 @@ export const moderateEvent = createServerFn({ method: "POST" })
 export const voteForEvent = createServerFn({ method: "POST" })
   .validator(z.object({ jwt: z.string().min(10), eventId: z.string().min(1) }))
   .handler(async ({ data }) => {
-    const userId = await authorize(data.jwt);
-    const event = await appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`) as Row;
+    // Validate identity and load the event concurrently to remove one network round-trip.
+    const [userId, event] = await Promise.all([
+      authorize(data.jwt),
+      appwrite(`/tablesdb/${config().database}/tables/events/rows/${encodeURIComponent(data.eventId)}`) as Promise<Row>,
+    ]);
     if (String(dataOf(event).status) !== "published") throw new Error("Este evento não está disponível para votação.");
 
     const existingVotes = await listEventVoteRows([
