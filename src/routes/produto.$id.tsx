@@ -126,8 +126,8 @@ function ProductPage() {
           <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">{product.name}</h1>
           {product.brand && <p className="mt-1 text-muted-foreground">{product.brand}</p>}
 
-          <div className="mt-6 flex flex-wrap items-end gap-3">
-            <p className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">{formatPrice(product.price, product.currency)}</p>
+          <div className="mt-6 flex min-w-0 flex-wrap items-start gap-3">
+            <p className="min-w-0 max-w-full whitespace-normal break-words [overflow-wrap:anywhere] font-display text-[clamp(1.65rem,7vw,2.25rem)] font-extrabold leading-tight text-foreground">{formatPrice(product.price, product.currency)}</p>
             {product.available ? (
               <Badge variant="available" className="mb-1.5">
                 <BadgeCheck className="h-3 w-3" /> Disponível
@@ -276,7 +276,7 @@ function Info({ icon, label, value }: { icon: ReactNode; label: string; value: s
       <span className="mt-0.5 text-highlight">{icon}</span>
       <div className="min-w-0">
         <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="text-sm font-medium text-foreground">{value}</dd>
+        <dd className="break-words text-sm font-medium text-foreground [overflow-wrap:anywhere]">{value}</dd>
       </div>
     </div>
   );
