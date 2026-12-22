@@ -479,5 +479,10 @@
   55% { transform: scale(0.78); }
   100% { transform: scale(1); }
 }
-.animate-like-pop { animation: locapp-like-pop 320ms ease-out; }
-.animate-unlike-pop { animation: locapp-unlike-pop 220ms ease-out; }
+.animate-like-pop { animation: locapp-like-pop 160ms cubic-bezier(.2,.8,.2,1); }
+.animate-unlike-pop { animation: locapp-unlike-pop 140ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-like-pop,
+  .animate-unlike-pop { animation: none !important; }
+}
