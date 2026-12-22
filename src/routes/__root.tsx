@@ -8,7 +8,9 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Wifi, WifiOff, RefreshCw } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -152,6 +154,70 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+
+function NetworkStatusBanner() {
+  const queryClient = useQueryClient();
+  const [online, setOnline] = useState(true);
+  const [unstable, setUnstable] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      setOnline(navigator.onLine);
+      const connection = (navigator as Navigator & {
+        connection?: { effectiveType?: string; downlink?: number; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
+      }).connection;
+      setUnstable(Boolean(navigator.onLine && connection &&
+        ((connection.effectiveType === "slow-2g" || connection.effectiveType === "2g") ||
+          (typeof connection.downlink === "number" && connection.downlink > 0 && connection.downlink < 0.8))));
+    };
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    const connection = (navigator as Navigator & { connection?: { addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void } }).connection;
+    connection?.addEventListener?.("change", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+      connection?.removeEventListener?.("change", update);
+    };
+  }, []);
+
+  async function reconnect() {
+    setChecking(true);
+    try {
+      const response = await fetch("/", { method: "HEAD", cache: "no-store" });
+      if (response.ok) {
+        setOnline(true);
+        await queryClient.invalidateQueries();
+      } else {
+        setOnline(false);
+      }
+    } catch {
+      setOnline(false);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  if (online && !unstable) return null;
+
+  return (
+    <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-[100] flex justify-center md:top-20" aria-live="polite">
+      <div className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md ${online ? "border-amber-300 bg-amber-50/95 text-amber-950" : "border-red-300 bg-red-50/95 text-red-950"}`}>
+        {online ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
+        <p className="min-w-0 flex-1 text-xs font-medium leading-snug">
+          {online ? "A ligação está instável. Algumas informações podem demorar a carregar." : "Sem ligação à internet. Verifique a rede para continuar."}
+        </p>
+        <button type="button" onClick={reconnect} disabled={checking} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-current/20 px-2 py-1.5 text-xs font-semibold disabled:opacity-60">
+          {checking ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
+          {checking ? "A verificar" : "Reconectar"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -161,6 +227,7 @@ function RootComponent() {
         <div className="relative isolate flex min-h-screen flex-col">
           <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
+          <NetworkStatusBanner />
           <main className="flex-1 pb-20 md:pb-0">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
