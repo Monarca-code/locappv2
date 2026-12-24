@@ -194,7 +194,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
       country_name: p.country_name, currency_code: p.currency_code,
-      business_presence: p.business_presence, website_url: p.website_url || "", social_links: JSON.stringify(p.social_links ?? {}), owner_email_verified: account.emailVerified,
+      business_presence: p.business_presence, ...(p.website_url ? { website_url: p.website_url } : { website_url: null }), social_links: JSON.stringify(p.social_links ?? {}), owner_email_verified: account.emailVerified,
       latitude: p.business_presence === "virtual" ? 0 : p.latitude, longitude: p.business_presence === "virtual" ? 0 : p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {
