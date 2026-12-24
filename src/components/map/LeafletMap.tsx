@@ -246,7 +246,7 @@ export default function LeafletMap({
       const mapBearing = map.current?.getBearing() ?? 0;
       const angle = (headingRef.current - mapBearing + 360) % 360;
       cone.setAttribute("transform", `rotate(${angle} 48 48)`);
-      orientationMessageRef.current?.(null);
+      orientationMessageRef.current?.("Bússola pronta.");
     }
   }, []);
   const orientationMessageRef = useRef(onOrientationMessage);
