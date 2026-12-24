@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Building2, Loader2, MapPin, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, Building2, Compass, Loader2, MapPin, Phone, Route as RouteIcon, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
@@ -139,6 +139,9 @@ export function FullscreenMap({
     routing && geo.position && vendor && hasCoords(vendor)
       ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
       : null;
+  const routePending = routing && Boolean(vendor && hasCoords(vendor)) && !routeInfo && !routeError && geo.status !== "error";
+  const locationPending = geo.status === "loading";
+  const compassPending = Boolean(geo.position) && !orientationMessage;
 
   if (!open) return null;
 
@@ -155,7 +158,7 @@ export function FullscreenMap({
       </header>
 
       <div className="relative flex-1">
-        {(geo.message || geo.orientationMessage || orientationMessage) && showMapNotice && (
+        {(geo.message || geo.orientationMessage || (orientationMessage && orientationMessage !== "Bússola pronta.")) && showMapNotice && (
           <div className="glass pointer-events-auto absolute left-2 right-2 top-2 z-[650] mx-auto flex max-w-md items-start gap-2 rounded-xl border border-border px-3 py-2 text-[11px] shadow-lg sm:left-auto sm:right-4 sm:top-4">
             <p className="min-w-0 flex-1 text-muted-foreground">{geo.message ?? geo.orientationMessage ?? orientationMessage}</p>
             <button type="button" onClick={() => setShowMapNotice(false)} className="shrink-0 rounded p-0.5 text-muted-foreground" aria-label="Fechar aviso"><X className="h-3.5 w-3.5"/></button>
