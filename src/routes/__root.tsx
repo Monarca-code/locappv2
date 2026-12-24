@@ -14,7 +14,8 @@ import { AlertTriangle, Wifi, WifiOff, RefreshCw, MailCheck } from "lucide-react
 
 import appCss from "../styles.css?url";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { sendEmailVerification } from "@/lib/appwrite-auth";
+import { createAccessToken, sendEmailVerification } from "@/lib/appwrite-auth";
+import { syncVerifiedBusinessEmail } from "@/lib/locapp-data.functions";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
@@ -263,6 +264,12 @@ function EmailVerificationNotice() {
   const { user } = useAuth();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (!user?.emailVerification) return;
+    let active = true;
+    void createAccessToken().then((jwt) => syncVerifiedBusinessEmail({ data: { jwt } })).catch((error) => console.warn("Não foi possível sincronizar a verificação das empresas.", error));
+    return () => { active = false; };
+  }, [user?.id, user?.emailVerification]);
   if (!user || user.emailVerification) return null;
 
   async function resend() {
