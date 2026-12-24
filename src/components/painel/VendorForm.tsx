@@ -37,7 +37,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     open_24h: vendor?.open_24h ?? false,
   });
   const [coords, setCoords] = useState<[number, number] | null>(
-    vendor?.latitude != null && vendor?.longitude != null ? [vendor.latitude, vendor.longitude] : null,
+    vendor?.business_presence !== "virtual" && vendor?.latitude != null && vendor?.longitude != null ? [vendor.latitude, vendor.longitude] : null,
   );
   const [imagePath, setImagePath] = useState<string | null>(vendor?.image_url ?? null);
   const [galleryPaths, setGalleryPaths] = useState<string[]>(vendor?.gallery_urls ?? []);
@@ -139,7 +139,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
         {!isAtm && <Field label="Presença da empresa" id="business-presence">
-          <Select value={form.business_presence} onValueChange={(v) => set("business_presence", v as "physical" | "virtual")}>
+          <Select value={form.business_presence} onValueChange={(v) => { set("business_presence", v as "physical" | "virtual"); if (v === "physical") setCoords(null); }}>
             <SelectTrigger id="business-presence"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="physical">Empresa física</SelectItem>
