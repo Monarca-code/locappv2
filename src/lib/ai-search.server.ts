@@ -249,7 +249,7 @@ function applySearchFilters(docs: Doc[], intent: QueryUnderstanding | null): Doc
   return docs.filter((doc) => {
     if (intent.province && !norm(doc.address).includes(norm(intent.province))) return false;
     if (intent.municipality && !norm(doc.address).includes(norm(intent.municipality))) return false;
-filter    if (intent.open24h === true && !/aberto 24 horas|funcionamento 24 horas: sim/i.test(doc.text)) return false;
+    if (intent.open24h === true && !/aberto 24 horas|funcionamento 24 horas: sim/i.test(doc.text)) return false;
     if (intent.atmCashStatus && !doc.text.includes(intent.atmCashStatus === "has_money" ? "Tem dinheiro" : "Sem dinheiro")) return false;
     return true;
   });
