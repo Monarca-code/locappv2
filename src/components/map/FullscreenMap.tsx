@@ -139,7 +139,7 @@ export function FullscreenMap({
     routing && geo.position && vendor && hasCoords(vendor)
       ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
       : null;
-  const routePending = routing && Boolean(vendor && hasCoords(vendor)) && !routeInfo && !routeError && geo.status !== "error";
+  const routePending = routing && Boolean(geo.position) && Boolean(vendor && hasCoords(vendor)) && !routeInfo && !routeError && geo.status !== "error";
   const locationPending = geo.status === "loading";
   const compassPending = Boolean(geo.position) && !orientationMessage;
 
