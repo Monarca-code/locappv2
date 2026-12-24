@@ -10,10 +10,11 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Wifi, WifiOff, RefreshCw } from "lucide-react";
+import { AlertTriangle, Wifi, WifiOff, RefreshCw, MailCheck } from "lucide-react";
 
 import appCss from "../styles.css?url";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { sendEmailVerification } from "@/lib/appwrite-auth";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
@@ -242,6 +243,7 @@ function RootComponent() {
         <div className="relative isolate flex min-h-screen flex-col">
           <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
+          <EmailVerificationNotice />
           <NetworkStatusBanner />
           <main className="flex-1 pb-20 md:pb-0">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
@@ -253,5 +255,34 @@ function RootComponent() {
         <Toaster position="top-center" />
       </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+
+function EmailVerificationNotice() {
+  const { user } = useAuth();
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  if (!user || user.emailVerification) return null;
+
+  async function resend() {
+    setSending(true);
+    try {
+      await sendEmailVerification(`${window.location.origin}/verificar-email`);
+      setSent(true);
+    } catch (error) {
+      console.error("Erro ao reenviar confirmação de e-mail", error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <p className="flex min-w-0 items-center gap-2"><MailCheck className="h-4 w-4 shrink-0" /><span>Confirme o e-mail da sua conta para activar a marca de e-mail verificado nas empresas que gere.</span></p>
+        <button type="button" onClick={resend} disabled={sending || sent} className="shrink-0 font-semibold underline underline-offset-2 disabled:opacity-60">{sending ? "A enviar…" : sent ? "E-mail enviado" : "Reenviar confirmação"}</button>
+      </div>
+    </div>
   );
 }
