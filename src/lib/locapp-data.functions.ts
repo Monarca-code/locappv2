@@ -100,9 +100,11 @@ const vendorPayload = z.object({
   phone: z.string().max(1000),
   whatsapp: z.string().max(1000).nullable(),
   address: z.string().max(1000),
-  municipality: z.string().min(1).max(1000),
+  municipality: z.string().max(1000).default(""),
   province: z.string().max(1000).default(""),
-  country_name: z.string().min(2).max(120),
+  country_name: z.string().max(120).default(""),
+  business_presence: z.enum(["physical", "virtual"]).default("physical"),
+  website_url: z.string().url().max(1200).nullable().optional(),
   currency_code: z.string().regex(/^[A-Za-z]{3}$/),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
@@ -170,14 +172,16 @@ export const updateAtmCashStatus = createServerFn({ method: "POST" })
 export const saveVendor = createServerFn({ method: "POST" })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().nullable(), payload: vendorPayload }))
   .handler(async ({ data }) => {
-    const userId = await authorize(data.jwt);
+    const account = await accountInfo(data.jwt);
+    const userId = account.userId;
     const p = data.payload;
     const values = {
       business_name: p.business_name, category: p.category, business_type: p.business_type || p.category,
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
       country_name: p.country_name, currency_code: p.currency_code,
-      latitude: p.latitude, longitude: p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
+      business_presence: p.business_presence, website_url: p.website_url || "", owner_email_verified: account.emailVerified,
+      latitude: p.business_presence === "virtual" ? 0 : p.latitude, longitude: p.business_presence === "virtual" ? 0 : p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {
       await ownedVendor(userId, data.vendorId);
