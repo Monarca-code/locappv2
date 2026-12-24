@@ -281,6 +281,7 @@ function Dashboard() {
           <div className="min-w-0">
             <p className="truncate font-display font-semibold">{vendor.business_name}</p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            {vendor.owner_email_verified && <Badge variant="success" className="mt-1"><span className="inline-flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> E-mail verificado</span></Badge>}
           </div>
         </div>
         <nav className="scrollbar-none -mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:mt-3 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Secções do painel">
