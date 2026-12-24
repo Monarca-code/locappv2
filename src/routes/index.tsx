@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -10,7 +10,7 @@ import {
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
-import { FullscreenMap } from "@/components/map/FullscreenMap";
+const FullscreenMap = lazy(() => import("@/components/map/FullscreenMap").then((module) => ({ default: module.FullscreenMap })));
 import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
@@ -49,6 +49,7 @@ function Home() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
 
   function submit(q: string) {
@@ -59,6 +60,7 @@ function Home() {
 
   function openMap(id: string | null = null) {
     setMapFocus(id);
+    setMapLoaded(true);
     setMapOpen(true);
   }
 
@@ -150,7 +152,11 @@ function Home() {
         )}
       </section>
 
-      <FullscreenMap open={mapOpen} onClose={() => setMapOpen(false)} vendors={vendors} initialSelectedId={mapFocus} />
+      {mapLoaded && (
+        <Suspense fallback={null}>
+          <FullscreenMap open={mapOpen} onClose={() => setMapOpen(false)} vendors={vendors} initialSelectedId={mapFocus} />
+        </Suspense>
+      )}
     </>
   );
 }
