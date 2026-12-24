@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Clock3, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck, Star } from "lucide-react";
+import { Clock3, Globe, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck, Star } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
 import { listVendorRatings, saveVendorRating } from "@/lib/locapp-data.functions";
 import { createAccessToken } from "@/lib/appwrite-auth";
@@ -82,6 +82,8 @@ function CompanyPage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap gap-1.5">
                 {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
+                {vendor.business_presence === "virtual" && <Badge variant="outline"><Globe className="h-3 w-3" /> Online</Badge>}
+                {vendor.owner_email_verified && <Badge variant="success"><ShieldCheck className="h-3 w-3" /> E-mail verificado</Badge>}
                 {vendor.verification_status === "verified" && (
                   <Badge variant="success">
                     <ShieldCheck className="h-3 w-3" /> Verificada
@@ -109,7 +111,8 @@ function CompanyPage() {
             </div>
           )}
           <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-            <Info icon={<MapPin className="h-4 w-4" />} label="Morada" value={[vendor.address, vendor.municipality, vendor.province].filter(Boolean).join(", ") || "Não indicada"} />
+            {vendor.business_presence !== "virtual" && <Info icon={<MapPin className="h-4 w-4" />} label="Morada" value={[vendor.address, vendor.municipality, vendor.province].filter(Boolean).join(", ") || "Não indicada"} />}
+            {vendor.business_presence === "virtual" && vendor.website_url && <Info icon={<Globe className="h-4 w-4" />} label="Website / loja online" value={vendor.website_url} />}
             {profile.canPublishItems && <Info icon={<Package className="h-4 w-4" />} label="Produtos publicados" value={String(products.length)} />}
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
@@ -122,6 +125,7 @@ function CompanyPage() {
                 </a>
               </Button>
             )}
+            {vendor.business_presence === "virtual" && vendor.website_url && <Button variant="hero" asChild><a href={vendor.website_url} target="_blank" rel="noreferrer"><Globe /> Visitar loja online</a></Button>}
             {vendor.whatsapp && (
               <Button variant="glass" asChild>
                 <a href={whatsappUrl(vendor.whatsapp, `Olá! Encontrei ${vendor.business_name} na Locapp.`)} target="_blank" rel="noreferrer">
@@ -140,7 +144,9 @@ function CompanyPage() {
           </div>
         </div>
         <div className="min-h-[260px] overflow-hidden rounded-3xl border border-border sm:min-h-[320px]">
-          {hasCoords(vendor) ? (
+          {vendor.business_presence === "virtual" ? (
+            <div className="grid h-full min-h-[260px] place-items-center bg-surface p-8 text-center"><div><Globe className="mx-auto h-10 w-10 text-highlight" /><p className="mt-3 font-semibold">Empresa exclusivamente online</p><p className="mt-1 text-sm text-muted-foreground">Esta empresa atende através do seu website ou loja virtual.</p></div></div>
+          ) : hasCoords(vendor) ? (
             <MapView
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
               center={[vendor.latitude, vendor.longitude]}
