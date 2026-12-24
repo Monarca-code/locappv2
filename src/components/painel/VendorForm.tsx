@@ -243,22 +243,20 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
 
       <div className="space-y-4">
         {!isVirtual && <>
-        <Field label="Morada" id="ad">
-          <Input id="ad" maxLength={200} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Rua, número, bairro" />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Cidade / localidade *" id="mu">
-            <Input id="mu" required maxLength={120} value={form.municipality} onChange={(e) => set("municipality", e.target.value)} placeholder="Cidade, vila ou localidade" />
+          <Field label="Morada" id="ad">
+            <Input id="ad" maxLength={200} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Rua, número, bairro" />
           </Field>
-          <Field label="Região / estado / província" id="pr">
-            <Input id="pr" maxLength={120} value={form.province} onChange={(e) => set("province", e.target.value)} placeholder="Região administrativa" />
-          </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Cidade / localidade *" id="mu">
+              <Input id="mu" required maxLength={120} value={form.municipality} onChange={(e) => set("municipality", e.target.value)} placeholder="Cidade, vila ou localidade" />
+            </Field>
+            <Field label="Região / estado / província" id="pr">
+              <Input id="pr" maxLength={120} value={form.province} onChange={(e) => set("province", e.target.value)} placeholder="Região administrativa" />
+            </Field>
+          </div>
           <Field label="País *" id="country-name">
             <Input id="country-name" required maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
           </Field>
-        </div>
         </>}
         <Field label="Moeda *" id="currency-code">
           <Select value={form.currency_code} onValueChange={(value) => set("currency_code", value)}>
@@ -275,9 +273,29 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             </SelectContent>
           </Select>
         </Field>
-        {!isVirtual && <>
-        <div>
+        {!isVirtual && <div>
           <div className="mb-1.5 flex items-center justify-between">
+            <Label>Localização no mapa</Label>
+            <Button type="button" variant="ghost" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
+              {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />} Usar a minha localização
+            </Button>
+          </div>
+          <div className="h-64 overflow-hidden rounded-2xl border border-border">
+            <MapView
+              className="h-full w-full"
+              center={coords ?? DEFAULT_MAP_CENTER}
+              zoom={coords ? 15 : 2}
+              markers={coords ? [{ id: "me", lat: coords[0], lng: coords[1], title: form.business_name || "A sua empresa" }] : []}
+              selectedId={coords ? "me" : null}
+              onMapClick={(lat, lng) => setCoords([lat, lng])}
+            />
+          </div>
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 text-highlight" />
+            {coords ? `${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} — toque no mapa para ajustar` : "Toque no mapa para marcar o local da empresa."}
+          </p>
+          {geo.message && <p className="mt-1 text-xs text-warning">{geo.message}</p>}
+        </div>}
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
           {save.isPending && <Loader2 className="animate-spin" />}
           {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : isVirtual ? "Registar empresa virtual" : "Registar empresa"}
