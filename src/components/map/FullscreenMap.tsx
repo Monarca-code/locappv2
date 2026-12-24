@@ -204,6 +204,24 @@ export function FullscreenMap({
             <p className="order-1 mb-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
           )}
         </div>
+        {(locationPending || routePending || compassPending) && (
+          <div className="pointer-events-none absolute inset-x-3 top-16 z-[680] flex justify-center sm:top-16">
+            <div role="status" aria-live="polite" className="pointer-events-auto w-full max-w-xs rounded-2xl border border-border/80 bg-background/95 p-3 shadow-xl backdrop-blur-xl">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary"><Loader2 className="h-4 w-4 animate-spin" /></span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">A preparar navegação</p>
+                  <p className="text-[11px] text-muted-foreground">Aguarde enquanto o Locapp verifica os serviços.</p>
+                </div>
+              </div>
+              <div className="space-y-2 text-xs">
+                {locationPending && <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-highlight" /> A obter a sua localização…</div>}
+                {routePending && <div className="flex items-center gap-2 text-muted-foreground"><RouteIcon className="h-3.5 w-3.5 text-highlight" /> A calcular a melhor rota…</div>}
+                {compassPending && <div className="flex items-center gap-2 text-muted-foreground"><Compass className="h-3.5 w-3.5 text-highlight" /> A iniciar a bússola…</div>}
+              </div>
+            </div>
+          </div>
+        )}
         <MapView
           className="absolute inset-0"
           markers={markers}
