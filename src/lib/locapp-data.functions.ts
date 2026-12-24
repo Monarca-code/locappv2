@@ -15,17 +15,7 @@ function config() {
   return { endpoint, project, database, apiKey };
 }
 
-async function authorize(jwt: string): Promise<string> {
-  const { endpoint, project } = config();
-  const response = await fetch(`${endpoint}/account`, {
-    headers: { "X-Appwrite-Project": project, "X-Appwrite-JWT": jwt },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");
-  const user = await response.json() as { $id?: string };
-  if (!user.$id) throw new Error("Não foi possível validar a conta.");
-  return user.$id;
-}
+async function accountInfo(jwt: string): Promise<{ userId: string; emailVerified: boolean }> {\n  const { endpoint, project } = config();\n  const response = await fetch(`${endpoint}/account`, {\n    headers: { "X-Appwrite-Project": project, "X-Appwrite-JWT": jwt },\n    cache: "no-store",\n  });\n  if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");\n  const user = await response.json() as { $id?: string; emailVerification?: boolean };\n  if (!user.$id) throw new Error("Não foi possível validar a conta.");\n  return { userId: user.$id, emailVerified: user.emailVerification === true };\n}\n\nasync function authorize(jwt: string): Promise<string> {\n  return (await accountInfo(jwt)).userId;\n}
 
 function dataOf(row: Row) {
   return row.data && typeof row.data === "object" ? row.data : row;
@@ -133,7 +123,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
-        country_name: d.country_name ?? "", country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
+        country_name: d.country_name ?? "", business_presence: d.business_presence === "virtual" ? "virtual" : "physical", website_url: d.website_url ?? "", owner_email_verified: d.owner_email_verified === true, country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -187,7 +177,7 @@ export const saveVendor = createServerFn({ method: "POST" })
     return String(created.$id ?? "");
   });
 
-export const getMyProducts = createServerFn({ method: "POST", strict: false })
+export const syncVerifiedBusinessEmail = createServerFn({ method: "POST" })\n  .validator(z.object({ jwt: z.string().min(10) }))\n  .handler(async ({ data }) => {\n    const account = await accountInfo(data.jwt);\n    if (!account.emailVerified) throw new Error("O e-mail desta conta ainda não foi confirmado.");\n    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", attribute: "owner_id", values: [account.userId] })]);\n    await Promise.all(rows.filter((row) => dataOf(row).owner_email_verified !== true).map((row) => appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(row.$id)}`, "PATCH", { data: { owner_email_verified: true } })));\n    return { verified: true, updated: rows.length };\n  });\n\nexport const getMyProducts = createServerFn({ method: "POST", strict: false })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1) }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
