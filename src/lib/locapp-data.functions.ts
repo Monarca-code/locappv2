@@ -35,6 +35,19 @@ function dataOf(row: Row) {
   return row.data && typeof row.data === "object" ? row.data : row;
 }
 
+function parseSocialLinks(value: unknown): Record<string, string> {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([key, url]) =>
+      ["facebook", "instagram", "tiktok", "youtube", "linkedin"].includes(key)
+      && typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://")),
+    ));
+  } catch {
+    return {};
+  }
+}
+
 async function appwrite(path: string, method = "GET", body?: unknown) {
   const { endpoint, project, apiKey } = config();
   const target = path.startsWith("http") ? path : `${endpoint}${path}`;
@@ -105,6 +118,7 @@ const vendorPayload = z.object({
   country_name: z.string().max(120).default(""),
   business_presence: z.enum(["physical", "virtual"]).default("physical"),
   website_url: z.string().url().max(1200).nullable().optional(),
+  social_links: z.record(z.string(), z.string().url().max(1200)).optional(),
   currency_code: z.string().regex(/^[A-Za-z]{3}$/),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
@@ -139,7 +153,7 @@ export const getMyVendors = createServerFn({ method: "POST", strict: false })
         category: d.category || d.business_type, business_type: d.business_type,
         description: d.description ?? "", phone: d.phone ?? "", whatsapp: d.whatsapp ?? null,
         address: d.address ?? "", municipality: d.municipality ?? "", province: d.province ?? "",
-        country_name: d.country_name ?? "", business_presence: d.business_presence === "virtual" ? "virtual" : "physical", website_url: d.website_url ?? "", owner_email_verified: d.owner_email_verified === true, country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
+        country_name: d.country_name ?? "", business_presence: d.business_presence === "virtual" ? "virtual" : "physical", website_url: d.website_url ?? "", social_links: parseSocialLinks(d.social_links), owner_email_verified: d.owner_email_verified === true, country_code: d.country_code ?? "", currency_code: d.currency_code ?? "", timezone: d.timezone ?? "",
         latitude: d.latitude, longitude: d.longitude, open_24h: d.open_24h ?? false,
         atm_cash_status: d.atm_cash_status === "has_money" || d.atm_cash_status === "no_money" ? d.atm_cash_status : null,
         atm_cash_checked_at: typeof d.atm_cash_checked_at === "string" ? d.atm_cash_checked_at : null,
@@ -180,7 +194,7 @@ export const saveVendor = createServerFn({ method: "POST" })
       description: p.description, phone: p.phone, whatsapp: p.whatsapp || "",
       address: p.address, municipality: p.municipality, province: p.province,
       country_name: p.country_name, currency_code: p.currency_code,
-      business_presence: p.business_presence, website_url: p.website_url || "", owner_email_verified: account.emailVerified,
+      business_presence: p.business_presence, website_url: p.website_url || "", social_links: JSON.stringify(p.social_links ?? {}), owner_email_verified: account.emailVerified,
       latitude: p.business_presence === "virtual" ? 0 : p.latitude, longitude: p.business_presence === "virtual" ? 0 : p.longitude, open_24h: p.open_24h ?? false, image_url: p.image_url || "", gallery_urls: p.gallery_urls,
     };
     if (data.vendorId) {

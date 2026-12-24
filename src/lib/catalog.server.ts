@@ -96,6 +96,18 @@ const text = (v: unknown, fallback = "") => typeof v === "string" ? v : fallback
 const nullableText = (v: unknown) => typeof v === "string" && v.trim() ? v : null;
 const numberOrNull = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : null;
 const imageList = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+const socialLinks = (v: unknown): Record<string, string> => {
+  try {
+    const parsed = typeof v === "string" ? JSON.parse(v) : v;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([key, url]) =>
+      ["facebook", "instagram", "tiktok", "youtube", "linkedin"].includes(key)
+      && typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://")),
+    ));
+  } catch {
+    return {};
+  }
+};
 
 export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
   const d = rowData(row);
@@ -116,6 +128,7 @@ export function mapVendor(row: AppwriteRow, productCount = 0): PublicVendor {
     currency_code: nullableText(d.currency_code)?.toUpperCase() ?? null,
     business_presence: d.business_presence === "virtual" ? "virtual" : "physical",
     website_url: nullableText(d.website_url),
+    social_links: socialLinks(d.social_links),
     owner_email_verified: d.owner_email_verified === true,
     timezone: nullableText(d.timezone),
     latitude: d.business_presence === "virtual" ? null : numberOrNull(d.latitude),

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crosshair, ImagePlus, Loader2, MapPin } from "lucide-react";
+import { Crosshair, ImagePlus, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
 import { createAccessToken } from "@/lib/appwrite-auth";
 import { saveVendor } from "@/lib/locapp-data.functions";
 import { DEFAULT_MAP_CENTER, type VendorRow, CATEGORIES } from "@/lib/locapp";
@@ -17,6 +17,18 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const TYPES = CATEGORIES.map((c) => ({ value: c.key, label: c.singular }));
+const SOCIAL_NETWORKS = [{ value: "facebook", label: "Facebook" }, { value: "instagram", label: "Instagram" }, { value: "tiktok", label: "TikTok" }, { value: "youtube", label: "YouTube" }, { value: "linkedin", label: "LinkedIn" }] as const;
+
+function normalizeSocialUrl(value: string): string {
+  const input = value.trim();
+  const candidate = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+  const parsed = new URL(candidate);
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname.includes(".")) {
+    throw new Error("URL inválido");
+  }
+  parsed.protocol = "https:";
+  return parsed.toString();
+}
 
 export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: (id: string) => void }) {
   const qc = useQueryClient();
@@ -36,6 +48,9 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     currency_code: vendor?.currency_code ?? "",
     open_24h: vendor?.open_24h ?? false,
   });
+  const [socialLinks, setSocialLinks] = useState<Record<string, string>>(vendor?.social_links ?? {});
+  const [socialPlatform, setSocialPlatform] = useState<string>("instagram");
+  const [socialUrl, setSocialUrl] = useState("");
   const [coords, setCoords] = useState<[number, number] | null>(
     vendor?.business_presence !== "virtual" && vendor?.latitude != null && vendor?.longitude != null ? [vendor.latitude, vendor.longitude] : null,
   );
@@ -65,6 +80,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         business_type: form.business_type.trim() || form.category,
         business_presence: isVirtual ? "virtual" as const : "physical" as const,
         website_url: form.website_url.trim() || null,
+        social_links: socialLinks,
         municipality: isVirtual ? "Online" : form.municipality.trim(),
         province: isVirtual ? "" : form.province.trim(),
         country_name: isVirtual ? "Global" : form.country_name.trim(),
@@ -78,7 +94,6 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         image_url: imagePath,
         gallery_urls: galleryPaths,
       };
-      if (isVirtual && !/^https?:\/\//i.test(payload.website_url ?? "")) throw new Error("Indique o endereço do website ou loja online.");
       if (!isVirtual && (payload.latitude === null || payload.longitude === null)) throw new Error("Marque a localização do estabelecimento no mapa.");
       if (galleryPaths.length > 0 && galleryPaths.length < 3) throw new Error("Adicione pelo menos 3 fotografias do estabelecimento (máximo 5).");
       const jwt = await createAccessToken();
@@ -147,9 +162,42 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             </SelectContent>
           </Select>
         </Field>}
-        {isVirtual && <Field label="Website / loja online *" id="website-url">
-          <Input id="website-url" type="url" required maxLength={1200} value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://www.exemplo.com" />
+        {isVirtual && <Field label="Website externo (opcional)" id="website-url">
+          <Input id="website-url" type="url" maxLength={1200} value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://www.exemplo.com" />
+          <p className="text-xs text-muted-foreground">A página e o catálogo da empresa no Locapp já funcionam como loja online.</p>
         </Field>}
+        {!isAtm && <section className="space-y-3 rounded-xl border border-border bg-background p-4">
+          <div><h3 className="text-sm font-semibold">Redes sociais <span className="font-normal text-muted-foreground">(opcional)</span></h3><p className="text-xs text-muted-foreground">Escolha uma rede social, introduza o respetivo link e adicione-a. Pode incluir várias redes.</p></div>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto] sm:items-end">
+            <Field label="Rede social" id="social-platform">
+              <Select value={socialPlatform} onValueChange={setSocialPlatform}>
+                <SelectTrigger id="social-platform"><SelectValue /></SelectTrigger>
+                <SelectContent>{SOCIAL_NETWORKS.filter((network) => !socialLinks[network.value] || network.value === socialPlatform).map((network) => <SelectItem key={network.value} value={network.value}>{network.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Link da rede social" id="social-url">
+              <Input id="social-url" type="text" inputMode="url" maxLength={1200} value={socialUrl} onChange={(e) => setSocialUrl(e.target.value)} placeholder="https://..." />
+            </Field>
+            <Button type="button" size="sm" disabled={!socialUrl.trim()} onClick={() => {
+              try {
+                const normalizedUrl = normalizeSocialUrl(socialUrl);
+                if (normalizedUrl.length > 1200) throw new Error("URL demasiado longo");
+                setSocialLinks((current) => ({ ...current, [socialPlatform]: normalizedUrl }));
+                setSocialUrl("");
+                const next = SOCIAL_NETWORKS.find((network) => !socialLinks[network.value] && network.value !== socialPlatform);
+                if (next) setSocialPlatform(next.value);
+              } catch { toast.error("Introduza um link válido da rede social (ex.: https://youtube.com/@canal)."); }
+            }}><Plus className="h-4 w-4" /> Adicionar</Button>
+          </div>
+          {Object.entries(socialLinks).map(([network, url]) => {
+            const item = SOCIAL_NETWORKS.find((candidate) => candidate.value === network);
+            if (!item) return null;
+            return <div key={network} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1"><strong>{item.label}</strong><span className="ml-2 break-all text-muted-foreground">{url}</span></span>
+              <Button type="button" variant="ghost" size="icon" aria-label={"Remover " + item.label} onClick={() => setSocialLinks((current) => { const next = { ...current }; delete next[network]; return next; })}><Trash2 className="h-4 w-4" /></Button>
+            </div>;
+          })}
+        </section>}
         <div className="flex items-center gap-4">
           <button
             type="button"

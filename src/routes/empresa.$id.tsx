@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Clock3, Globe, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck, Star } from "lucide-react";
+import { Clock3, Facebook, Globe, Instagram, Linkedin, MapPin, MessageCircle, Music2, Navigation, Package, Phone, ShieldCheck, Star, Youtube } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
 import { listVendorRatings, saveVendorRating } from "@/lib/locapp-data.functions";
 import { createAccessToken } from "@/lib/appwrite-auth";
@@ -117,6 +117,18 @@ function CompanyPage() {
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
           </dl>
+          {Object.entries(vendor.social_links ?? {}).length > 0 && <section className="mt-6"><h2 className="mb-3 text-sm font-semibold">Redes sociais</h2><div className="flex flex-wrap gap-2">{Object.entries(vendor.social_links ?? {}).map(([network, href]) => {
+            const social = ({
+              facebook: { label: "Facebook", icon: Facebook },
+              instagram: { label: "Instagram", icon: Instagram },
+              tiktok: { label: "TikTok", icon: Music2 },
+              youtube: { label: "YouTube", icon: Youtube },
+              linkedin: { label: "LinkedIn", icon: Linkedin },
+            } as const)[network as "facebook" | "instagram" | "tiktok" | "youtube" | "linkedin"];
+            if (!social || !href) return null;
+            const Icon = social.icon;
+            return <a key={network} href={href} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium transition-colors hover:border-primary hover:text-primary"><Icon className="h-4 w-4" /><span>{social.label}</span></a>;
+          })}</div></section>}
           <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {vendor.phone && (
               <Button variant="hero" asChild>
@@ -145,7 +157,7 @@ function CompanyPage() {
         </div>
         <div className="min-h-[260px] overflow-hidden rounded-3xl border border-border sm:min-h-[320px]">
           {vendor.business_presence === "virtual" ? (
-            <div className="grid h-full min-h-[260px] place-items-center bg-surface p-8 text-center"><div><Globe className="mx-auto h-10 w-10 text-highlight" /><p className="mt-3 font-semibold">Empresa exclusivamente online</p><p className="mt-1 text-sm text-muted-foreground">Esta empresa atende através do seu website ou loja virtual.</p></div></div>
+            <div className="grid h-full min-h-[260px] place-items-center bg-surface p-8 text-center"><div><Globe className="mx-auto h-10 w-10 text-highlight" /><p className="mt-3 font-semibold">Empresa exclusivamente online</p><p className="mt-1 text-sm text-muted-foreground">Consulte os produtos, preços e informações desta empresa diretamente na sua loja dentro do Locapp. O website externo é opcional.</p></div></div>
           ) : hasCoords(vendor) ? (
             <MapView
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
