@@ -39,6 +39,8 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
   );
   const [imagePath, setImagePath] = useState<string | null>(vendor?.image_url ?? null);
   const [galleryPaths, setGalleryPaths] = useState<string[]>(vendor?.gallery_urls ?? []);
+  const [atmCount, setAtmCount] = useState(1);
+  const [atmStatuses, setAtmStatuses] = useState<string[]>([vendor?.atm_cash_status ?? "no_money"]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -70,7 +72,12 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
       if (galleryPaths.length > 0 && galleryPaths.length < 3) throw new Error("Adicione pelo menos 3 fotografias do estabelecimento (máximo 5).");
       const jwt = await createAccessToken();
-      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...payload, latitude: payload.latitude, longitude: payload.longitude } as typeof payload & { latitude: number; longitude: number } } });
+      const completePayload = { ...payload, latitude: payload.latitude, longitude: payload.longitude };
+      if (isAtm && !vendor) {
+        const createdIds = await Promise.all(Array.from({ length: atmCount }, (_, index) => saveVendor({ data: { jwt, vendorId: null, payload: { ...completePayload, business_name: payload.business_name + " — Caixa ATM " + (index + 1), atm_cash_status: atmStatuses[index] === "has_money" ? "has_money" as const : "no_money" as const } } })));
+        return createdIds[0] ?? "";
+      }
+      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...completePayload, atm_cash_status: isAtm ? (atmStatuses[0] === "has_money" ? "has_money" : "no_money") : null } } });
     },
     onSuccess: async (id) => {
       toast.success(vendor ? "Perfil atualizado" : businessProfile(form.category).canPublishItems ? "Estabelecimento registado! Já pode publicar." : "Estabelecimento registado e pronto para aparecer no mapa.");
@@ -168,6 +175,32 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             <Input id="bt" maxLength={120} value={form.business_type} onChange={(e) => set("business_type", e.target.value)} placeholder="Ex.: Farmácia comunitária" />
           </Field>}
         </div>
+        {isAtm && (
+          <section className="space-y-3 rounded-xl border border-border bg-background p-4">
+            {!vendor && <Field label="Quantidade de caixas ATM nesta localização" id="atm-count">
+              <Input id="atm-count" type="number" min={1} max={30} value={String(atmCount)} onChange={(e) => {
+                const next = Math.max(1, Math.min(30, Number(e.target.value) || 1));
+                setAtmCount(next);
+                setAtmStatuses((current) => Array.from({ length: next }, (_, index) => current[index] ?? "no_money"));
+              }} />
+            </Field>}
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Estado individual de cada caixa</p>
+              {Array.from({ length: vendor ? 1 : atmCount }, (_, index) => (
+                <Field key={index} label={"Caixa ATM " + (index + 1)} id={"atm-status-" + index}>
+                  <Select value={atmStatuses[index] ?? "no_money"} onValueChange={(value) => setAtmStatuses((current) => current.map((status, i) => i === index ? value : status))}>
+                    <SelectTrigger id={"atm-status-" + index}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="has_money">Tem dinheiro</SelectItem>
+                      <SelectItem value="no_money">Sem dinheiro</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Cada caixa será registada individualmente para permitir actualizar o seu estado sem afectar as restantes.</p>
+          </section>
+        )}
         {!isAtm && <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Telefone" id="ph">
             <Input id="ph" type="tel" maxLength={50} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+ código internacional e número" />
