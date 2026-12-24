@@ -158,7 +158,7 @@ function CompanyPage() {
         </div>
         <div className="min-h-[260px] overflow-hidden rounded-3xl border border-border sm:min-h-[320px]">
           {vendor.business_presence === "virtual" ? (
-            <div className="grid h-full min-h-[260px] place-items-center bg-surface p-8 text-center"><div><Globe className="mx-auto h-10 w-10 text-highlight" /><p className="mt-3 font-semibold">Empresa exclusivamente online</p><p className="mt-1 text-sm text-muted-foreground">Esta empresa atende através do seu website ou loja virtual.</p></div></div>
+            <div className="grid h-full min-h-[260px] place-items-center bg-surface p-8 text-center"><div><Globe className="mx-auto h-10 w-10 text-highlight" /><p className="mt-3 font-semibold">Empresa exclusivamente online</p><p className="mt-1 text-sm text-muted-foreground">Consulte os produtos, preços e informações desta empresa diretamente na sua loja dentro do Locapp. O website externo é opcional.</p></div></div>
           ) : hasCoords(vendor) ? (
             <MapView
               className="h-full min-h-[260px] w-full sm:min-h-[320px]"
