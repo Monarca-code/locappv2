@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Clock3, MapPin, Package } from "lucide-react";
+import { ArrowUpRight, Clock3, MapPin, Package, ShieldCheck, Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon } from "./CategoryIcon";
 import { atmCashStatusLabel, formatDateTime, mediaUrl, type PublicVendor, businessTypeLabel } from "@/lib/locapp";
@@ -32,6 +32,8 @@ export function VendorCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
+            {vendor.business_presence === "virtual" && <Badge variant="outline"><Globe className="h-3 w-3" /> Online</Badge>}
+            {vendor.owner_email_verified && <Badge variant="success"><ShieldCheck className="h-3 w-3" /> E-mail verificado</Badge>}
             {businessProfile(vendor.category).key === "atm" && (
               <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
                 {atmCashStatusLabel(vendor.atm_cash_status)}
@@ -54,7 +56,8 @@ export function VendorCard({
       </div>
 
       <div className="mt-4 space-y-1.5 text-sm text-muted-foreground">
-        {(vendor.address || vendor.municipality) && (
+        {vendor.business_presence === "virtual" && vendor.website_url && <p className="flex items-center gap-2"><Globe className="h-4 w-4 shrink-0 text-highlight" /><a href={vendor.website_url} target="_blank" rel="noreferrer" className="truncate text-highlight hover:underline">Visitar website</a></p>}
+        {vendor.business_presence !== "virtual" && (vendor.address || vendor.municipality) && (
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-highlight" />
             <span className="line-clamp-1">{[vendor.address, vendor.municipality, vendor.province, vendor.country_name].filter(Boolean).join(" — ")}</span>
