@@ -278,7 +278,7 @@ export default function LeafletMap({
     if (!userLocation) return;
     // The cone is rendered by default whenever the GPS marker is mounted.
     if (headingRef.current !== null) {
-      orientationMessageRef.current?.(null);
+      orientationMessageRef.current?.("Bússola pronta.");
       return;
     }
     orientationMessageRef.current?.("Localização obtida. A aguardar a bússola do dispositivo…");
