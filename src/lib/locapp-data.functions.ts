@@ -105,6 +105,7 @@ const vendorPayload = z.object({
   open_24h: z.boolean().optional(),
   image_url: z.string().nullable(),
   gallery_urls: z.array(z.string().min(1)).max(5).default([]),
+  atm_cash_status: z.enum(["has_money", "no_money"]).nullable().optional(),
 });
 const productPayload = z.object({
   name: z.string().trim().min(1).max(1000),
@@ -112,7 +113,7 @@ const productPayload = z.object({
   price: z.number().positive().finite(),
   currency: z.string().length(3),
   detail: z.string().nullable(),
-  brand: z.string().nullable(),
+  brand: z.string().trim().min(1).max(120),
   description: z.string().max(1000),
   stock_quantity: z.number().int().nullable(),
   available: z.boolean(),
@@ -216,9 +217,12 @@ export const saveProduct = createServerFn({ method: "POST" })
       throw new Error("Este tipo de estabelecimento não publica produtos ou serviços na Locapp.");
     }
     const p = data.payload;
+    const establishmentCurrency = String(dataOf(vendor).currency_code ?? "").trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(establishmentCurrency)) throw new Error("Defina primeiro a moeda no perfil do estabelecimento.");
+    if (p.currency.trim().toUpperCase() !== establishmentCurrency) throw new Error("A moeda do produto deve ser a mesma definida no estabelecimento.");
     const values = {
       vendor_id: data.vendorId, name: p.name, category: p.category,
-      price: p.price, currency: p.currency, model: p.detail ?? "", brand: p.brand ?? "",
+      price: p.price, currency: establishmentCurrency, model: p.detail ?? "", brand: p.brand,
       description: p.description,
       ...(p.stock_quantity === null ? {} : { stock_quantity: p.stock_quantity }),
       image_urls: p.image_urls, status: p.status, condition: "novo",
