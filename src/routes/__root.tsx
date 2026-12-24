@@ -266,9 +266,7 @@ function EmailVerificationNotice() {
   const [sent, setSent] = useState(false);
   useEffect(() => {
     if (!user?.emailVerification) return;
-    let active = true;
     void createAccessToken().then((jwt) => syncVerifiedBusinessEmail({ data: { jwt } })).catch((error) => console.warn("Não foi possível sincronizar a verificação das empresas.", error));
-    return () => { active = false; };
   }, [user?.id, user?.emailVerification]);
   if (!user || user.emailVerification) return null;
 
