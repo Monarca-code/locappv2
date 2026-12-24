@@ -55,7 +55,7 @@ const ALIASES: Record<string, string[]> = {
   hospital: ["hospital","hospitais","clinica","clinicas","centro medico","centro de saude","posto medico"],
   atm: ["atm","multicaixa","caixa automatico","caixas automaticos","levantamento","levantamentos","dinheiro","numerario"],
   reboque: ["reboque","reboques","guincho","guinchos","assistencia rodoviaria","socorro automovel"],
-  hotel: ["hotel","hoteis","alojamento","alojamentos","hospedagem","hospedagens","estadia","estadias","estadia vip","hotel vip","hotel de luxo","luxo","luxuoso","luxuosa","pousada","pousadas","resort","resorts","suite","suites","quarto","quartos","pernoitar","dormir"],
+  hotel: ["hotel","hoteis","alojamento","hospedagem","pousada","pousadas"],
   preco: ["preco","precos","custa","custam","valor","valores","quanto"],
   servico: ["servico","servicos","assistencia","reparacao","manutencao","instalacao"],
   evento: ["evento","eventos","festa","festas","concerto","festival"],
@@ -200,17 +200,17 @@ async function understandQuery(question: string, apiKey: string): Promise<QueryU
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(4000),
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `Interpreta esta pesquisa para a Locapp. Extrai apenas filtros explicitamente pedidos ou claramente implícitos. Não inventes localização, categoria, características nem estado. Se não houver valor, usa null. Pesquisa: ${question}` }] }],
+        contents: [{ role: "user", parts: [{ text: `Interpreta semanticamente a intenção completa desta pesquisa para a Locapp. Não dependas de palavras-chave literais nem de uma lista fechada de categorias. Reconhece paráfrases, linguagem informal, contexto, sinónimos e erros de escrita. Devolve searchTerms com conceitos equivalentes que possam aparecer nos registos e businessCategory como conceito livre quando a pessoa procura um estabelecimento. Extrai localização e características apenas se forem pedidas ou claramente implícitas. Não inventes dados. Pesquisa original: ${question}` }] }],
         tools: [{ functionDeclarations: [{
           name: "buscar_registos_locapp",
           description: "Interpretar a pesquisa e indicar filtros para procurar empresas, produtos, serviços e eventos já publicados na Locapp. Não responde ao utilizador nem cria dados.",
           parameters: {
             type: "OBJECT",
             properties: {
-              searchTerms: { type: "ARRAY", items: { type: "STRING" }, description: "Até 12 termos e sinónimos curtos para pesquisa textual." },
+              searchTerms: { type: "ARRAY", items: { type: "STRING" }, description: "Conceitos, paráfrases e descrições semanticamente equivalentes à intenção, não apenas palavras repetidas da pergunta." },
               catalogIntent: { type: "BOOLEAN", description: "Se a pergunta procura informação do catálogo Locapp." },
               productCategory: { type: "STRING", nullable: true, description: "Categoria geral do produto, se identificável." },
-              businessCategory: { type: "STRING", nullable: true, enum: ["farmacia", "restaurante", "supermercado", "loja", "hotel", "hospital", "reboque", "atm", "outros"] },
+              businessCategory: { type: "STRING", nullable: true, description: "Conceito livre de estabelecimento inferido pelo significado da pergunta, sem lista fechada." },
               province: { type: "STRING", nullable: true, description: "Província explicitamente indicada pelo utilizador." },
               municipality: { type: "STRING", nullable: true, description: "Município explicitamente indicado pelo utilizador." },
               open24h: { type: "BOOLEAN", nullable: true, description: "Verdadeiro apenas quando o utilizador pede estabelecimentos 24 horas." },
@@ -228,13 +228,12 @@ async function understandQuery(question: string, apiKey: string): Promise<QueryU
     const call = payload.candidates?.[0]?.content?.parts?.find((part) => part.functionCall?.name === "buscar_registos_locapp")?.functionCall;
     const args = call?.args;
     if (!args || !Array.isArray(args.searchTerms)) return null;
-    const categories = new Set(["farmacia", "restaurante", "supermercado", "loja", "hotel", "hospital", "reboque", "atm", "outros"]);
     const status = args.atmCashStatus === "has_money" || args.atmCashStatus === "no_money" ? args.atmCashStatus : null;
     return {
       searchTerms: args.searchTerms.filter((term): term is string => typeof term === "string" && term.trim().length > 0).slice(0, 12),
       catalogIntent: args.catalogIntent === true,
       productCategory: typeof args.productCategory === "string" && args.productCategory.trim() ? args.productCategory.trim().slice(0, 60) : null,
-      businessCategory: typeof args.businessCategory === "string" && categories.has(args.businessCategory) ? args.businessCategory : null,
+      businessCategory: typeof args.businessCategory === "string" && args.businessCategory.trim() ? args.businessCategory.trim().slice(0, 100) : null,
       province: typeof args.province === "string" && args.province.trim() ? args.province.trim().slice(0, 80) : null,
       municipality: typeof args.municipality === "string" && args.municipality.trim() ? args.municipality.trim().slice(0, 80) : null,
       open24h: typeof args.open24h === "boolean" ? args.open24h : null,
@@ -250,13 +249,7 @@ function applySearchFilters(docs: Doc[], intent: QueryUnderstanding | null): Doc
   return docs.filter((doc) => {
     if (intent.province && !norm(doc.address).includes(norm(intent.province))) return false;
     if (intent.municipality && !norm(doc.address).includes(norm(intent.municipality))) return false;
-    if (intent.businessCategory) {
-      const categoryText = norm([doc.summary, doc.text].filter(Boolean).join(" "));
-      const categoryKey = normalizeCategoryKey(intent.businessCategory);
-      if (doc.kind === "empresa" && normalizeCategoryKey((doc.summary ?? "").split(/[·,]/)[0]) !== categoryKey) return false;
-      if (doc.kind !== "empresa" && !categoryText.includes(norm(intent.businessCategory)) && !categoryText.includes(categoryKey)) return false;
-    }
-    if (intent.open24h === true && !/aberto 24 horas|funcionamento 24 horas: sim/i.test(doc.text)) return false;
+filter    if (intent.open24h === true && !/aberto 24 horas|funcionamento 24 horas: sim/i.test(doc.text)) return false;
     if (intent.atmCashStatus && !doc.text.includes(intent.atmCashStatus === "has_money" ? "Tem dinheiro" : "Sem dinheiro")) return false;
     return true;
   });
@@ -414,60 +407,20 @@ export async function runAiSearch(question:string){
  all = applySearchFilters(all, understanding);
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
- const semanticTerms = understanding?.searchTerms ?? [];
+ const semanticTerms = [...(understanding?.searchTerms ?? []), ...(understanding?.businessCategory ? [understanding.businessCategory] : [])];
  let ranked=rank(all,question,semanticTerms).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
  // listing, use the model's inferred product category to recover relevant
  // published records without fabricating missing specifications.
- if (!ranked.length && understanding?.productCategory) {
-  const categoryTerms = tokens(understanding.productCategory);
+ if (!ranked.length && (understanding?.productCategory || understanding?.businessCategory)) {
+  const categoryTerms = tokens([understanding.productCategory, understanding.businessCategory].filter(Boolean).join(" "));
   const inferredTerms = [...new Set([...categoryTerms, ...semanticTerms.flatMap((term) => tokens(term))])];
   const categoryMatches = all.filter((doc) => {
-   if (doc.kind !== "produto") return false;
+   if (doc.kind !== "produto" && doc.kind !== "empresa" && doc.kind !== "serviço") return false;
    const documentTerms = new Set(tokens([doc.title, doc.summary, doc.text].join(" ")));
    return inferredTerms.some((term) => documentTerms.has(term));
   });
   ranked = categoryMatches.slice(0,8);
- }
- if(isVendorDirectoryQuestion(question)) {
-  const categoryFilter=getVendorCategoryFilter(question);
-  const allVendors=all.filter((doc)=>doc.kind==="empresa");
-  const vendorCategoryAliases: Record<string, string[]> = {
-   hotel: ["hotel","hoteis","hotelaria","alojamento","hospedagem","estadia","pousada","resort","suite","quarto"],
-   farmacia: ["farmacia","farmacias","drogaria"], restaurante: ["restaurante","restaurantes"],
-   supermercado: ["supermercado","supermercados","mercearia"], loja: ["loja","lojas","comercio"],
-   hospital: ["hospital","hospitais","clinica","clinicas"], clinica: ["clinica","clinicas","hospital"],
-   oficina: ["oficina","oficinas"], reboque: ["reboque","guincho"], atm: ["atm","multicaixa"]
-  };
-  const vendors=categoryFilter
-   ? allVendors.filter((vendor)=>{
-      const aliases=vendorCategoryAliases[categoryFilter]??[categoryFilter];
-      const categoryText=norm([vendor.summary,vendor.text].filter(Boolean).join(" "));
-      return aliases.some((alias)=>categoryText.includes(norm(alias))) ||
-       norm(vendor.summary).split(/[·,]/).some((part)=>normalizeCategoryKey(part)===normalizeCategoryKey(categoryFilter));
-     })
-   : allVendors;
-  const categoryLabel=categoryFilter==="atm"?"ATM":categoryFilter==="farmacia"?"farmácias":categoryFilter==="restaurante"?"restaurantes":categoryFilter==="supermercado"?"supermercados":categoryFilter==="hotel"?"hotéis":categoryFilter==="hospital"?"hospitais":categoryFilter==="clinica"?"clínicas":categoryFilter==="loja"?"lojas":categoryFilter==="oficina"?"oficinas":categoryFilter==="reboque"?"serviços de reboque":null;
-  if(!vendors.length) return {
-   answer:categoryFilter
-    ? "Neste momento, não encontrei "+(categoryLabel??"estabelecimentos desta categoria")+" **aprovados e publicados** na Locapp. Isto não permite concluir que não existam registos pendentes de aprovação."
-    : "Neste momento, não encontrei estabelecimentos **aprovados e publicados** para apresentar na Locapp. Isto não permite concluir que não existam empresas registadas: os registos ainda pendentes de aprovação não são apresentados publicamente.",
-   sources:[],answeredAt:new Date().toISOString()
-  };
-  const lines=vendors.slice(0,30).map((vendor)=> {
-   const details=[vendor.summary,vendor.address].filter(Boolean).join(" · ");
-   const contact=(vendor.text.match(/(?:Telefone|WhatsApp): [^·]+/g)??[]).join(" · ");
-   const vipRequested=categoryFilter==="hotel" && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas)\b/.test(norm(question));
-   const vipEvidence=vipRequested && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas|suite presidencial)\b/.test(norm([vendor.title,vendor.summary,vendor.text].join(" ")));
-   const vipNote=vipRequested?(vipEvidence?" · Indicação VIP/premium presente no registo":" · O registo não confirma serviço VIP/premium"):"";
-   return "- **"+vendor.title+"**"+(details?" — "+details:"")+(contact?" · "+contact:"")+vipNote;
-  });
-  const more=vendors.length>30?"\n\nA mostrar 30 de "+vendors.length+" estabelecimentos aprovados.":"";
-  const subject=categoryLabel??"estabelecimento(s)";
-  return {
-   answer:"Encontrei **"+vendors.length+" "+subject+" aprovado(s) e publicado(s)** na Locapp:\n\n"+lines.join("\n")+more+(categoryFilter==="hotel" && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas)\b/.test(norm(question))?"\n\nNota: a indicação VIP/premium só é confirmada quando aparece expressamente na descrição ou nos dados do estabelecimento. Confirme disponibilidade, tarifas e serviços directamente com o hotel.":"")+"\n\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
-   sources:vendors.slice(0,30),answeredAt:new Date().toISOString()
-  };
  }
  if(!ranked.length && isLocappIdentityQuestion(question)) return {answer:"A **Locapp** é uma plataforma de descoberta e comércio local, disponível para expansão em diferentes países. Ajuda as pessoas a encontrar empresas, lojas, produtos e serviços, consultar informações publicadas e localizar estabelecimentos no mapa. As empresas podem submeter os seus dados e anúncios para aprovação.\n\nA Locapp reúne categorias como farmácias, restaurantes, supermercados, lojas, hotéis, hospitais e clínicas, reboques, caixas automáticos (ATM) e outros serviços. A presença de uma categoria não garante que já existam estabelecimentos ou produtos publicados nela.",sources:[],answeredAt:new Date().toISOString()};
  if(!ranked.length && (isCatalogQuestion(question) || understanding?.catalogIntent)) return {answer:"Neste momento, não encontrei registos publicados na Locapp que confirmem essa informação. Isso não significa necessariamente que o serviço ou produto não exista; significa apenas que não tenho dados publicados para o confirmar.",sources:[],answeredAt:new Date().toISOString()};
