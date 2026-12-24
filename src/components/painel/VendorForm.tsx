@@ -40,7 +40,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
   const [imagePath, setImagePath] = useState<string | null>(vendor?.image_url ?? null);
   const [galleryPaths, setGalleryPaths] = useState<string[]>(vendor?.gallery_urls ?? []);
   const [atmCount, setAtmCount] = useState(1);
-  const [atmStatuses, setAtmStatuses] = useState<string[]>([vendor?.atm_cash_status ?? "no_money"]);
+  const [atmStatuses, setAtmStatuses] = useState<string[]>([vendor?.atm_cash_status ?? "unknown"]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -74,10 +74,10 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       const jwt = await createAccessToken();
       const completePayload = { ...payload, latitude: payload.latitude, longitude: payload.longitude };
       if (isAtm && !vendor) {
-        const createdIds = await Promise.all(Array.from({ length: atmCount }, (_, index) => saveVendor({ data: { jwt, vendorId: null, payload: { ...completePayload, business_name: payload.business_name + " — Caixa ATM " + (index + 1), atm_cash_status: atmStatuses[index] === "has_money" ? "has_money" as const : "no_money" as const } } })));
+        const createdIds = await Promise.all(Array.from({ length: atmCount }, (_, index) => saveVendor({ data: { jwt, vendorId: null, payload: { ...completePayload, business_name: payload.business_name + " — Caixa ATM " + (index + 1), atm_cash_status: atmStatuses[index] === "has_money" ? "has_money" as const : atmStatuses[index] === "no_money" ? "no_money" as const : null } } })));
         return createdIds[0] ?? "";
       }
-      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...completePayload, atm_cash_status: isAtm ? (atmStatuses[0] === "has_money" ? "has_money" : "no_money") : null } } });
+      return await saveVendor({ data: { jwt, vendorId: vendor?.id ?? null, payload: { ...completePayload, atm_cash_status: isAtm ? (atmStatuses[0] === "has_money" ? "has_money" : atmStatuses[0] === "no_money" ? "no_money" : null) : null } } });
     },
     onSuccess: async (id) => {
       toast.success(vendor ? "Perfil atualizado" : businessProfile(form.category).canPublishItems ? "Estabelecimento registado! Já pode publicar." : "Estabelecimento registado e pronto para aparecer no mapa.");
@@ -181,18 +181,19 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
               <Input id="atm-count" type="number" min={1} max={30} value={String(atmCount)} onChange={(e) => {
                 const next = Math.max(1, Math.min(30, Number(e.target.value) || 1));
                 setAtmCount(next);
-                setAtmStatuses((current) => Array.from({ length: next }, (_, index) => current[index] ?? "no_money"));
+                setAtmStatuses((current) => Array.from({ length: next }, (_, index) => current[index] ?? "unknown"));
               }} />
             </Field>}
             <div className="space-y-2">
               <p className="text-sm font-semibold">Estado individual de cada caixa</p>
               {Array.from({ length: vendor ? 1 : atmCount }, (_, index) => (
                 <Field key={index} label={"Caixa ATM " + (index + 1)} id={"atm-status-" + index}>
-                  <Select value={atmStatuses[index] ?? "no_money"} onValueChange={(value) => setAtmStatuses((current) => current.map((status, i) => i === index ? value : status))}>
+                  <Select value={atmStatuses[index] ?? "unknown"} onValueChange={(value) => setAtmStatuses((current) => current.map((status, i) => i === index ? value : status))}>
                     <SelectTrigger id={"atm-status-" + index}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="has_money">Tem dinheiro</SelectItem>
                       <SelectItem value="no_money">Sem dinheiro</SelectItem>
+                      <SelectItem value="unknown">Sem confirmação</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
