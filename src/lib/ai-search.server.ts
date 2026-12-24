@@ -1,6 +1,6 @@
 import { appwriteId, isApprovedVendor, isPublishedProduct, listRows, rowData } from "./catalog.server";
 import { businessProfile } from "./business-profiles";
-import { normalizeCategoryKey, type AiSource } from "./locapp";
+import { type AiSource } from "./locapp";
 import { answerSiteQuestion, SITE_KNOWLEDGE_INSTRUCTIONS } from "./site-knowledge";
 export type { AiSource };
 
@@ -341,37 +341,6 @@ function isCatalogQuestion(question: string) {
  return /\b(produto|produtos|preco|precos|stock|estoque|disponivel|disponibilidade|empresa|empresas|loja|lojas|farmacia|farmacias|medicamento|medicamentos|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|clinica|clinicas|reboque|multicaixa|atm|morada|endereco|contacto|telefone|whatsapp|aberto|aberta|horario|perto|proximo|proxima|servico|servicos|evento|eventos|oferta|ofertas)\b/.test(q);
 }
 
-function getVendorCategoryFilter(question: string): string | null {
- const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
- const categories: Array<[string, RegExp]> = [
-  ["restaurante", /\b(restaurante|restaurantes)\b/],
-  ["farmacia", /\b(farmacia|farmacias)\b/],
-  ["supermercado", /\b(supermercado|supermercados)\b/],
-  ["hotel", /\b(hotel|hoteis|alojamento|alojamentos|hospedagem|hospedagens|estadia|estadias|pousada|pousadas|resort|resorts|suite|suites|quarto|quartos|pernoitar|dormir)\b/],
-  ["hospital", /\b(hospital|hospitais)\b/],
-  ["clinica", /\b(clinica|clinicas)\b/],
-  ["loja", /\b(loja|lojas)\b/],
-  ["oficina", /\b(oficina|oficinas)\b/],
-  ["atm", /\b(atm|multicaixa|caixa\s+automatic[oa])\b/],
-  ["reboque", /\b(reboque|reboques)\b/],
- ];
- const matches = categories.filter(([, pattern]) => pattern.test(q)).map(([category]) => category);
-  return matches.length === 1 ? matches[0] ?? null : null;
-}
-function isVendorDirectoryQuestion(question: string) {
- const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
- const words = q.split(" ").filter(Boolean);
- const asksForBusinesses = /\b(empresa|empresas|estabelecimento|estabelecimentos|negocio|negocios|comercio|comerciante|comerciantes|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|alojamento|alojamentos|hospedagem|hospedagens|estadia|estadias|pousada|pousadas|resort|resorts|suite|suites|quarto|quartos|pernoitar|dormir|hospital|hospitais|clinica|clinicas|oficina|oficinas|prestador|prestadores|servico|servicos|reboque|multicaixa|atm)\b/.test(q);
- if (!asksForBusinesses) return false;
-
- // Recognise existence, quantity, discovery, listing, registration and availability.
- const asksForDirectory = /\b(que|quis|quais|qual|quantos|quantas|quem|onde|lista|listar|listagem|mostra|mostrar|exibe|exibir|apresenta|apresentar|ver|consultar|encontrar|encontro|procurar|procuro|conhecer|quero|saber|existe|existem|exister|ha|tem|registad[oa]s?|cadastrad[oa]s?|publicad[oa]s?|disponiveis|disponivel|funcionam|funciona|perto|proxim[oa]s?)\b/.test(q);
- const asksToCreateBusiness = /\b(criar|crie|abrir|abra|constituir|fundar|registar|cadastrar|adicionar|publicar)\b/.test(q);
- if (asksToCreateBusiness && !/\b(ja|existem|existe|disponiveis|lista|listar|mostra|mostrar|quais|quantos|quantas)\b/.test(q)) return false;
-
- // Category-only prompts such as "empresas" or "farmácias" mean browse that category.
- return asksForDirectory || words.length <= 2 || /\blocapp\b/.test(q);
-}
 const SYSTEM=`És o assistente oficial da Locapp. Responde em português claro, de forma natural, directa e útil.
 
 IDENTIDADE DA LOCAPP:
