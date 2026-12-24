@@ -13,6 +13,9 @@ export type VendorRow = {
   country_name?: string | null;
   country_code?: string | null;
   currency_code?: string | null;
+  business_presence?: "physical" | "virtual";
+  website_url?: string | null;
+  owner_email_verified?: boolean;
   timezone?: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -62,6 +65,9 @@ export type PublicVendor = Pick<
   | "country_name"
   | "country_code"
   | "currency_code"
+  | "business_presence"
+  | "website_url"
+  | "owner_email_verified"
   | "timezone"
   | "latitude"
   | "longitude"
