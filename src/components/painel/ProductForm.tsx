@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const empty = { name: "", category: "", price: "", currency: "", detail: "", stock: "1", description: "", brand: "", available: true, publish: true };
 
@@ -30,7 +30,8 @@ export function ProductForm({
   const qc = useQueryClient();
   const profile = businessProfile(vendor.category);
   const categories = profile.categories;
-  const defaultCat = categories[0] ?? "Outros";
+  const categoryGroups = profile.categoryGroups ?? [];
+  const defaultCat = categoryGroups[0]?.items[0]?.value ?? categories[0] ?? "Outros";
   const [f, setF] = useState({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -67,14 +68,15 @@ export function ProductForm({
       const price = hasPrice ? Number(f.price) : null;
       const stock = Number(f.stock);
       if (!f.name.trim()) throw new Error(`Indique o nome do ${profile.item}.`);
-      if (!/^[A-Z]{3}$/.test(f.currency.trim().toUpperCase())) throw new Error("Indique o código internacional da moeda (ISO 4217) definido para este estabelecimento.");
+      const establishmentCurrency = (vendor.currency_code ?? "").trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(establishmentCurrency)) throw new Error("Defina primeiro a moeda no perfil do estabelecimento.");
       if (!hasPrice) throw new Error(`Indique um preço válido em ${f.currency}.`);
       if (price !== null && (!Number.isFinite(price) || price <= 0)) throw new Error(`Indique um preço válido em ${f.currency}.`);
       const payload = {
         name: f.name.trim(),
         category: f.category,
         price: price as number,
-        currency: f.currency.trim().toUpperCase(),
+        currency: establishmentCurrency,
         detail: f.detail.trim() || null,
         brand: profile.showBrand ? f.brand.trim() || null : null,
         description: f.description.trim(),
@@ -135,20 +137,19 @@ export function ProductForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {categories.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
+              {categoryGroups.length > 0 ? categoryGroups.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                </SelectGroup>
+              )) : categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
         </Field>
         <Field label={`${profile.priceLabel} *`} id="pp">
           <Input id="pp" type="number" inputMode="decimal" min={1} step="any" required value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="1200" />
         </Field>
-        <Field label="Moeda (código ISO 4217)" id="pcurrency">
-          <Input id="pcurrency" required minLength={3} maxLength={3} value={f.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} placeholder="Ex.: EUR" />
-        </Field>
+
       </div>
       <div className={profile.stockLabel ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
         <Field label={profile.detailLabel} id="pd">
@@ -162,7 +163,7 @@ export function ProductForm({
       </div>
       {profile.showBrand && (
         <Field label="Marca" id="pb">
-          <Input id="pb" maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Opcional" />
+          <Input id="pb" required maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Indique a marca" />
         </Field>
       )}
       <Field label={profile.descriptionLabel} id="pdesc">
