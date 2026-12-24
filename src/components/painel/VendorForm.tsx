@@ -26,6 +26,11 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     business_type: vendor?.business_type ?? "",
     business_presence: vendor?.business_presence ?? "physical",
     website_url: vendor?.website_url ?? "",
+    facebook_url: vendor?.facebook_url ?? "",
+    instagram_url: vendor?.instagram_url ?? "",
+    tiktok_url: vendor?.tiktok_url ?? "",
+    youtube_url: vendor?.youtube_url ?? "",
+    linkedin_url: vendor?.linkedin_url ?? "",
     description: vendor?.description ?? "",
     phone: vendor?.phone ?? "",
     whatsapp: vendor?.whatsapp ?? "",
@@ -65,6 +70,11 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         business_type: form.business_type.trim() || form.category,
         business_presence: isVirtual ? "virtual" as const : "physical" as const,
         website_url: form.website_url.trim() || null,
+        facebook_url: form.facebook_url.trim() || null,
+        instagram_url: form.instagram_url.trim() || null,
+        tiktok_url: form.tiktok_url.trim() || null,
+        youtube_url: form.youtube_url.trim() || null,
+        linkedin_url: form.linkedin_url.trim() || null,
         municipality: isVirtual ? "Online" : form.municipality.trim(),
         province: isVirtual ? "" : form.province.trim(),
         country_name: isVirtual ? "Global" : form.country_name.trim(),
@@ -78,7 +88,6 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         image_url: imagePath,
         gallery_urls: galleryPaths,
       };
-      if (isVirtual && !/^https?:\/\//i.test(payload.website_url ?? "")) throw new Error("Indique o endereço do website ou loja online.");
       if (!isVirtual && (payload.latitude === null || payload.longitude === null)) throw new Error("Marque a localização do estabelecimento no mapa.");
       if (galleryPaths.length > 0 && galleryPaths.length < 3) throw new Error("Adicione pelo menos 3 fotografias do estabelecimento (máximo 5).");
       const jwt = await createAccessToken();
@@ -147,9 +156,20 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
             </SelectContent>
           </Select>
         </Field>}
-        {isVirtual && <Field label="Website / loja online *" id="website-url">
-          <Input id="website-url" type="url" required maxLength={1200} value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://www.exemplo.com" />
+        {isVirtual && <Field label="Website externo (opcional)" id="website-url">
+          <Input id="website-url" type="url" maxLength={1200} value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://www.exemplo.com" />
+          <p className="text-xs text-muted-foreground">A página e o catálogo da empresa no Locapp já funcionam como loja online.</p>
         </Field>}
+        {!isAtm && <section className="space-y-3 rounded-xl border border-border bg-background p-4">
+          <div><h3 className="text-sm font-semibold">Redes sociais <span className="font-normal text-muted-foreground">(opcional)</span></h3><p className="text-xs text-muted-foreground">Preencha apenas as redes utilizadas pela empresa.</p></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Facebook" id="facebook-url"><Input id="facebook-url" type="url" maxLength={1200} value={form.facebook_url} onChange={(e) => set("facebook_url", e.target.value)} placeholder="https://facebook.com/..." /></Field>
+            <Field label="Instagram" id="instagram-url"><Input id="instagram-url" type="url" maxLength={1200} value={form.instagram_url} onChange={(e) => set("instagram_url", e.target.value)} placeholder="https://instagram.com/..." /></Field>
+            <Field label="TikTok" id="tiktok-url"><Input id="tiktok-url" type="url" maxLength={1200} value={form.tiktok_url} onChange={(e) => set("tiktok_url", e.target.value)} placeholder="https://tiktok.com/@..." /></Field>
+            <Field label="YouTube" id="youtube-url"><Input id="youtube-url" type="url" maxLength={1200} value={form.youtube_url} onChange={(e) => set("youtube_url", e.target.value)} placeholder="https://youtube.com/@..." /></Field>
+            <Field label="LinkedIn" id="linkedin-url"><Input id="linkedin-url" type="url" maxLength={1200} value={form.linkedin_url} onChange={(e) => set("linkedin_url", e.target.value)} placeholder="https://linkedin.com/company/..." /></Field>
+          </div>
+        </section>}
         <div className="flex items-center gap-4">
           <button
             type="button"
