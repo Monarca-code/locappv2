@@ -19,6 +19,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const TYPES = CATEGORIES.map((c) => ({ value: c.key, label: c.singular }));
 const SOCIAL_NETWORKS = [{ value: "facebook", label: "Facebook" }, { value: "instagram", label: "Instagram" }, { value: "tiktok", label: "TikTok" }, { value: "youtube", label: "YouTube" }, { value: "linkedin", label: "LinkedIn" }] as const;
 
+function normalizeSocialUrl(value: string): string {
+  const input = value.trim();
+  const candidate = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+  const parsed = new URL(candidate);
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname.includes(".")) {
+    throw new Error("URL inválido");
+  }
+  parsed.protocol = "https:";
+  return parsed.toString();
+}
+
 export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor: VendorRow | null; onSaved?: (id: string) => void }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({
@@ -165,17 +176,17 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
               </Select>
             </Field>
             <Field label="Link da rede social" id="social-url">
-              <Input id="social-url" type="url" maxLength={1200} value={socialUrl} onChange={(e) => setSocialUrl(e.target.value)} placeholder="https://..." />
+              <Input id="social-url" type="text" inputMode="url" maxLength={1200} value={socialUrl} onChange={(e) => setSocialUrl(e.target.value)} placeholder="https://..." />
             </Field>
             <Button type="button" size="sm" disabled={!socialUrl.trim()} onClick={() => {
               try {
-                const parsed = new URL(socialUrl.trim());
-                if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
-                setSocialLinks((current) => ({ ...current, [socialPlatform]: parsed.toString() }));
+                const normalizedUrl = normalizeSocialUrl(socialUrl);
+                if (normalizedUrl.length > 1200) throw new Error("URL demasiado longo");
+                setSocialLinks((current) => ({ ...current, [socialPlatform]: normalizedUrl }));
                 setSocialUrl("");
                 const next = SOCIAL_NETWORKS.find((network) => !socialLinks[network.value] && network.value !== socialPlatform);
                 if (next) setSocialPlatform(next.value);
-              } catch { toast.error("Introduza um endereço válido começado por https://"); }
+              } catch { toast.error("Introduza um link válido da rede social (ex.: https://youtube.com/@canal)."); }
             }}><Plus className="h-4 w-4" /> Adicionar</Button>
           </div>
           {Object.entries(socialLinks).map(([network, url]) => {
