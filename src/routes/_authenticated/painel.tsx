@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { createAccessToken, signOut as appwriteSignOut } from "@/lib/appwrite-auth";
