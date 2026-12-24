@@ -256,48 +256,28 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="País *" id="country-name">
-            <Input id="country-name" required={!isVirtual} maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
+            <Input id="country-name" required maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
           </Field>
-          <Field label="Moeda *" id="currency-code">
-            <Select value={form.currency_code} onValueChange={(value) => set("currency_code", value)}>
-              <SelectTrigger id="currency-code"><SelectValue placeholder="Selecionar moeda" /></SelectTrigger>
-              <SelectContent>
-                {[
-                  ["AOA", "Kwanza (AOA)"], ["USD", "Dólar americano (USD)"], ["EUR", "Euro (EUR)"],
-                  ["BRL", "Real brasileiro (BRL)"], ["GBP", "Libra esterlina (GBP)"], ["ZAR", "Rand sul-africano (ZAR)"],
-                  ["CVE", "Escudo cabo-verdiano (CVE)"], ["MZN", "Metical moçambicano (MZN)"], ["XOF", "Franco CFA BCEAO (XOF)"],
-                  ["XAF", "Franco CFA BEAC (XAF)"], ["NGN", "Naira nigeriana (NGN)"], ["CDF", "Franco congolês (CDF)"],
-                  ["JPY", "Iene japonês (JPY)"], ["CNY", "Yuan chinês (CNY)"], ["INR", "Rupia indiana (INR)"],
-                  ["CAD", "Dólar canadiano (CAD)"], ["AUD", "Dólar australiano (AUD)"], ["CHF", "Franco suíço (CHF)"],
-                ].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <Label>Localização no mapa</Label>
-            <Button type="button" variant="ghost" size="sm" onClick={geo.locate} disabled={geo.status === "loading"}>
-              {geo.status === "loading" ? <Loader2 className="animate-spin" /> : <Crosshair />} Usar a minha localização
-            </Button>
-          </div>
-          <div className="h-64 overflow-hidden rounded-2xl border border-border">
-            <MapView
-              className="h-full w-full"
-              center={coords ?? DEFAULT_MAP_CENTER}
-              zoom={coords ? 15 : 2}
-              markers={coords ? [{ id: "me", lat: coords[0], lng: coords[1], title: form.business_name || "A sua empresa" }] : []}
-              selectedId={coords ? "me" : null}
-              onMapClick={(lat, lng) => setCoords([lat, lng])}
-            />
-          </div>
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <MapPin className="h-3.5 w-3.5 text-highlight" />
-            {coords ? `${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} — toque no mapa para ajustar` : "Toque no mapa para marcar o local da empresa."}
-          </p>
-          {geo.message && <p className="mt-1 text-xs text-warning">{geo.message}</p>}
         </div>
         </>}
+        <Field label="Moeda *" id="currency-code">
+          <Select value={form.currency_code} onValueChange={(value) => set("currency_code", value)}>
+            <SelectTrigger id="currency-code"><SelectValue placeholder="Selecionar moeda" /></SelectTrigger>
+            <SelectContent>
+              {[
+                ["AOA", "Kwanza (AOA)"], ["USD", "Dólar americano (USD)"], ["EUR", "Euro (EUR)"],
+                ["BRL", "Real brasileiro (BRL)"], ["GBP", "Libra esterlina (GBP)"], ["ZAR", "Rand sul-africano (ZAR)"],
+                ["CVE", "Escudo cabo-verdiano (CVE)"], ["MZN", "Metical moçambicano (MZN)"], ["XOF", "Franco CFA BCEAO (XOF)"],
+                ["XAF", "Franco CFA BEAC (XAF)"], ["NGN", "Naira nigeriana (NGN)"], ["CDF", "Franco congolês (CDF)"],
+                ["JPY", "Iene japonês (JPY)"], ["CNY", "Yuan chinês (CNY)"], ["INR", "Rupia indiana (INR)"],
+                ["CAD", "Dólar canadiano (CAD)"], ["AUD", "Dólar australiano (AUD)"], ["CHF", "Franco suíço (CHF)"],
+              ].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        {!isVirtual && <>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
           {save.isPending && <Loader2 className="animate-spin" />}
           {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : isVirtual ? "Registar empresa virtual" : "Registar empresa"}
