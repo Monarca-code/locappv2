@@ -32,6 +32,11 @@ export function ProductForm({
   const categories = profile.categories;
   const categoryGroups = profile.categoryGroups ?? [];
   const defaultCat = categoryGroups[0]?.items[0]?.value ?? categories[0] ?? "Outros";
+  const resolveCategory = (value: string | null | undefined) => {
+    if (!value) return defaultCat;
+    const match = categoryGroups.flatMap((group) => group.items).find((item) => item.value === value || item.label === value);
+    return match?.value ?? value;
+  };
   const [f, setF] = useState({ ...empty, category: defaultCat, currency: vendor.currency_code ?? "" });
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -42,7 +47,7 @@ export function ProductForm({
     if (editing) {
       setF({
         name: editing.name,
-        category: editing.category ?? defaultCat,
+        category: resolveCategory(editing.category),
         price: editing.price != null ? String(editing.price) : "",
         currency: editing.currency || vendor.currency_code || "",
         detail: editing.detail ?? "",
@@ -166,7 +171,7 @@ export function ProductForm({
           <Input id="pb" required maxLength={120} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Indique a marca" />
         </Field>
       )}
-      <Field label={profile.descriptionLabel} id="pdesc">
+      <Field label={profile.descriptionLabel + " (opcional)"} id="pdesc">
         <Textarea id="pdesc" rows={3} maxLength={1000} value={f.description} onChange={(e) => set("description", e.target.value)} />
       </Field>
 
