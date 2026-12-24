@@ -55,7 +55,7 @@ const ALIASES: Record<string, string[]> = {
   hospital: ["hospital","hospitais","clinica","clinicas","centro medico","centro de saude","posto medico"],
   atm: ["atm","multicaixa","caixa automatico","caixas automaticos","levantamento","levantamentos","dinheiro","numerario"],
   reboque: ["reboque","reboques","guincho","guinchos","assistencia rodoviaria","socorro automovel"],
-  hotel: ["hotel","hoteis","alojamento","hospedagem","pousada","pousadas"],
+  hotel: ["hotel","hoteis","alojamento","alojamentos","hospedagem","hospedagens","estadia","estadias","estadia vip","hotel vip","hotel de luxo","luxo","luxuoso","luxuosa","pousada","pousadas","resort","resorts","suite","suites","quarto","quartos","pernoitar","dormir"],
   preco: ["preco","precos","custa","custam","valor","valores","quanto"],
   servico: ["servico","servicos","assistencia","reparacao","manutencao","instalacao"],
   evento: ["evento","eventos","festa","festas","concerto","festival"],
@@ -354,7 +354,7 @@ function getVendorCategoryFilter(question: string): string | null {
   ["restaurante", /\b(restaurante|restaurantes)\b/],
   ["farmacia", /\b(farmacia|farmacias)\b/],
   ["supermercado", /\b(supermercado|supermercados)\b/],
-  ["hotel", /\b(hotel|hoteis)\b/],
+  ["hotel", /\b(hotel|hoteis|alojamento|alojamentos|hospedagem|hospedagens|estadia|estadias|pousada|pousadas|resort|resorts|suite|suites|quarto|quartos|pernoitar|dormir)\b/],
   ["hospital", /\b(hospital|hospitais)\b/],
   ["clinica", /\b(clinica|clinicas)\b/],
   ["loja", /\b(loja|lojas)\b/],
@@ -368,7 +368,7 @@ function getVendorCategoryFilter(question: string): string | null {
 function isVendorDirectoryQuestion(question: string) {
  const q = norm(question).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
  const words = q.split(" ").filter(Boolean);
- const asksForBusinesses = /\b(empresa|empresas|estabelecimento|estabelecimentos|negocio|negocios|comercio|comerciante|comerciantes|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|hospital|hospitais|clinica|clinicas|oficina|oficinas|prestador|prestadores|servico|servicos|reboque|multicaixa|atm)\b/.test(q);
+ const asksForBusinesses = /\b(empresa|empresas|estabelecimento|estabelecimentos|negocio|negocios|comercio|comerciante|comerciantes|loja|lojas|farmacia|farmacias|restaurante|restaurantes|supermercado|supermercados|hotel|hoteis|alojamento|alojamentos|hospedagem|hospedagens|estadia|estadias|pousada|pousadas|resort|resorts|suite|suites|quarto|quartos|pernoitar|dormir|hospital|hospitais|clinica|clinicas|oficina|oficinas|prestador|prestadores|servico|servicos|reboque|multicaixa|atm)\b/.test(q);
  if (!asksForBusinesses) return false;
 
  // Recognise existence, quantity, discovery, listing, registration and availability.
@@ -432,8 +432,20 @@ export async function runAiSearch(question:string){
  if(isVendorDirectoryQuestion(question)) {
   const categoryFilter=getVendorCategoryFilter(question);
   const allVendors=all.filter((doc)=>doc.kind==="empresa");
+  const vendorCategoryAliases: Record<string, string[]> = {
+   hotel: ["hotel","hoteis","hotelaria","alojamento","hospedagem","estadia","pousada","resort","suite","quarto"],
+   farmacia: ["farmacia","farmacias","drogaria"], restaurante: ["restaurante","restaurantes"],
+   supermercado: ["supermercado","supermercados","mercearia"], loja: ["loja","lojas","comercio"],
+   hospital: ["hospital","hospitais","clinica","clinicas"], clinica: ["clinica","clinicas","hospital"],
+   oficina: ["oficina","oficinas"], reboque: ["reboque","guincho"], atm: ["atm","multicaixa"]
+  };
   const vendors=categoryFilter
-   ? allVendors.filter((vendor)=>norm(vendor.summary).split(/[·,]/).some((part)=>normalizeCategoryKey(part)===normalizeCategoryKey(categoryFilter)))
+   ? allVendors.filter((vendor)=>{
+      const aliases=vendorCategoryAliases[categoryFilter]??[categoryFilter];
+      const categoryText=norm([vendor.summary,vendor.text].filter(Boolean).join(" "));
+      return aliases.some((alias)=>categoryText.includes(norm(alias))) ||
+       norm(vendor.summary).split(/[·,]/).some((part)=>normalizeCategoryKey(part)===normalizeCategoryKey(categoryFilter));
+     })
    : allVendors;
   const categoryLabel=categoryFilter==="atm"?"ATM":categoryFilter==="farmacia"?"farmácias":categoryFilter==="restaurante"?"restaurantes":categoryFilter==="supermercado"?"supermercados":categoryFilter==="hotel"?"hotéis":categoryFilter==="hospital"?"hospitais":categoryFilter==="clinica"?"clínicas":categoryFilter==="loja"?"lojas":categoryFilter==="oficina"?"oficinas":categoryFilter==="reboque"?"serviços de reboque":null;
   if(!vendors.length) return {
@@ -444,12 +456,16 @@ export async function runAiSearch(question:string){
   };
   const lines=vendors.slice(0,30).map((vendor)=> {
    const details=[vendor.summary,vendor.address].filter(Boolean).join(" · ");
-   return "- **"+vendor.title+"**"+(details?" — "+details:"");
+   const contact=(vendor.text.match(/(?:Telefone|WhatsApp): [^·]+/g)??[]).join(" · ");
+   const vipRequested=categoryFilter==="hotel" && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas)\b/.test(norm(question));
+   const vipEvidence=vipRequested && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas|suite presidencial)\b/.test(norm([vendor.title,vendor.summary,vendor.text].join(" ")));
+   const vipNote=vipRequested?(vipEvidence?" · Indicação VIP/premium presente no registo":" · O registo não confirma serviço VIP/premium"):"";
+   return "- **"+vendor.title+"**"+(details?" — "+details:"")+(contact?" · "+contact:"")+vipNote;
   });
   const more=vendors.length>30?"\n\nA mostrar 30 de "+vendors.length+" estabelecimentos aprovados.":"";
   const subject=categoryLabel??"estabelecimento(s)";
   return {
-   answer:"Encontrei **"+vendors.length+" "+subject+" aprovado(s) e publicado(s)** na Locapp:\n\n"+lines.join("\n")+more+"\n\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
+   answer:"Encontrei **"+vendors.length+" "+subject+" aprovado(s) e publicado(s)** na Locapp:\n\n"+lines.join("\n")+more+(categoryFilter==="hotel" && /\b(vip|luxo|luxuoso|luxuosa|premium|cinco estrelas|5 estrelas)\b/.test(norm(question))?"\n\nNota: a indicação VIP/premium só é confirmada quando aparece expressamente na descrição ou nos dados do estabelecimento. Confirme disponibilidade, tarifas e serviços directamente com o hotel.":"")+"\n\nEsta lista inclui apenas empresas aprovadas para apresentação pública; não inclui registos pendentes de aprovação.",
    sources:vendors.slice(0,30),answeredAt:new Date().toISOString()
   };
  }
