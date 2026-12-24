@@ -22,6 +22,7 @@ export type AppwriteUser = {
   name?: string;
   phone?: string;
   status?: boolean;
+  emailVerification?: boolean;
   prefs?: Record<string, unknown>;
 };
 
@@ -99,6 +100,7 @@ export async function signUp(email: string, password: string, accountType: "pers
 
   await signIn(normalizedEmail, password);
   await request("/account/prefs", "PATCH", { prefs: { locapp_account_type: accountType } });
+  await sendEmailVerification(`${window.location.origin}/verificar-email`);
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
 
@@ -127,6 +129,15 @@ export async function updateAccountType(accountType: "personal" | "business") {
 
 export async function signOut() {
   await request("/account/sessions/current", "DELETE");
+  window.dispatchEvent(new Event("locapp:auth-changed"));
+}
+
+export async function sendEmailVerification(url: string) {
+  return request("/account/verification", "POST", { url });
+}
+
+export async function completeEmailVerification(userId: string, secret: string) {
+  await request("/account/verification", "PUT", { userId, secret });
   window.dispatchEvent(new Event("locapp:auth-changed"));
 }
 
