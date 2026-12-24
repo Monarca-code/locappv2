@@ -117,19 +117,18 @@ function CompanyPage() {
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
           </dl>
-          {([
-            { label: "Facebook", href: vendor.facebook_url, icon: Facebook },
-            { label: "Instagram", href: vendor.instagram_url, icon: Instagram },
-            { label: "TikTok", href: vendor.tiktok_url, icon: Music2 },
-            { label: "YouTube", href: vendor.youtube_url, icon: Youtube },
-            { label: "LinkedIn", href: vendor.linkedin_url, icon: Linkedin },
-          ] as const).some((item) => item.href) && <section className="mt-6"><h2 className="mb-3 text-sm font-semibold">Redes sociais</h2><div className="flex flex-wrap gap-2">{([
-            { label: "Facebook", href: vendor.facebook_url, icon: Facebook },
-            { label: "Instagram", href: vendor.instagram_url, icon: Instagram },
-            { label: "TikTok", href: vendor.tiktok_url, icon: Music2 },
-            { label: "YouTube", href: vendor.youtube_url, icon: Youtube },
-            { label: "LinkedIn", href: vendor.linkedin_url, icon: Linkedin },
-          ] as const).filter((item) => item.href).map(({ label, href, icon: Icon }) => <a key={label} href={href!} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium transition-colors hover:border-primary hover:text-primary"><Icon className="h-4 w-4" /><span>{label}</span></a>)}</div></section>}
+          {Object.entries(vendor.social_links ?? {}).length > 0 && <section className="mt-6"><h2 className="mb-3 text-sm font-semibold">Redes sociais</h2><div className="flex flex-wrap gap-2">{Object.entries(vendor.social_links ?? {}).map(([network, href]) => {
+            const social = ({
+              facebook: { label: "Facebook", icon: Facebook },
+              instagram: { label: "Instagram", icon: Instagram },
+              tiktok: { label: "TikTok", icon: Music2 },
+              youtube: { label: "YouTube", icon: Youtube },
+              linkedin: { label: "LinkedIn", icon: Linkedin },
+            } as const)[network as "facebook" | "instagram" | "tiktok" | "youtube" | "linkedin"];
+            if (!social || !href) return null;
+            const Icon = social.icon;
+            return <a key={network} href={href} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium transition-colors hover:border-primary hover:text-primary"><Icon className="h-4 w-4" /><span>{social.label}</span></a>;
+          })}</div></section>}
           <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {vendor.phone && (
               <Button variant="hero" asChild>
