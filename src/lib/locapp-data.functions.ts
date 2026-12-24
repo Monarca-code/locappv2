@@ -15,7 +15,21 @@ function config() {
   return { endpoint, project, database, apiKey };
 }
 
-async function accountInfo(jwt: string): Promise<{ userId: string; emailVerified: boolean }> {\n  const { endpoint, project } = config();\n  const response = await fetch(`${endpoint}/account`, {\n    headers: { "X-Appwrite-Project": project, "X-Appwrite-JWT": jwt },\n    cache: "no-store",\n  });\n  if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");\n  const user = await response.json() as { $id?: string; emailVerification?: boolean };\n  if (!user.$id) throw new Error("Não foi possível validar a conta.");\n  return { userId: user.$id, emailVerified: user.emailVerification === true };\n}\n\nasync function authorize(jwt: string): Promise<string> {\n  return (await accountInfo(jwt)).userId;\n}
+async function accountInfo(jwt: string): Promise<{ userId: string; emailVerified: boolean }> {
+  const { endpoint, project } = config();
+  const response = await fetch(`${endpoint}/account`, {
+    headers: { "X-Appwrite-Project": project, "X-Appwrite-JWT": jwt },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("A sessão expirou. Entre novamente.");
+  const user = await response.json() as { $id?: string; emailVerification?: boolean };
+  if (!user.$id) throw new Error("Não foi possível validar a conta.");
+  return { userId: user.$id, emailVerified: user.emailVerification === true };
+}
+
+async function authorize(jwt: string): Promise<string> {
+  return (await accountInfo(jwt)).userId;
+}
 
 function dataOf(row: Row) {
   return row.data && typeof row.data === "object" ? row.data : row;
@@ -177,7 +191,17 @@ export const saveVendor = createServerFn({ method: "POST" })
     return String(created.$id ?? "");
   });
 
-export const syncVerifiedBusinessEmail = createServerFn({ method: "POST" })\n  .validator(z.object({ jwt: z.string().min(10) }))\n  .handler(async ({ data }) => {\n    const account = await accountInfo(data.jwt);\n    if (!account.emailVerified) throw new Error("O e-mail desta conta ainda não foi confirmado.");\n    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", attribute: "owner_id", values: [account.userId] })]);\n    await Promise.all(rows.filter((row) => dataOf(row).owner_email_verified !== true).map((row) => appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(row.$id)}`, "PATCH", { data: { owner_email_verified: true } })));\n    return { verified: true, updated: rows.length };\n  });\n\nexport const getMyProducts = createServerFn({ method: "POST", strict: false })
+export const syncVerifiedBusinessEmail = createServerFn({ method: "POST" })
+  .validator(z.object({ jwt: z.string().min(10) }))
+  .handler(async ({ data }) => {
+    const account = await accountInfo(data.jwt);
+    if (!account.emailVerified) throw new Error("O e-mail desta conta ainda não foi confirmado.");
+    const rows = await listRows("vendors", [JSON.stringify({ method: "equal", attribute: "owner_id", values: [account.userId] })]);
+    await Promise.all(rows.filter((row) => dataOf(row).owner_email_verified !== true).map((row) => appwrite(`/tablesdb/${config().database}/tables/vendors/rows/${encodeURIComponent(row.$id)}`, "PATCH", { data: { owner_email_verified: true } })));
+    return { verified: true, updated: rows.length };
+  });
+
+export const getMyProducts = createServerFn({ method: "POST", strict: false })
   .validator(z.object({ jwt: z.string().min(10), vendorId: z.string().min(1) }))
   .handler(async ({ data }) => {
     const userId = await authorize(data.jwt);
