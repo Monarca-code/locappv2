@@ -87,7 +87,7 @@ function AuthPage() {
         toast.success("Sessão iniciada");
       } else if (mode === "registar") {
         await signUp(email, password, "personal");
-        toast.success("Conta criada e sessão iniciada.");
+        setSent("A conta foi criada. Enviámos uma ligação de confirmação para o seu e-mail. Abra a mensagem e confirme o endereço para activar automaticamente a marca de e-mail verificado nas empresas que registar.");
       } else {
         await sendPasswordRecovery(email, `${window.location.origin}/reset-password`);
         setSent("Se o e-mail existir, receberá uma ligação para definir uma nova palavra-passe.");
