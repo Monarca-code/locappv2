@@ -15,11 +15,7 @@ export type VendorRow = {
   currency_code?: string | null;
   business_presence?: "physical" | "virtual";
   website_url?: string | null;
-  facebook_url?: string | null;
-  instagram_url?: string | null;
-  tiktok_url?: string | null;
-  youtube_url?: string | null;
-  linkedin_url?: string | null;
+  social_links?: Record<string, string> | null;
   owner_email_verified?: boolean;
   timezone?: string | null;
   latitude: number | null;
@@ -72,11 +68,7 @@ export type PublicVendor = Pick<
   | "currency_code"
   | "business_presence"
   | "website_url"
-  | "facebook_url"
-  | "instagram_url"
-  | "tiktok_url"
-  | "youtube_url"
-  | "linkedin_url"
+  | "social_links"
   | "owner_email_verified"
   | "timezone"
   | "latitude"
