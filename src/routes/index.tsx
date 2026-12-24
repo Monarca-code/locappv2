@@ -10,11 +10,12 @@ import {
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
 import { CardRail } from "@/components/catalog/CardRail";
-const FullscreenMap = lazy(() => import("@/components/map/FullscreenMap").then((module) => ({ default: module.FullscreenMap })));
 import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
+
+const FullscreenMap = lazy(() => import("@/components/map/FullscreenMap").then((module) => ({ default: module.FullscreenMap })));
 
 export const Route = createFileRoute("/")({
   head: () => ({
