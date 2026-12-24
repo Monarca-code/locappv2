@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Clock3, MapPin, Package, ShieldCheck, Globe } from "lucide-react";
+import { ArrowUpRight, Clock3, MapPin, Package, Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon } from "./CategoryIcon";
 import { atmCashStatusLabel, formatDateTime, mediaUrl, type PublicVendor, businessTypeLabel } from "@/lib/locapp";
@@ -33,7 +33,6 @@ export function VendorCard({
           <div className="flex flex-wrap items-center gap-1.5">
             {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
             {vendor.business_presence === "virtual" && <Badge variant="outline"><Globe className="h-3 w-3" /> Online</Badge>}
-            {vendor.owner_email_verified && <Badge variant="success"><ShieldCheck className="h-3 w-3" /> E-mail verificado</Badge>}
             {businessProfile(vendor.category).key === "atm" && (
               <Badge variant={vendor.atm_cash_status === "has_money" ? "success" : vendor.atm_cash_status === "no_money" ? "soon" : "outline"}>
                 {atmCashStatusLabel(vendor.atm_cash_status)}

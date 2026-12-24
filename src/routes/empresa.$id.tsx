@@ -83,7 +83,6 @@ function CompanyPage() {
               <div className="flex flex-wrap gap-1.5">
                 {vendor.is_demo && <Badge variant="demo">Demonstração</Badge>}
                 {vendor.business_presence === "virtual" && <Badge variant="outline"><Globe className="h-3 w-3" /> Online</Badge>}
-                {vendor.owner_email_verified && <Badge variant="success"><ShieldCheck className="h-3 w-3" /> E-mail verificado</Badge>}
                 {vendor.verification_status === "verified" && (
                   <Badge variant="success">
                     <ShieldCheck className="h-3 w-3" /> Verificada
