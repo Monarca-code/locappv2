@@ -24,6 +24,8 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
     business_name: vendor?.business_name ?? "",
     category: vendor?.category ?? "farmacia",
     business_type: vendor?.business_type ?? "",
+    business_presence: vendor?.business_presence ?? "physical",
+    website_url: vendor?.website_url ?? "",
     description: vendor?.description ?? "",
     phone: vendor?.phone ?? "",
     whatsapp: vendor?.whatsapp ?? "",
@@ -47,6 +49,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
   const geo = useGeolocation();
   const signed = useSignedUrls([...(imagePath ? [imagePath] : []), ...galleryPaths]);
   const isAtm = form.category === "atm";
+  const isVirtual = !isAtm && form.business_presence === "virtual";
 
   useEffect(() => {
     if (geo.position) setCoords(geo.position);
@@ -60,16 +63,23 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         ...form,
         business_name: form.business_name.trim(),
         business_type: form.business_type.trim() || form.category,
+        business_presence: isVirtual ? "virtual" as const : "physical" as const,
+        website_url: form.website_url.trim() || null,
+        municipality: isVirtual ? "Online" : form.municipality.trim(),
+        province: isVirtual ? "" : form.province.trim(),
+        country_name: isVirtual ? "Global" : form.country_name.trim(),
+        address: isVirtual ? "" : form.address.trim(),
         description: form.description.trim(),
         phone: form.phone.trim(),
         whatsapp: form.whatsapp.trim() || null,
         address: form.address.trim(),
-        latitude: coords?.[0] ?? null,
-        longitude: coords?.[1] ?? null,
+        latitude: isVirtual ? 0 : coords?.[0] ?? null,
+        longitude: isVirtual ? 0 : coords?.[1] ?? null,
         image_url: imagePath,
         gallery_urls: galleryPaths,
       };
-      if (payload.latitude === null || payload.longitude === null) throw new Error("Marque a localização do estabelecimento no mapa.");
+      if (isVirtual && !/^https?:\/\//i.test(payload.website_url ?? "")) throw new Error("Indique o endereço do website ou loja online.");
+      if (!isVirtual && (payload.latitude === null || payload.longitude === null)) throw new Error("Marque a localização do estabelecimento no mapa.");
       if (galleryPaths.length > 0 && galleryPaths.length < 3) throw new Error("Adicione pelo menos 3 fotografias do estabelecimento (máximo 5).");
       const jwt = await createAccessToken();
       const completePayload = { ...payload, latitude: payload.latitude, longitude: payload.longitude };
@@ -128,6 +138,18 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
+        {!isAtm && <Field label="Presença da empresa" id="business-presence">
+          <Select value={form.business_presence} onValueChange={(v) => set("business_presence", v as "physical" | "virtual")}>
+            <SelectTrigger id="business-presence"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="physical">Empresa física</SelectItem>
+              <SelectItem value="virtual">Empresa virtual (online)</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>}
+        {isVirtual && <Field label="Website / loja online *" id="website-url">
+          <Input id="website-url" type="url" required maxLength={1200} value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://www.exemplo.com" />
+        </Field>}
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -220,6 +242,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
       </div>
 
       <div className="space-y-4">
+        {!isVirtual && <>
         <Field label="Morada" id="ad">
           <Input id="ad" maxLength={200} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Rua, número, bairro" />
         </Field>
@@ -233,7 +256,7 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="País *" id="country-name">
-            <Input id="country-name" required maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
+            <Input id="country-name" required={!isVirtual} maxLength={120} value={form.country_name} onChange={(e) => set("country_name", e.target.value)} placeholder="Nome do país" />
           </Field>
           <Field label="Moeda *" id="currency-code">
             <Select value={form.currency_code} onValueChange={(value) => set("currency_code", value)}>
@@ -274,9 +297,10 @@ export function VendorForm({ userId, vendor, onSaved }: { userId: string; vendor
           </p>
           {geo.message && <p className="mt-1 text-xs text-warning">{geo.message}</p>}
         </div>
+        </>}
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={save.isPending || uploading}>
           {save.isPending && <Loader2 className="animate-spin" />}
-          {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : "Registar empresa"}
+          {vendor ? "Guardar perfil" : isAtm ? "Registar local ATM" : isVirtual ? "Registar empresa virtual" : "Registar empresa"}
         </Button>
       </div>
     </form>
