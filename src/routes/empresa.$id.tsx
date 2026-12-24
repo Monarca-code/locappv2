@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Clock3, Globe, MapPin, MessageCircle, Navigation, Package, Phone, ShieldCheck, Star } from "lucide-react";
+import { Clock3, Facebook, Globe, Instagram, Linkedin, MapPin, MessageCircle, Music2, Navigation, Package, Phone, ShieldCheck, Star, Youtube } from "lucide-react";
 import { vendorQuery } from "@/lib/queries";
 import { listVendorRatings, saveVendorRating } from "@/lib/locapp-data.functions";
 import { createAccessToken } from "@/lib/appwrite-auth";
@@ -117,6 +117,19 @@ function CompanyPage() {
             {vendor.phone && <Info icon={<Phone className="h-4 w-4" />} label="Telefone" value={vendor.phone} />}
             {formatDate(vendor.updated_at) && <Info icon={<Clock3 className="h-4 w-4" />} label="Perfil atualizado" value={formatDate(vendor.updated_at)!} />}
           </dl>
+          {([
+            { label: "Facebook", href: vendor.facebook_url, icon: Facebook },
+            { label: "Instagram", href: vendor.instagram_url, icon: Instagram },
+            { label: "TikTok", href: vendor.tiktok_url, icon: Music2 },
+            { label: "YouTube", href: vendor.youtube_url, icon: Youtube },
+            { label: "LinkedIn", href: vendor.linkedin_url, icon: Linkedin },
+          ] as const).some((item) => item.href) && <section className="mt-6"><h2 className="mb-3 text-sm font-semibold">Redes sociais</h2><div className="flex flex-wrap gap-2">{([
+            { label: "Facebook", href: vendor.facebook_url, icon: Facebook },
+            { label: "Instagram", href: vendor.instagram_url, icon: Instagram },
+            { label: "TikTok", href: vendor.tiktok_url, icon: Music2 },
+            { label: "YouTube", href: vendor.youtube_url, icon: Youtube },
+            { label: "LinkedIn", href: vendor.linkedin_url, icon: Linkedin },
+          ] as const).filter((item) => item.href).map(({ label, href, icon: Icon }) => <a key={label} href={href!} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium transition-colors hover:border-primary hover:text-primary"><Icon className="h-4 w-4" /><span>{label}</span></a>)}</div></section>}
           <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {vendor.phone && (
               <Button variant="hero" asChild>
