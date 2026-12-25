@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Building2, Loader2, MapPin, Phone, Search, X } from "lucide-react";
+import { ArrowUpRight, Building2, Loader2, MapPin, Phone, Route as RouteIcon, Search, X } from "lucide-react";
 import { MapView } from "./MapView";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
