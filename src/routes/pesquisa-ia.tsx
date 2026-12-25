@@ -10,6 +10,8 @@ import {
   FileText,
   Loader2,
   MapPin,
+  Mic,
+  MicOff,
   Package,
   RotateCcw,
   Sparkles,
@@ -37,6 +39,20 @@ export const Route = createFileRoute("/pesquisa-ia")({
 
 type Turn = { id: number; question: string; answer?: string; sources?: AiSource[]; error?: string };
 
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
 function AiSearchPage() {
   const { q } = Route.useSearch();
   const search = useServerFn(aiSearch);
@@ -44,6 +60,9 @@ function AiSearchPage() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [historyReady, setHistoryReady] = useState(false);
   const [mapSource, setMapSource] = useState<AiSource | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const ran = useRef(false);
 
@@ -74,6 +93,55 @@ function AiSearchPage() {
       // A pesquisa continua funcional mesmo quando o armazenamento local está indisponível.
     }
   }, [turns, historyReady]);
+
+  function toggleVoiceInput() {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const speechWindow = window as typeof window & {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+
+    if (!Recognition) {
+      setVoiceError("O reconhecimento de voz não é suportado neste navegador. Utilize o Chrome ou escreva a pergunta.");
+      return;
+    }
+
+    setVoiceError("");
+    const recognition = new Recognition();
+    recognition.lang = "pt-PT";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (transcript) setText((current) => [current, transcript].filter(Boolean).join(" ").slice(0, 1000));
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      setVoiceError("Não foi possível reconhecer a voz. Verifique a permissão do microfone e tente novamente.");
+    };
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
+      setVoiceError("Não foi possível iniciar o microfone. Tente novamente.");
+    }
+  }
+
+  useEffect(() => () => {
+    recognitionRef.current?.abort();
+  }, []);
 
   const mutation = useMutation({
     mutationFn: (query: string) => search({ data: { query } }),
@@ -177,6 +245,18 @@ function AiSearchPage() {
             className="max-h-36 min-h-10 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
           <Button
+            type="button"
+            size="icon"
+            variant={isListening ? "destructive" : "glass"}
+            className="h-10 w-10 shrink-0 rounded-full"
+            onClick={toggleVoiceInput}
+            disabled={mutation.isPending}
+            aria-label={isListening ? "Parar gravação" : "Pesquisar por voz"}
+            title={isListening ? "Parar gravação" : "Pesquisar por voz"}
+          >
+            {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          </Button>
+          <Button
             type="submit"
             size="icon"
             className="h-10 w-10 shrink-0 rounded-full"
@@ -187,6 +267,12 @@ function AiSearchPage() {
           </Button>
         </div>
       </form>
+      {voiceError && (
+        <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-destructive">{voiceError}</p>
+      )}
+      {isListening && (
+        <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-highlight">A ouvir… Fale agora.</p>
+      )}
       <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] text-muted-foreground">
         A Locapp AI pode cometer erros. Confirme os dados e preços junto dos estabelecimentos.
       </p>
