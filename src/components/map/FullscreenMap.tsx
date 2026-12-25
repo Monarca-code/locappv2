@@ -58,8 +58,17 @@ export function FullscreenMap({
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setCustomPin(null);
+      setPinMode(false);
+      setRouting(false);
+      setRouteInfo(null);
+      setRouteOptions([]);
+      return;
+    }
     setSelected(initialSelectedId ?? null);
+    setCustomPin(null);
+    setPinMode(false);
     setPanelVisible(true);
     setPanelLevel(1);
     if (startRoute && initialSelectedId) startRouting();
