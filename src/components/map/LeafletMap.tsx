@@ -55,6 +55,7 @@ export default function LeafletMap({
   onStartRoute,
   fitToMarkers = false,
   onMapClick,
+  customPin,
   className,
   route,
   onRouteInfo,
@@ -75,6 +76,7 @@ export default function LeafletMap({
   mapClickRef.current = onMapClick;
   const boundsRef = useRef<L.LatLngBounds | null>(null);
   const routeLayer = useRef<L.LayerGroup | null>(null);
+  const customPinLayer = useRef<L.LayerGroup | null>(null);
   const routeHasBeenFramedRef = useRef(false);
   const routeInfoRef = useRef(onRouteInfo);
   routeInfoRef.current = onRouteInfo;
@@ -141,6 +143,7 @@ export default function LeafletMap({
     syncMarkerVisibility();
     meLayer.current = L.layerGroup().addTo(m);
     routeLayer.current = L.layerGroup().addTo(m);
+    customPinLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     m.on("rotate", () => {
       userMoved.current = true;
