@@ -186,12 +186,23 @@ export default function LeafletMap({
       marker.addTo(g);
       pts.push([mk.lat, mk.lng]);
     }
-    boundsRef.current = !hasRoute && fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
-    if (!hasRoute) {
-      if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: [60, 60], maxZoom: 14 });
-      else if (fitToMarkers && !selectedId) m.setView(pts[0] ?? center, pts.length ? 15 : zoom);
+    boundsRef.current = fitToMarkers && pts.length > 1 ? L.latLngBounds(pts) : null;
+  }, [markers, selectedId, fitToMarkers]);
+
+  // Initial framing depends only on the available places, never on pin/selection
+  // state. Toggling the temporary pin must not reset the user's map viewport.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !fitToMarkers) return;
+    if (markers.length > 1) {
+      const points = markers.map((item) => [item.lat, item.lng] as [number, number]);
+      m.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 14 });
+    } else if (markers.length === 1) {
+      m.setView([markers[0].lat, markers[0].lng], 15);
+    } else {
+      m.setView(center, zoom);
     }
-  }, [markers, selectedId, fitToMarkers, hasRoute]);
+  }, [markers, fitToMarkers, center, zoom]);
 
   useEffect(() => {
     const m = map.current;
