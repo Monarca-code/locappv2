@@ -42,7 +42,9 @@ export function FullscreenMap({
   const [routeError, setRouteError] = useState<string | null>(null);
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
   const [showMapNotice, setShowMapNotice] = useState(true);
-  const [expandedImage, setExpandedImage] = useState<string | null>(null);\n  const [pinMode, setPinMode] = useState(false);\n  const [customPin, setCustomPin] = useState<[number, number] | null>(null);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [pinMode, setPinMode] = useState(false);
+  const [customPin, setCustomPin] = useState<[number, number] | null>(null);
 
   function startRouting() {
     setPanelVisible(true);
@@ -135,9 +137,10 @@ export function FullscreenMap({
     [relatedVendors],
   );
   const relatedImagesSigned = useSignedUrls(relatedImagePaths);
+  const routeTarget = customPin ?? (vendor && hasCoords(vendor) ? [vendor.latitude, vendor.longitude] as [number, number] : null);
   const route =
-    routing && geo.position && vendor && hasCoords(vendor)
-      ? { from: geo.position, to: [vendor.latitude, vendor.longitude] as [number, number], mode: routeMode }
+    routing && geo.position && routeTarget
+      ? { from: geo.position, to: routeTarget, mode: routeMode }
       : null;
 
   if (!open) return null;
@@ -201,6 +204,46 @@ export function FullscreenMap({
             <p className="order-1 mb-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
           )}
         </div>
+        <div className="absolute left-3 top-16 z-[610] flex flex-col gap-2 sm:left-4 sm:top-20">
+          <Button
+            type="button"
+            size="sm"
+            variant={pinMode ? "hero" : "glass"}
+            className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+            aria-pressed={pinMode}
+            onClick={() => { setPinMode((active) => !active); setRouting(false); }}
+          >
+            <MapPin className="h-4 w-4" /> {pinMode ? "Toque no mapa…" : "Marcar pin"}
+          </Button>
+          {customPin && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="hero"
+                className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+                onClick={() => { setPinMode(false); startRouting(); }}
+              >
+                <RouteIcon className="h-4 w-4" /> Traçar rota
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="glass"
+                className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+                onClick={() => { setCustomPin(null); setRouting(false); setRouteInfo(null); setRouteOptions([]); setRouteError(null); }}
+              >
+                <X className="h-4 w-4" /> Remover pin
+              </Button>
+            </>
+          )}
+          {pinMode && <p className="max-w-44 rounded-lg border border-border bg-background/95 px-2.5 py-2 text-[11px] text-muted-foreground shadow-lg">Toque num ponto do mapa para marcar o destino.</p>}
+          {customPin && routing && (
+            <p className="max-w-52 rounded-lg border border-border bg-background/95 px-2.5 py-2 text-[11px] text-muted-foreground shadow-lg" aria-live="polite">
+              {geo.status === "loading" ? "A obter a sua localização…" : routeInfo ? <><strong>{(routeInfo.distanceM / 1000).toFixed(1)} km</strong> · cerca de <strong>{Math.max(1, Math.round(routeInfo.durationS / 60))} min</strong></> : routeError ?? "A calcular o percurso…"}
+            </p>
+          )}
+        </div>
         <MapView
           className="absolute inset-0"
           markers={markers}
@@ -211,6 +254,17 @@ export function FullscreenMap({
             setRouting(false);
           }}
           route={route}
+          customPin={customPin}
+          onMapClick={(lat, lng) => {
+            if (!pinMode) return;
+            setCustomPin([lat, lng]);
+            setPinMode(false);
+            setSelected(null);
+            setRouting(false);
+            setRouteInfo(null);
+            setRouteOptions([]);
+            setRouteError(null);
+          }}
           onRouteModeChange={(mode) => { setRouteMode(mode); setRouteSelectedIndex(0); setRouteOptions([]); setRouteInfo(null); setRouteError(null); }}
           routeSelectedIndex={routeSelectedIndex}
           onRouteOptions={setRouteOptions}
