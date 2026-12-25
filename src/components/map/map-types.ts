@@ -22,6 +22,8 @@ export type LeafletMapProps = {
   onOrientationMessage?: (message: string | null) => void | undefined;
   onLocateUser?: (() => void) | undefined;
   onStartRoute?: (() => void) | undefined;
+  pinMode?: boolean | undefined;
+  onTogglePin?: (() => void) | undefined;
   fitToMarkers?: boolean | undefined;
   onMapClick?: (lat: number, lng: number) => void | undefined;
   customPin?: [number, number] | null | undefined;
