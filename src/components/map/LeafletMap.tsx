@@ -202,6 +202,24 @@ export default function LeafletMap({
   }, [selectedId, markers, hasRoute]);
 
   useEffect(() => {
+    const g = customPinLayer.current;
+    if (!g) return;
+    g.clearLayers();
+    if (!customPin) return;
+    const pin = L.marker(customPin, {
+      icon: L.divIcon({
+        className: "locapp-custom-pin",
+        html: '<span style="display:block;width:22px;height:22px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#1769d2;transform:rotate(-45deg);box-shadow:0 2px 8px #0008"></span>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 26],
+      }),
+      title: "Destino marcado",
+      zIndexOffset: 2500,
+    }).addTo(g);
+    pin.bindTooltip("Destino marcado", { direction: "top", offset: [0, -20] });
+  }, [customPin]);
+
+  useEffect(() => {
     const m = map.current;
     const g = meLayer.current;
     if (!m || !g) return;
