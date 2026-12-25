@@ -213,36 +213,57 @@ export function FullscreenMap({
             <p className="order-1 mb-1 rounded-xl border border-border bg-background/95 px-3 py-2 text-xs text-muted-foreground shadow">Nenhum estabelecimento encontrado.</p>
           )}
         </div>
+        <div className="absolute left-3 top-16 z-[610] flex flex-col gap-2 sm:left-4 sm:top-20">
+          <Button
+            type="button"
+            size="sm"
+            variant={pinMode ? "hero" : "glass"}
+            className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+            aria-pressed={pinMode}
+            onClick={() => { setPinMode((active) => !active); setRouting(false); }}
+          >
+            <MapPin className="h-4 w-4" /> {pinMode ? "Toque no mapa…" : "Marcar pin"}
+          </Button>
+          {customPin && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="hero"
+                className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+                onClick={() => { setPinMode(false); startRouting(); }}
+              >
+                <RouteIcon className="h-4 w-4" /> Traçar rota
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="glass"
+                className="h-9 gap-2 rounded-xl px-3 text-xs shadow-lg"
+                onClick={() => { setCustomPin(null); setRouting(false); setRouteInfo(null); setRouteOptions([]); setRouteError(null); }}
+              >
+                <X className="h-4 w-4" /> Remover pin
+              </Button>
+            </>
+          )}
+          {pinMode && <p className="max-w-44 rounded-lg border border-border bg-background/95 px-2.5 py-2 text-[11px] text-muted-foreground shadow-lg">Toque num ponto do mapa para marcar o destino.</p>}
+          {customPin && routing && (
+            <p className="max-w-52 rounded-lg border border-border bg-background/95 px-2.5 py-2 text-[11px] text-muted-foreground shadow-lg" aria-live="polite">
+              {geo.status === "loading" ? "A obter a sua localização…" : routeInfo ? <><strong>{(routeInfo.distanceM / 1000).toFixed(1)} km</strong> · cerca de <strong>{Math.max(1, Math.round(routeInfo.durationS / 60))} min</strong></> : routeError ?? "A calcular o percurso…"}
+            </p>
+          )}
+        </div>
         <MapView
           className="absolute inset-0"
           markers={markers}
           selectedId={selected}
           onMarkerClick={(id) => {
             setSelected(id);
-            setCustomPin(null);
-            setPinMode(false);
             setPanelVisible(true);
             setRouting(false);
-            setRouteInfo(null);
-            setRouteOptions([]);
-            setRouteError(null);
           }}
           route={route}
           customPin={customPin}
-          pinMode={pinMode}
-          onTogglePin={() => {
-            if (customPin || pinMode) {
-              setCustomPin(null);
-              setPinMode(false);
-              setRouting(false);
-              setRouteInfo(null);
-              setRouteOptions([]);
-              setRouteError(null);
-            } else {
-              setPinMode(true);
-              setRouting(false);
-            }
-          }}
           onMapClick={(lat, lng) => {
             if (!pinMode) return;
             setCustomPin([lat, lng]);
@@ -262,7 +283,7 @@ export function FullscreenMap({
           }}
           userLocation={geo.position}
           onLocateUser={geo.locate}
-          onStartRoute={customPin || (vendor && hasCoords(vendor)) ? startRouting : undefined}
+          onStartRoute={vendor && hasCoords(vendor) ? startRouting : undefined}
           fitToMarkers={!initialSelectedId}
         />
 
