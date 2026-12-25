@@ -262,7 +262,7 @@ export function FullscreenMap({
           }}
           userLocation={geo.position}
           onLocateUser={geo.locate}
-          onStartRoute={vendor && hasCoords(vendor) ? startRouting : undefined}
+          onStartRoute={customPin || (vendor && hasCoords(vendor)) ? startRouting : undefined}
           fitToMarkers={!initialSelectedId}
         />
 
