@@ -214,13 +214,6 @@ function AiSearchPage() {
               Por onde começamos?
             </h1>
             <p className="text-sm text-muted-foreground">Pesquise produtos, preços e estabelecimentos na Locapp.</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {["Restaurantes publicados", "Farmácias publicadas", "ATMs com dinheiro", "Comparar preços de produtos"].map((prompt) => (
-                <button key={prompt} type="button" onClick={() => void ask(prompt)} className="rounded-full border border-border bg-surface-raised px-3 py-2 text-xs text-muted-foreground transition hover:border-highlight/50 hover:text-foreground">
-                  {prompt}
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
           turns.map((turn) => <TurnView key={turn.id} turn={turn} onMap={setMapSource} onRetry={() => ask(turn.question)} />)
