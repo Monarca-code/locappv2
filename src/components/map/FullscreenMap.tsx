@@ -42,7 +42,7 @@ export function FullscreenMap({
   const [routeError, setRouteError] = useState<string | null>(null);
   const [orientationMessage, setOrientationMessage] = useState<string | null>(null);
   const [showMapNotice, setShowMapNotice] = useState(true);
-  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);\n  const [pinMode, setPinMode] = useState(false);\n  const [customPin, setCustomPin] = useState<[number, number] | null>(null);
 
   function startRouting() {
     setPanelVisible(true);
