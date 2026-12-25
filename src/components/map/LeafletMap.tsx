@@ -496,10 +496,25 @@ export default function LeafletMap({
       <div ref={el} className="absolute inset-0" />
       {interactive && (
         <div className="absolute right-3 top-16 z-[500] flex flex-col gap-2 sm:top-3">
-          <Button variant="glass" size="icon" aria-label="Orientar mapa para norte" title="Orientar para norte" onClick={() => {
-            const current = map.current;
-            if (current) current.setBearing(0);
-          }}><RotateCw /></Button>
+          <div className="flex items-center gap-2">
+            {onTogglePin && (
+              <Button
+                type="button"
+                variant={pinMode ? "hero" : "glass"}
+                size="icon"
+                aria-label={pinMode ? "Cancelar marcação ou remover pin" : "Marcar pin no mapa"}
+                title={pinMode ? "Cancelar / remover pin" : "Marcar pin"}
+                aria-pressed={pinMode}
+                onClick={onTogglePin}
+              >
+                <MapPin />
+              </Button>
+            )}
+            <Button variant="glass" size="icon" aria-label="Orientar mapa para norte" title="Orientar para norte" onClick={() => {
+              const current = map.current;
+              if (current) current.setBearing(0);
+            }}><RotateCw /></Button>
+          </div>
           <div className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/90 shadow-lg backdrop-blur">
             <Button variant="ghost" size="icon" className="rounded-none border-b border-border/60" aria-label="Aumentar zoom" title="Aumentar zoom" onClick={() => map.current?.zoomIn(1, { animate: true })}><Plus /></Button>
             <Button variant="ghost" size="icon" className="rounded-none" aria-label="Diminuir zoom" title="Diminuir zoom" onClick={() => map.current?.zoomOut(1, { animate: true })}><Minus /></Button>
@@ -527,20 +542,7 @@ export default function LeafletMap({
           }}>
             <Compass />
           </Button>
-          {onTogglePin && (
-            <Button
-              type="button"
-              variant={pinMode ? "hero" : "glass"}
-              size="icon"
-              aria-label={pinMode ? "Cancelar marcação ou remover pin" : "Marcar pin no mapa"}
-              title={pinMode ? "Cancelar / remover pin" : "Marcar pin"}
-              aria-pressed={pinMode}
-              onClick={onTogglePin}
-            >
-              <MapPin />
-            </Button>
-          )}
-          {onStartRoute && (
+          {onStartRoute && (customPin || selectedId) && (
             <Button
               type="button"
               variant="hero"
