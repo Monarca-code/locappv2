@@ -495,13 +495,14 @@ export default function LeafletMap({
     <div className={cn("isolate", className?.match(/\b(absolute|fixed)\b/) ? null : "relative", className)}>
       <div ref={el} className="absolute inset-0" />
       {interactive && (
-        <div className="absolute right-3 top-16 z-[500] flex flex-col gap-2 sm:top-3">
-          <div className="flex items-center gap-2">
+        <div className="absolute right-3 top-16 z-[500] flex flex-col items-end gap-2 sm:top-3">
+          <div className="flex w-fit items-center gap-2">
             {onTogglePin && (
               <Button
                 type="button"
                 variant={pinMode ? "hero" : "glass"}
                 size="icon"
+                className="h-11 w-11 shrink-0"
                 aria-label={pinMode ? "Cancelar marcação ou remover pin" : "Marcar pin no mapa"}
                 title={pinMode ? "Cancelar / remover pin" : "Marcar pin"}
                 aria-pressed={pinMode}
@@ -510,16 +511,16 @@ export default function LeafletMap({
                 <MapPin />
               </Button>
             )}
-            <Button variant="glass" size="icon" aria-label="Orientar mapa para norte" title="Orientar para norte" onClick={() => {
+            <Button variant="glass" size="icon" className="h-11 w-11 shrink-0" aria-label="Orientar mapa para norte" title="Orientar para norte" onClick={() => {
               const current = map.current;
               if (current) current.setBearing(0);
             }}><RotateCw /></Button>
           </div>
-          <div className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/90 shadow-lg backdrop-blur">
-            <Button variant="ghost" size="icon" className="rounded-none border-b border-border/60" aria-label="Aumentar zoom" title="Aumentar zoom" onClick={() => map.current?.zoomIn(1, { animate: true })}><Plus /></Button>
-            <Button variant="ghost" size="icon" className="rounded-none" aria-label="Diminuir zoom" title="Diminuir zoom" onClick={() => map.current?.zoomOut(1, { animate: true })}><Minus /></Button>
+          <div className="flex w-11 flex-col items-center overflow-hidden rounded-xl border border-border/70 bg-background/90 shadow-lg backdrop-blur">
+            <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-none border-b border-border/60" aria-label="Aumentar zoom" title="Aumentar zoom" onClick={() => map.current?.zoomIn(1, { animate: true })}><Plus /></Button>
+            <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-none" aria-label="Diminuir zoom" title="Diminuir zoom" onClick={() => map.current?.zoomOut(1, { animate: true })}><Minus /></Button>
           </div>
-          <Button variant="glass" size="icon" aria-label="Ir para a minha localização" title="A minha localização" onClick={() => {
+          <Button variant="glass" size="icon" className="h-11 w-11 shrink-0" aria-label="Ir para a minha localização" title="A minha localização" onClick={() => {
             // iOS requires compass permission to be requested directly from a user gesture.
             const orientationApi = DeviceOrientationEvent as typeof DeviceOrientationEvent & {
               requestPermission?: () => Promise<"granted" | "denied">;
@@ -547,7 +548,8 @@ export default function LeafletMap({
               type="button"
               variant="hero"
               size="icon"
-              aria-label="Traçar rota até ao estabelecimento selecionado"
+              className="h-11 w-11 shrink-0"
+              aria-label="Traçar rota até ao destino marcado ou estabelecimento selecionado"
               title="Traçar rota"
               onClick={onStartRoute}
             >
@@ -559,6 +561,7 @@ export default function LeafletMap({
               type="button"
               variant="glass"
               size="icon"
+              className="h-11 w-11 shrink-0"
               aria-label={`Alternar para ${route.mode === "foot" ? "automóvel" : "pedestre"}`}
               title={`Alternar para ${route.mode === "foot" ? "Automóvel" : "Pedestre"}`}
               onClick={() => onRouteModeChange(route.mode === "foot" ? "driving" : "foot")}
