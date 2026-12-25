@@ -63,6 +63,7 @@ function AiSearchPage() {
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceBaseTextRef = useRef("");
   const resultsRef = useRef<HTMLDivElement>(null);
   const ran = useRef(false);
 
@@ -112,6 +113,8 @@ function AiSearchPage() {
     }
 
     setVoiceError("");
+    // Guarda o texto existente uma única vez; os eventos seguintes substituem a transcrição anterior.
+    voiceBaseTextRef.current = text.trim();
     const recognition = new Recognition();
     recognition.lang = "pt-PT";
     recognition.continuous = false;
@@ -121,13 +124,17 @@ function AiSearchPage() {
         .map((result) => result[0]?.transcript ?? "")
         .join(" ")
         .trim();
-      if (transcript) setText((current) => [current, transcript].filter(Boolean).join(" ").slice(0, 1000));
+      const baseText = voiceBaseTextRef.current;
+      setText([baseText, transcript].filter(Boolean).join(" ").slice(0, 1000));
     };
     recognition.onerror = () => {
       setIsListening(false);
       setVoiceError("Não foi possível reconhecer a voz. Verifique a permissão do microfone e tente novamente.");
     };
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+    };
     recognitionRef.current = recognition;
 
     try {
