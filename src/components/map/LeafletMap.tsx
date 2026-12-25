@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet-rotate";
 import "leaflet/dist/leaflet.css";
-import { CarFront, Compass, Footprints, Minus, Plus, RotateCw, Route as RouteIcon } from "lucide-react";
+import { CarFront, Compass, Footprints, MapPin, Minus, Plus, RotateCw, Route as RouteIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,8 @@ export default function LeafletMap({
   onOrientationMessage,
   onLocateUser,
   onStartRoute,
+  pinMode = false,
+  onTogglePin,
   fitToMarkers = false,
   onMapClick,
   customPin,
@@ -525,6 +527,19 @@ export default function LeafletMap({
           }}>
             <Compass />
           </Button>
+          {onTogglePin && (
+            <Button
+              type="button"
+              variant={pinMode ? "hero" : "glass"}
+              size="icon"
+              aria-label={pinMode ? "Cancelar marcação ou remover pin" : "Marcar pin no mapa"}
+              title={pinMode ? "Cancelar / remover pin" : "Marcar pin"}
+              aria-pressed={pinMode}
+              onClick={onTogglePin}
+            >
+              <MapPin />
+            </Button>
+          )}
           {onStartRoute && (
             <Button
               type="button"
