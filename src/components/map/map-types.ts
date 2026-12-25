@@ -24,6 +24,7 @@ export type LeafletMapProps = {
   onStartRoute?: (() => void) | undefined;
   fitToMarkers?: boolean | undefined;
   onMapClick?: (lat: number, lng: number) => void | undefined;
+  customPin?: [number, number] | null | undefined;
   className?: string | undefined;
   /** Draws a route inside the map (from → to) using the selected travel profile. */
   route?: { from: [number, number]; to: [number, number]; mode: "foot" | "driving" } | null | undefined;
