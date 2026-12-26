@@ -164,8 +164,8 @@ function answerPriceIntent(docs: Doc[], question: string) {
  const categoryLabel = category === "computador" ? "computadores" :
   category === "telemovel" ? "telemóveis" : category === "eletronica" ? "artigos de electrónica" :
   category === "roupa" ? "artigos de vestuário" : category === "carro" ? "viaturas" : selected.every((doc) => doc.kind === "serviço") ? "serviços" : "produtos";
- const heading = intent === "cheapest" ? "O produto mais barato" :
-  intent === "most_expensive" ? "O produto mais caro" : "Comparação de preços";
+ const heading = intent === "cheapest" ? "Opção com menor preço" :
+  intent === "most_expensive" ? "Opção com maior preço" : "Comparação de preços";
  const lines = selected.map((doc, index) =>
   (intent === "compare" ? (index + 1) + ". " : "- ") + "**" + doc.title + "** — " +
   formatAiPrice(doc.price!, doc.currency) + (doc.vendorName ? " · " + doc.vendorName : "") + (doc.summary ? " · " + doc.summary : "")
@@ -362,6 +362,7 @@ COMO RESPONDER:
 - Para perguntas sobre produtos, preços, stock, moradas, contactos, horários, empresas, estabelecimentos ou disponibilidade na Locapp, usa apenas os registos publicados fornecidos. Se não houver registo que confirme, diz claramente que não consegues confirmar essa informação na Locapp. Nunca inventes nem deduzas.
 - Distingue sempre informação geral de informação confirmada na plataforma. Para dados actuais, específicos ou sujeitos a alteração que não estejam nos registos, declara que não consegues verificá-los.
 - Selecciona apenas resultados que respondam directamente à pergunta. Ignora registos vagamente relacionados. Resume e apresenta no máximo 5 opções.
+- Escreve sempre com concordância gramatical e formulações naturais em português. Ajusta singular e plural ao tipo e à quantidade de resultados; não uses construções como “o produto mais barato de produtos”. Para preços, prefere expressões neutras como “Opção com menor preço em produtos” ou “Opção com menor preço em computadores”, conforme o contexto. Não chames produto a serviços, eventos ou empresas.
 - Lê e utiliza todos os detalhes_publicados fornecidos para cada registo; especificações técnicas podem estar dentro de campos como modelo ou descrição, não apenas em colunas próprias.
 - Ao comparar produtos, compara apenas características efectivamente presentes nos registos (por exemplo processador, RAM, armazenamento, placa gráfica, estado e preço). Explica quais os critérios que sustentam a conclusão e identifica expressamente as especificações em falta; não declares um vencedor absoluto quando os dados forem insuficientes.
 - Ao comparar serviços, considera preço, tipo de cobrança, descrição, localização e estabelecimento, conforme os campos disponíveis.
