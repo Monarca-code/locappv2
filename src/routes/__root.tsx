@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Wifi, WifiOff, RefreshCw, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
@@ -158,79 +158,60 @@ function RootShell({ children }: { children: ReactNode }) {
 
 
 function NetworkStatusBanner() {
-  const queryClient = useQueryClient();
-  const [online, setOnline] = useState(true);
-  const [unstable, setUnstable] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [reconnected, setReconnected] = useState(false);
+  const [processing, setProcessing] = useState(
+    typeof navigator === "undefined" ? false : !navigator.onLine
+  );
 
   useEffect(() => {
-    const update = () => {
-      setOnline(navigator.onLine);
-      setReconnected(false);
-      setVisible(true);
-      const connection = (navigator as Navigator & {
-        connection?: { effectiveType?: string; downlink?: number; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
-      }).connection;
-      setUnstable(Boolean(navigator.onLine && connection &&
-        ((connection.effectiveType === "slow-2g" || connection.effectiveType === "2g") ||
-          (typeof connection.downlink === "number" && connection.downlink > 0 && connection.downlink < 0.8))));
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    const showBriefly = (duration = 650) => {
+      if (document.visibilityState === "hidden") return;
+      setProcessing(true);
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        if (navigator.onLine) setProcessing(false);
+      }, duration);
     };
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    const connection = (navigator as Navigator & { connection?: { addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void } }).connection;
-    connection?.addEventListener?.("change", update);
+    const handleOffline = () => {
+      if (timeout) clearTimeout(timeout);
+      setProcessing(true);
+    };
+    const handleOnline = () => showBriefly(900);
+    const handleVisible = () => {
+      if (document.visibilityState === "visible") showBriefly(500);
+    };
+    const handleFocus = () => showBriefly(450);
+    const handlePageShow = () => showBriefly(650);
+
+    if (!navigator.onLine) setProcessing(true);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
+    document.addEventListener("visibilitychange", handleVisible);
+
+    const connection = (navigator as Navigator & {
+      connection?: { addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
+    }).connection;
+    connection?.addEventListener?.("change", handleOnline);
+
     return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-      connection?.removeEventListener?.("change", update);
+      if (timeout) clearTimeout(timeout);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
+      document.removeEventListener("visibilitychange", handleVisible);
+      connection?.removeEventListener?.("change", handleOnline);
     };
   }, []);
 
-  useEffect(() => {
-    if (!visible) return;
-    const timeout = window.setTimeout(() => setVisible(false), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [visible, online, unstable]);
-
-  async function reconnect() {
-    setChecking(true);
-    try {
-      const response = await fetch("/", { method: "HEAD", cache: "no-store" });
-      if (response.ok) {
-        await queryClient.invalidateQueries();
-        setOnline(true);
-        setUnstable(false);
-        setReconnected(true);
-        setVisible(true);
-      } else {
-        setOnline(false);
-        setReconnected(false);
-        setVisible(true);
-      }
-    } catch {
-      setOnline(false);
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  if (!visible || (online && !unstable && !reconnected)) return null;
+  if (!processing || (typeof document !== "undefined" && document.visibilityState === "hidden")) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-[100] flex justify-center md:top-20" aria-live="polite">
-      <div className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md ${reconnected ? "border-emerald-300 bg-emerald-50/95 text-emerald-950" : online ? "border-amber-300 bg-amber-50/95 text-amber-950" : "border-red-300 bg-red-50/95 text-red-950"}`}>
-        {reconnected ? <Wifi className="h-4 w-4 shrink-0" /> : online ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
-        <p className="min-w-0 flex-1 text-xs font-medium leading-snug">
-          {reconnected ? "Reconectado com sucesso! A ligação foi restabelecida." : online ? "A ligação está instável. Algumas informações podem demorar a carregar." : "Sem ligação à internet. Verifique a rede para continuar."}
-        </p>
-        {!reconnected && <button type="button" onClick={reconnect} disabled={checking} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-current/20 px-2 py-1.5 text-xs font-semibold disabled:opacity-60">
-          {checking ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
-          {checking ? "A verificar" : "Reconectar"}
-        </button>}
-      </div>
+    <div className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center" role="status" aria-label="A processar">
+      <span className="h-3 w-3 animate-pulse rounded-full bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/0.12)] motion-reduce:animate-none" />
     </div>
   );
 }
