@@ -29,9 +29,9 @@ function ForBusiness() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="eyebrow">Para farmácias e negócios</p>
+          <p className="eyebrow">Para empresas</p>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight min-[400px]:text-4xl sm:text-6xl">
-            Coloque o seu negócio <span className="text-gradient">no mapa do país.</span>
+            Coloque o seu negócio <span className="text-gradient">no mapa, em qualquer país.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-foreground/80">
             Quem procura um produto na Locapp encontra a sua empresa, o preço e o caminho até si. Gratuito para começar.
