@@ -266,6 +266,14 @@ export function FullscreenMap({
           fitToMarkers={!initialSelectedId}
         />
 
+        {(geo.status === "loading" || (routing && !routeInfo && !routeError)) && (
+          <div className="pointer-events-none absolute inset-0 z-[490] flex items-center justify-center" role="status" aria-label={geo.status === "loading" ? "A verificar a sua posição" : "A calcular a rota"}>
+            <div className="rounded-full bg-background/85 p-3 shadow-lg backdrop-blur-sm">
+              <Loader2 className="h-9 w-9 animate-spin text-primary" />
+            </div>
+          </div>
+        )}
+
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-end justify-center px-0 pb-[env(safe-area-inset-bottom)] pt-0 sm:bottom-0 sm:px-0 sm:pb-0">
           <div className={cn("pointer-events-auto absolute left-1 right-1 z-[520] flex flex-col sm:hidden", vendor && panelVisible ? "bottom-[calc(100%+0.5rem)]" : "bottom-3")}>
             <div className="order-2 flex h-[52px] items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 shadow-xl backdrop-blur-2xl">
