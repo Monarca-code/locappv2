@@ -239,7 +239,7 @@ function AiSearchPage() {
         className="sticky bottom-3 z-20 mx-auto w-full max-w-3xl rounded-[1.75rem] border border-border bg-surface-raised px-3 py-2 shadow-md shadow-black/5 transition-colors focus-within:border-highlight/60 sm:px-4"
       >
         <label htmlFor="ai-query" className="sr-only">Pergunte à Locapp</label>
-        <div className="flex items-end gap-2">
+        <div className="flex items-center gap-3">
           <textarea
             ref={textareaRef}
             id="ai-query"
@@ -256,7 +256,7 @@ function AiSearchPage() {
             spellCheck={false}
             placeholder="Pergunte à Locapp..."
             style={{ height: 40 }}
-            className="min-h-10 max-h-28 min-h-10 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-2 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
+            className="min-h-10 max-h-28 min-w-0 flex-1 resize-none self-center overflow-y-hidden border-0 bg-transparent px-2 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
           <Button
             type="button"
