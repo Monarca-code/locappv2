@@ -171,10 +171,10 @@ function answerPriceIntent(docs: Doc[], question: string) {
   formatAiPrice(doc.price!, doc.currency) + (doc.vendorName ? " · " + doc.vendorName : "") + (doc.summary ? " · " + doc.summary : "")
  );
  const answer = intent === "cheapest"
-  ? "**" + heading + " de " + categoryLabel + ":**\n\n" + lines[0] +
+  ? "**" + heading + " em " + categoryLabel + ":**\n\n" + lines[0] +
    (selected.length > 1 ? "\n\nOutras opções, por ordem crescente de preço:\n" + lines.slice(1).join("\n") : "")
   : intent === "most_expensive"
-   ? "**" + heading + " de " + categoryLabel + ":**\n\n" + lines[0] +
+   ? "**" + heading + " em " + categoryLabel + ":**\n\n" + lines[0] +
     (selected.length > 1 ? "\n\nOutras opções, por ordem decrescente de preço:\n" + lines.slice(1).join("\n") : "")
    : "**" + heading + " — " + categoryLabel + ":**\n\n" + lines.join("\n");
  return { answer, sources: selected, answeredAt: new Date().toISOString() };
