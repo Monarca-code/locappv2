@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import LeafletMap from "./LeafletMap";
-import { CarFront, Compass, Footprints, RotateCw } from "lucide-react";
+import { CarFront, Compass, Footprints, MapPin, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
@@ -168,12 +168,16 @@ export default function MapLibreMap(props: LeafletMapProps) {
   onRouteModeChange,
   routeSelectedIndex = 0,
   onRouteOptions,
+  pinMode = false,
+  onTogglePin,
+  customPin,
   } = props;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const apiRef = useRef<MapLibreApi | null>(null);
   const markerRefs = useRef<MapLibreMarker[]>([]);
   const userMarkerRef = useRef<MapLibreMarker | null>(null);
+  const customPinMarkerRef = useRef<MapLibreMarker | null>(null);
   const callbacks = useRef({ onMarkerClick, onMapClick, onRouteInfo, onRouteOptions });
   callbacks.current = { onMarkerClick, onMapClick, onRouteInfo, onRouteOptions };
   const [mapReady, setMapReady] = useState(false);
@@ -255,6 +259,8 @@ export default function MapLibreMap(props: LeafletMapProps) {
       markerRefs.current.forEach((marker) => marker.remove());
       markerRefs.current = [];
       userMarkerRef.current?.remove();
+      customPinMarkerRef.current?.remove();
+      customPinMarkerRef.current = null;
       map?.remove();
       mapRef.current = null;
       setMapReady(false);
@@ -262,6 +268,21 @@ export default function MapLibreMap(props: LeafletMapProps) {
     // Map instance is created once per mounted map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const api = apiRef.current;
+    if (!map || !api || !mapReady) return;
+    customPinMarkerRef.current?.remove();
+    customPinMarkerRef.current = null;
+    if (!customPin) return;
+    const element = document.createElement("div");
+    element.className = "locapp-custom-pin-marker";
+    element.innerHTML = '<span style="display:block;width:22px;height:22px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 2px 8px #0008"></span>';
+    customPinMarkerRef.current = new api.Marker({ element, anchor: "bottom" })
+      .setLngLat([customPin[1], customPin[0]])
+      .addTo(map);
+  }, [customPin, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -415,6 +436,18 @@ export default function MapLibreMap(props: LeafletMapProps) {
       {mapError && <div className="absolute left-3 top-3 z-[600] rounded-lg bg-background/95 px-3 py-2 text-xs text-destructive shadow">{mapError}</div>}
       {interactive && (
         <div className="absolute right-3 top-3 z-[500] flex flex-col gap-2">
+          {onTogglePin && (
+            <Button
+              type="button"
+              variant="glass"
+              size="icon"
+              className={cn("h-11 w-11 transition-colors", pinMode || customPin ? "border-red-500 bg-red-600 text-white shadow-lg shadow-red-600/30 hover:bg-red-700 hover:text-white" : "")}
+              aria-label={customPin ? "Remover pin marcado" : pinMode ? "Cancelar marcação do pin" : "Marcar pin no mapa"}
+              title={customPin ? "Remover pin" : pinMode ? "Cancelar marcação" : "Marcar pin"}
+              aria-pressed={Boolean(pinMode || customPin)}
+              onClick={onTogglePin}
+            ><MapPin /></Button>
+          )}
           <Button variant="glass" size="icon" aria-label="Rodar mapa" title="Rodar mapa" onClick={() => {
             const map = mapRef.current;
             if (map) map.setBearing((map.getBearing() + 45) % 360);
