@@ -65,6 +65,7 @@ function AiSearchPage() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseTextRef = useRef("");
   const resultsRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const ran = useRef(false);
 
   useEffect(() => {
@@ -85,6 +86,15 @@ function AiSearchPage() {
       setHistoryReady(true);
     }
   }, []);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const nextHeight = Math.min(textarea.scrollHeight, 160);
+    textarea.style.height = `${Math.max(nextHeight, 40)}px`;
+    textarea.style.overflowY = textarea.scrollHeight > 160 ? "auto" : "hidden";
+  }, [text]);
 
   useEffect(() => {
     if (!historyReady) return;
@@ -230,6 +240,7 @@ function AiSearchPage() {
         <label htmlFor="ai-query" className="sr-only">Pergunte à Locapp</label>
         <div className="flex items-end gap-3">
           <textarea
+            ref={textareaRef}
             id="ai-query"
             value={text}
             onChange={(event) => setText(event.target.value.slice(0, 1000))}
@@ -241,8 +252,9 @@ function AiSearchPage() {
             }}
             rows={1}
             maxLength={1000}
-            placeholder="Pergunte à Locapp..."
-            className="max-h-36 min-h-10 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
+            placeholder="Pergunte qualquer coisa à Locapp..."
+            style={{ height: 40 }}
+            className="min-h-10 max-h-40 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-1 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
           <Button
             type="button"
@@ -273,7 +285,10 @@ function AiSearchPage() {
       {isListening && (
         <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-highlight">A ouvir… Fale agora.</p>
       )}
-      <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] text-muted-foreground">
+      <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-muted-foreground">
+        Enter para enviar · Shift + Enter para nova linha
+      </p>
+      <p className="mx-auto mt-1 max-w-3xl text-center text-[11px] text-muted-foreground">
         A Locapp AI pode cometer erros. Confirme os dados e preços junto dos estabelecimentos.
       </p>
 
