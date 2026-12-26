@@ -511,12 +511,12 @@ export default function LeafletMap({
             {onTogglePin && (
               <Button
                 type="button"
-                variant={pinMode ? "hero" : "glass"}
+                variant="glass"
                 size="icon"
-                className="h-11 w-11 shrink-0"
-                aria-label={pinMode ? "Cancelar marcação ou remover pin" : "Marcar pin no mapa"}
-                title={pinMode ? "Cancelar / remover pin" : "Marcar pin"}
-                aria-pressed={pinMode}
+                className={cn("h-11 w-11 shrink-0 transition-colors", pinMode || customPin ? "border-red-500 bg-red-600 text-white shadow-lg shadow-red-600/30 hover:bg-red-700 hover:text-white" : "")}
+                aria-label={customPin ? "Remover pin marcado" : pinMode ? "Cancelar marcação do pin" : "Marcar pin no mapa"}
+                title={customPin ? "Remover pin" : pinMode ? "Cancelar marcação" : "Marcar pin"}
+                aria-pressed={Boolean(pinMode || customPin)}
                 onClick={onTogglePin}
               >
                 <MapPin />
