@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { MailCheck } from "lucide-react";
+import { LoaderCircle, MailCheck } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
@@ -211,7 +211,7 @@ function NetworkStatusBanner() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center" role="status" aria-label="A processar">
-      <span className="h-3 w-3 animate-pulse rounded-full bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/0.12)] motion-reduce:animate-none" />
+      <LoaderCircle className="h-9 w-9 animate-spin text-primary drop-shadow-sm motion-reduce:animate-none" strokeWidth={2.5} />
     </div>
   );
 }
