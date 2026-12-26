@@ -463,7 +463,7 @@ export default function MapLibreMap(props: LeafletMapProps) {
           )}
         </div>
       )}
-      {loadingRoute && <div className="absolute bottom-4 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-background/90 px-3 py-1.5 text-xs shadow">A calcular percurso…</div>}
+      {(loadingRoute || !mapReady) && <div className="pointer-events-none absolute inset-0 z-[490] flex items-center justify-center" role="status" aria-label={loadingRoute ? "A calcular percurso" : "A abrir o mapa"}><div className="rounded-full bg-background/85 p-3 shadow-lg backdrop-blur-sm"><Loader2 className="h-9 w-9 animate-spin text-primary" /></div></div>}
     </div>
   );
 }
