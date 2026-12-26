@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import LeafletMap from "./LeafletMap";
-import { CarFront, Compass, Footprints, MapPin, RotateCw } from "lucide-react";
+import { CarFront, Compass, Footprints, Loader2, MapPin, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LeafletMapProps, RouteOption } from "./map-types";
 import { cn } from "@/lib/utils";
