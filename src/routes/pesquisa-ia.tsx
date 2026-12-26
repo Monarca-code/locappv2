@@ -91,9 +91,10 @@ function AiSearchPage() {
     const textarea = textareaRef.current;
     if (!textarea) return;
     textarea.style.height = "auto";
-    const nextHeight = Math.min(textarea.scrollHeight, 160);
+    const maxHeight = 112;
+    const nextHeight = Math.min(textarea.scrollHeight, maxHeight);
     textarea.style.height = `${Math.max(nextHeight, 40)}px`;
-    textarea.style.overflowY = textarea.scrollHeight > 160 ? "auto" : "hidden";
+    textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
   }, [text]);
 
   useEffect(() => {
@@ -252,9 +253,10 @@ function AiSearchPage() {
             }}
             rows={1}
             maxLength={1000}
+            spellCheck={false}
             placeholder="Pergunte à Locapp..."
             style={{ height: 40 }}
-            className="min-h-10 max-h-28 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
+            className="min-h-10 max-h-28 min-h-10 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-2 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
           <Button
             type="button"
