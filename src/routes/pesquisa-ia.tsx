@@ -219,11 +219,11 @@ function AiSearchPage() {
         className={turns.length ? "flex-1 space-y-10 pb-8" : "flex flex-1 items-center justify-center pb-28"}
       >
         {turns.length === 0 ? (
-          <div className="w-full max-w-3xl -translate-y-8 text-center">
-            <h1 className="mb-10 font-display text-3xl font-medium tracking-tight text-foreground sm:text-5xl">
+          <div className="w-full max-w-3xl -translate-y-4 px-2 text-center">
+            <h1 className="mb-4 font-display text-3xl font-medium tracking-tight text-foreground sm:text-5xl">
               Por onde começamos?
             </h1>
-            <p className="text-sm text-muted-foreground">Pesquise produtos, preços e estabelecimentos na Locapp.</p>
+            <p className="text-sm text-muted-foreground">Encontre produtos, preços e estabelecimentos.</p>
           </div>
         ) : (
           turns.map((turn) => <TurnView key={turn.id} turn={turn} onMap={setMapSource} onRetry={() => ask(turn.question)} />)
@@ -235,10 +235,10 @@ function AiSearchPage() {
           event.preventDefault();
           void ask(text);
         }}
-        className="sticky bottom-3 z-20 mx-auto w-full max-w-3xl rounded-[2rem] border border-border bg-surface-raised px-4 py-3 shadow-lg shadow-black/5 focus-within:border-highlight/50 sm:px-6"
+        className="sticky bottom-3 z-20 mx-auto w-full max-w-3xl rounded-[1.75rem] border border-border bg-surface-raised px-3 py-2 shadow-md shadow-black/5 transition-colors focus-within:border-highlight/60 sm:px-4"
       >
         <label htmlFor="ai-query" className="sr-only">Pergunte à Locapp</label>
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-2">
           <textarea
             ref={textareaRef}
             id="ai-query"
@@ -252,9 +252,9 @@ function AiSearchPage() {
             }}
             rows={1}
             maxLength={1000}
-            placeholder="Pergunte qualquer coisa à Locapp..."
+            placeholder="Pergunte à Locapp..."
             style={{ height: 40 }}
-            className="min-h-10 max-h-40 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-1 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
+            className="min-h-10 max-h-28 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground focus:ring-0"
           />
           <Button
             type="button"
@@ -285,12 +285,7 @@ function AiSearchPage() {
       {isListening && (
         <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-highlight">A ouvir… Fale agora.</p>
       )}
-      <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-muted-foreground">
-        Enter para enviar · Shift + Enter para nova linha
-      </p>
-      <p className="mx-auto mt-1 max-w-3xl text-center text-[11px] text-muted-foreground">
-        A Locapp AI pode cometer erros. Confirme os dados e preços junto dos estabelecimentos.
-      </p>
+
 
       {mapSource && mapSource.latitude != null && mapSource.longitude != null && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Mapa do resultado">
