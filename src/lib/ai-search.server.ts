@@ -255,7 +255,7 @@ function applySearchFilters(docs: Doc[], intent: QueryUnderstanding | null): Doc
   });
 }
 
-function rank(docs: Doc[], question: string, semanticTerms: string[] = []) {
+function rank(docs: Doc[], question: string, semanticTerms: string[] = [], minScore = 2) {
   const vocabulary = new Set(docs.flatMap((doc) => tokens(doc.text)));
   const query = [...new Set([...queryTerms(question, vocabulary), ...semanticTerms.flatMap((term) => tokens(term))])];
   if (!query.length) return [];
@@ -276,7 +276,9 @@ function rank(docs: Doc[], question: string, semanticTerms: string[] = []) {
     }
     const coverage = matched / query.length;
     return { doc, score: score * (0.65 + coverage * 0.35), coverage };
-  }).filter((item) => item.score >= 2 && item.coverage >= 0.05)
+  // Keep specialised ranking conservative; conversational retrieval lets Gemini
+  // evaluate published records even when lexical overlap is weak.
+  }).filter((item) => item.score >= minScore && item.coverage >= 0.05)
     .sort((a, b) => b.score - a.score || b.coverage - a.coverage)
     .slice(0, 8)
     .map((item) => item.doc);
@@ -377,7 +379,7 @@ export async function runAiSearch(question:string){
  const priceAnswer = answerPriceIntent(all, question);
  if(priceAnswer) return priceAnswer;
  const semanticTerms = [...(understanding?.searchTerms ?? []), ...(understanding?.businessCategory ? [understanding.businessCategory] : [])];
- let ranked=rank(all,question,semanticTerms).slice(0,8);
+ let ranked=rank(all,question,semanticTerms,0).slice(0,8);
  // If the wording is semantically clear but has little lexical overlap with a
  // listing, use the model's inferred product category to recover relevant
  // published records without fabricating missing specifications.
