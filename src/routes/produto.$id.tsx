@@ -42,7 +42,7 @@ export const Route = createFileRoute("/produto/$id")({
         { title: `${name}${where} | Locapp` },
         { name: "description", content: `${name}${where}: ${loaderData?.price ?? ""}. Veja a localização, contactos e compare preços nas localidades disponíveis na Locapp.` },
         { property: "og:title", content: `${name} — ${loaderData?.price ?? "Locapp"}` },
-        { property: "og:description", content: `Disponível${where}. Compare preços e encontre no mapa do país.` },
+        { property: "og:description", content: `Disponível${where}. Compare preços e consulte a localização no mapa.` },
         { property: "og:type", content: "product" },
       ],
     };
@@ -193,7 +193,7 @@ function ProductPage() {
             <h2 id="compare-title" className="font-display text-xl font-bold sm:text-2xl">
               Compare preços
             </h2>
-            <p className="text-sm text-muted-foreground">O mesmo produto noutros estabelecimentos do país.</p>
+            <p className="text-sm text-muted-foreground">O mesmo produto noutros estabelecimentos.</p>
           </div>
         </div>
         {similar.length ? (
@@ -255,7 +255,7 @@ function ProductPage() {
 
       {moreFromVendor.length > 0 && (
         <section className="mt-12">
-          <h2 className="mb-5 font-display text-2xl font-bold">Mais de {vendor?.business_name ?? "esta empresa"}</h2>
+          <h2 className="mb-5 font-display text-2xl font-bold">Mais produtos de {vendor?.business_name ?? "esta empresa"}</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {moreFromVendor.map((p) => (
               <ProductCard key={p.id} product={p} />
