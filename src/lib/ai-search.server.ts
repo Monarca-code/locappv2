@@ -11,7 +11,7 @@ const MODEL =
   !configuredModel || configuredModel === "gemini-2.5-flash"
     ? "gemini-3.8-flash"
     : configuredModel;
-type Doc = AiSource & { text: string; eventStartAt?: string | null };
+type Doc = AiSource & { text: string; eventStartAt?: string | null; eventEndAt?: string | null };
 const PRIVATE_OR_TECHNICAL_FIELDS = /^(\$|id$|owner_id$|vendor_id$|user_id$|permissions$|image(_url|_urls)?$|gallery_urls$|source_url$|latitude$|longitude$|created_at$|updated_at$)/i;
 const FIELD_LABELS: Record<string, string> = {
   name: "Nome", title: "Título", brand: "Marca", model: "Modelo e especificações",
@@ -310,7 +310,7 @@ async function loadDocs(): Promise<Doc[]> {
  for(const row of productRows.filter(isPublishedProduct)){const p=rowData(row);const vendorId=str(p.vendor_id);const v=vendors.get(vendorId);if(!v||!businessProfile(str(v.category)||str(v.business_type)).canPublishItems)continue;const address=[v.address,v.municipality,v.province].map(str).filter(Boolean).join(", ")||null;const title=str(p.name);const facts=publicRecordFacts(p);docs.push({id:appwriteId(row),kind:"produto",title,summary:[str(p.brand),str(p.category),str(p.model),str(p.condition)].filter(Boolean).join(" · ")||null,price:nullableNum(p.price),currency:str(p.currency)||str(v.currency_code),vendorName:str(v.business_name)||null,vendorId,address,latitude:nullableNum(v.latitude),longitude:nullableNum(v.longitude),updatedAt:nullableStr(p.updated_at)??nullableStr(p.created_at),isDemo:false,text:[facts,publicRecordFacts(v)].filter(Boolean).join(" · ")});}
  for(const row of serviceRows.filter((item)=>norm(rowData(item).status)==="published")){const service=rowData(row);const vendorId=str(service.vendor_id);const v=vendors.get(vendorId);if(!v||!businessProfile(str(v.category)||str(v.business_type)).canPublishItems)continue;const address=[v.address,v.municipality,v.province].map(str).filter(Boolean).join(", ")||null;const facts=publicRecordFacts(service);docs.push({id:appwriteId(row),kind:"serviço",title:str(service.name),summary:[str(service.category),str(service.price_type),str(service.description)].filter(Boolean).join(" · ")||null,price:nullableNum(service.price),currency:str(v.currency_code),vendorName:str(v.business_name)||null,vendorId,address,latitude:nullableNum(v.latitude),longitude:nullableNum(v.longitude),updatedAt:nullableStr(service.updated_at)??nullableStr(service.created_at),isDemo:false,text:["serviço",facts,publicRecordFacts(v)].filter(Boolean).join(" · ")});}
  for(const row of contentRows){const item=rowData(row);if(norm(item.status)!=="published")continue;const title=str(item.title);const summary=nullableStr(item.summary);const location=nullableStr(item.location);docs.push({id:appwriteId(row),kind:"conteúdo",title,summary,price:null,currency:"",vendorName:null,vendorId:null,address:location,latitude:null,longitude:null,updatedAt:nullableStr(item.updated_at),isDemo:false,text:publicRecordFacts(item)});}
- for(const row of eventRows){const event=rowData(row);if(norm(event.status)!=="published")continue;const title=str(event.title);const address=[event.location_name,event.address,event.municipality,event.province,event.country_name,event.country_code].map(str).filter(Boolean).join(", ")||null;docs.push({id:appwriteId(row),kind:"evento",title,summary:[str(event.category),str(event.description),str(event.start_at),address].filter(Boolean).join(" · ")||null,price:null,currency:"",vendorName:null,vendorId:null,address,latitude:nullableNum(event.latitude),longitude:nullableNum(event.longitude),updatedAt:nullableStr(event.updated_at)??nullableStr(event.created_at),isDemo:false,eventStartAt:nullableStr(event.start_at),text:["evento",publicRecordFacts(event)].join(" · ")});}
+ for(const row of eventRows){const event=rowData(row);if(norm(event.status)!=="published")continue;const title=str(event.title);const address=[event.location_name,event.address,event.municipality,event.province,event.country_name,event.country_code].map(str).filter(Boolean).join(", ")||null;docs.push({id:appwriteId(row),kind:"evento",title,summary:[str(event.category),str(event.description),str(event.start_at),address].filter(Boolean).join(" · ")||null,price:null,currency:"",vendorName:null,vendorId:null,address,latitude:nullableNum(event.latitude),longitude:nullableNum(event.longitude),updatedAt:nullableStr(event.updated_at)??nullableStr(event.created_at),isDemo:false,eventStartAt:nullableStr(event.start_at),eventEndAt:nullableStr(event.end_at),text:["evento",publicRecordFacts(event)].join(" · ")});}
  return docs;
 }
 let docsCache: { expiresAt: number; docs: Doc[] } | null = null;
@@ -392,8 +392,9 @@ export async function runAiSearch(question:string){
   const eventCandidates = all.filter((doc) => {
    if (doc.kind !== "evento") return false;
    const start = doc.eventStartAt ? Date.parse(doc.eventStartAt) : Number.NaN;
-   if (scope === "upcoming") return Number.isFinite(start) && start >= now;
-   if (scope === "past") return Number.isFinite(start) && start < now;
+   const end = doc.eventEndAt ? Date.parse(doc.eventEndAt) : Number.NaN;
+   if (scope === "upcoming") return (Number.isFinite(start) && start >= now) || (Number.isFinite(end) && end >= now);
+   if (scope === "past") return Number.isFinite(end) ? end < now : Number.isFinite(start) && start < now;
    return true;
   });
   eventCandidates.sort((a, b) => {
@@ -406,6 +407,22 @@ export async function runAiSearch(question:string){
   ranked = eventCandidates.slice(0, 8);
  } else {
   ranked = rank(all,question,semanticTerms,0).slice(0,8);
+  // Always expose published events to Gemini as additional evidence. The model,
+  // not a keyword list or local intent guess, decides whether they answer the
+  // user\'s question. This also protects event searches when query understanding
+  // times out or returns an incomplete classification.
+  const eventContext = all.filter((doc) => doc.kind === "evento").sort((a, b) => {
+   const aTime = a.eventStartAt ? Date.parse(a.eventStartAt) : Number.NaN;
+   const bTime = b.eventStartAt ? Date.parse(b.eventStartAt) : Number.NaN;
+   if (!Number.isFinite(aTime)) return 1;
+   if (!Number.isFinite(bTime)) return -1;
+   const aFuture = aTime >= Date.now();
+   const bFuture = bTime >= Date.now();
+   if (aFuture !== bFuture) return aFuture ? -1 : 1;
+   return aFuture ? aTime - bTime : bTime - aTime;
+  }).slice(0,8);
+  const selectedIds = new Set(ranked.map((doc) => doc.id));
+  ranked = [...ranked, ...eventContext.filter((doc) => !selectedIds.has(doc.id))].slice(0,16);
  }
  // Keep the existing semantic fallback for products, businesses and services.
  if (!understanding?.eventIntent && !ranked.length && (understanding?.productCategory || understanding?.businessCategory)) {
