@@ -6,6 +6,7 @@ import {
   Compass,
   Search,
   Sparkles,
+  Store,
 } from "lucide-react";
 import { productsQuery, statsQuery, vendorsQuery } from "@/lib/queries";
 import { CategoryGrid } from "@/components/catalog/CategoryGrid";
