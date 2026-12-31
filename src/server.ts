@@ -133,7 +133,8 @@ export default {
       let response = await handler.fetch(request, env, ctx);
       response = await normalizeCatastrophicSsrResponse(response);
 
-      response = addSecurityHeaders(response);\n      return mobileRpc ? addCorsHeaders(response) : response;
+      response = addSecurityHeaders(response);
+      return mobileRpc ? addCorsHeaders(response) : response;
     } catch (error) {
       console.error(error);
 
@@ -142,7 +143,8 @@ export default {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
 
-      const securedResponse = addSecurityHeaders(response);\n      return mobileRpc ? addCorsHeaders(securedResponse) : securedResponse;
+      const securedResponse = addSecurityHeaders(response);
+      return mobileRpc ? addCorsHeaders(securedResponse) : securedResponse;
     }
   },
 };
