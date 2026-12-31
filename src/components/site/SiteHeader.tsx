@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useHydrated } from "@tanstack/react-router";
+import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
