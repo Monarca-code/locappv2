@@ -71,6 +71,16 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+function addSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "geolocation=(self), microphone=(self), camera=()");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 function isH3SwallowedErrorBody(body: string): boolean {
   try {
     const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };
@@ -123,7 +133,7 @@ export default {
       let response = await handler.fetch(request, env, ctx);
       response = await normalizeCatastrophicSsrResponse(response);
 
-      return mobileRpc ? addCorsHeaders(response) : response;
+      response = addSecurityHeaders(response);\n      return mobileRpc ? addCorsHeaders(response) : response;
     } catch (error) {
       console.error(error);
 
@@ -132,7 +142,7 @@ export default {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
 
-      return mobileRpc ? addCorsHeaders(response) : response;
+      const securedResponse = addSecurityHeaders(response);\n      return mobileRpc ? addCorsHeaders(securedResponse) : securedResponse;
     }
   },
 };
