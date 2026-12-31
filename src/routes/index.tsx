@@ -15,6 +15,8 @@ import { VendorCard } from "@/components/catalog/VendorCard";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EmptyState, SectionHeading } from "@/components/catalog/SectionHeading";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { Logo } from "@/components/site/Logo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const { user, loading } = useAuth();
   const { data: vendors } = useSuspenseQuery(vendorsQuery());
   const { data: products } = useSuspenseQuery(productsQuery({ limit: 12 }));
   const { data: stats } = useSuspenseQuery(statsQuery());
