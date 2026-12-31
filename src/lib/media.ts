@@ -9,12 +9,34 @@ function appwriteHeaders(): HeadersInit {
   return { "X-Appwrite-Project": projectId };
 }
 
+function hasValidImageSignature(bytes: Uint8Array, extension: string): boolean {
+  if (extension === "jpg" || extension === "jpeg") {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (extension === "png") {
+    return bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, index) => bytes[index] === value);
+  }
+  if (extension === "gif") {
+    return bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)).match(/^GIF8[79]a$/) !== null;
+  }
+  if (extension === "webp") {
+    return bytes.length >= 12
+      && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
+      && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+  return false;
+}
+
 export async function uploadImage(_userId: string, file: File, folder: "produtos" | "empresa") {
   if (!file.type.startsWith("image/")) throw new Error(`"${file.name}" não é uma imagem.`);
   if (file.size > MAX_IMAGE_BYTES) throw new Error(`"${file.name}" tem mais de 5 MB.`);
   const extension = file.name.split(".").pop()?.toLowerCase();
   if (!extension || !["jpg", "jpeg", "png", "webp", "gif"].includes(extension)) {
     throw new Error("Formato não suportado. Use JPG, PNG, WEBP ou GIF.");
+  }
+  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (!hasValidImageSignature(signature, extension)) {
+    throw new Error("O conteúdo do ficheiro não corresponde ao formato da imagem.");
   }
   const id = `${folder === "produtos" ? "p" : "e"}${crypto.randomUUID().replaceAll("-", "").slice(0, 35)}`;
   const form = new FormData();
