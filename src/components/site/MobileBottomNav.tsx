@@ -27,7 +27,7 @@ export function MobileBottomNav() {
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  if (pathname === "/auth" || pathname.startsWith("/reset-password")) return null;
+  if (pathname === "/" && !user) return null;\n  if (pathname === "/auth" || pathname.startsWith("/reset-password")) return null;
 
   const isBusiness = user?.prefs?.locapp_account_type === "business";
 
