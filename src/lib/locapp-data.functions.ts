@@ -366,7 +366,14 @@ export const listPublicEvents = createServerFn({ method: "GET", strict: false })
         if (eventId) likedIds.add(eventId);
       }
     }
-    return rows.map((row) => ({ id: row.$id, ...dataOf(row), liked_by_me: likedIds.has(row.$id) }));
+    return rows.map((row) => {
+      const publicData = Object.fromEntries(
+        Object.entries(dataOf(row)).filter(([key]) =>
+          !["owner_id", "moderation_reasons", "moderation_reason", "moderated_by", "moderated_at"].includes(key),
+        ),
+      );
+      return { id: row.$id, ...publicData, liked_by_me: likedIds.has(row.$id) };
+    });
   });
 
 function normalizeModerationText(value: string) {
