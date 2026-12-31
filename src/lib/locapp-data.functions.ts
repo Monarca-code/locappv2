@@ -120,8 +120,8 @@ const vendorPayload = z.object({
   website_url: z.string().url().max(1200).nullable().optional(),
   social_links: z.record(z.string(), z.string().url().max(1200)).optional(),
   currency_code: z.string().regex(/^[A-Za-z]{3}$/),
-  latitude: z.number().finite(),
-  longitude: z.number().finite(),
+  latitude: z.number().finite().min(-90).max(90),
+  longitude: z.number().finite().min(-180).max(180),
   open_24h: z.boolean().optional(),
   image_url: z.string().nullable(),
   gallery_urls: z.array(z.string().min(1)).max(5).default([]),
@@ -135,10 +135,10 @@ const productPayload = z.object({
   detail: z.string().nullable(),
   brand: z.string().trim().min(1).max(120),
   description: z.string().max(1000),
-  stock_quantity: z.number().int().nullable(),
+  stock_quantity: z.number().int().min(0).nullable(),
   available: z.boolean(),
   status: z.enum(["published", "draft"]),
-  image_urls: z.array(z.string()),
+  image_urls: z.array(z.string().min(1).max(1200)).max(5),
 });
 
 export const getMyVendors = createServerFn({ method: "POST", strict: false })
