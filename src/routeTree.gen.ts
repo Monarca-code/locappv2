@@ -11,14 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AdicionarRouteImport } from './routes/adicionar'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EstabelecimentosRouteImport } from './routes/estabelecimentos'
+import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as FarmaciasRouteImport } from './routes/farmacias'
 import { Route as ParaNegociosRouteImport } from './routes/para-negocios'
 import { Route as PesquisaIaRouteImport } from './routes/pesquisa-ia'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as AuthenticatedContaRouteImport } from './routes/_authenticated/conta'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as EmpresaIdRouteImport } from './routes/empresa.$id'
 import { Route as ProdutoIdRouteImport } from './routes/produto.$id'
@@ -32,6 +35,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdicionarRoute = AdicionarRouteImport.update({
+  id: '/adicionar',
+  path: '/adicionar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -40,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
 const EstabelecimentosRoute = EstabelecimentosRouteImport.update({
   id: '/estabelecimentos',
   path: '/estabelecimentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventosRoute = EventosRouteImport.update({
+  id: '/eventos',
+  path: '/eventos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FarmaciasRoute = FarmaciasRouteImport.update({
@@ -72,6 +85,11 @@ const SobreRoute = SobreRouteImport.update({
   path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedContaRoute = AuthenticatedContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -90,28 +108,34 @@ const ProdutoIdRoute = ProdutoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/adicionar': typeof AdicionarRoute
   '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/eventos': typeof EventosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
   '/produtos': typeof ProdutosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sobre': typeof SobreRoute
+  '/conta': typeof AuthenticatedContaRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/empresa/$id': typeof EmpresaIdRoute
   '/produto/$id': typeof ProdutoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/adicionar': typeof AdicionarRoute
   '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/eventos': typeof EventosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
   '/produtos': typeof ProdutosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sobre': typeof SobreRoute
+  '/conta': typeof AuthenticatedContaRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/empresa/$id': typeof EmpresaIdRoute
   '/produto/$id': typeof ProdutoIdRoute
@@ -120,14 +144,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/adicionar': typeof AdicionarRoute
   '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/eventos': typeof EventosRoute
   '/farmacias': typeof FarmaciasRoute
   '/para-negocios': typeof ParaNegociosRoute
   '/pesquisa-ia': typeof PesquisaIaRoute
   '/produtos': typeof ProdutosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sobre': typeof SobreRoute
+  '/_authenticated/conta': typeof AuthenticatedContaRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/empresa/$id': typeof EmpresaIdRoute
   '/produto/$id': typeof ProdutoIdRoute
@@ -136,28 +163,34 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/adicionar'
     | '/auth'
     | '/estabelecimentos'
+    | '/eventos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
     | '/produtos'
     | '/reset-password'
     | '/sobre'
+    | '/conta'
     | '/painel'
     | '/empresa/$id'
     | '/produto/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/adicionar'
     | '/auth'
     | '/estabelecimentos'
+    | '/eventos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
     | '/produtos'
     | '/reset-password'
     | '/sobre'
+    | '/conta'
     | '/painel'
     | '/empresa/$id'
     | '/produto/$id'
@@ -165,14 +198,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/adicionar'
     | '/auth'
     | '/estabelecimentos'
+    | '/eventos'
     | '/farmacias'
     | '/para-negocios'
     | '/pesquisa-ia'
     | '/produtos'
     | '/reset-password'
     | '/sobre'
+    | '/_authenticated/conta'
     | '/_authenticated/painel'
     | '/empresa/$id'
     | '/produto/$id'
@@ -181,8 +217,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AdicionarRoute: typeof AdicionarRoute
   AuthRoute: typeof AuthRoute
   EstabelecimentosRoute: typeof EstabelecimentosRoute
+  EventosRoute: typeof EventosRoute
   FarmaciasRoute: typeof FarmaciasRoute
   ParaNegociosRoute: typeof ParaNegociosRoute
   PesquisaIaRoute: typeof PesquisaIaRoute
@@ -209,6 +247,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/adicionar': {
+      id: '/adicionar'
+      path: '/adicionar'
+      fullPath: '/adicionar'
+      preLoaderRoute: typeof AdicionarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -221,6 +266,13 @@ declare module '@tanstack/react-router' {
       path: '/estabelecimentos'
       fullPath: '/estabelecimentos'
       preLoaderRoute: typeof EstabelecimentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/eventos': {
+      id: '/eventos'
+      path: '/eventos'
+      fullPath: '/eventos'
+      preLoaderRoute: typeof EventosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/farmacias': {
@@ -265,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/conta': {
+      id: '/_authenticated/conta'
+      path: '/conta'
+      fullPath: '/conta'
+      preLoaderRoute: typeof AuthenticatedContaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -290,10 +349,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedContaRoute: typeof AuthenticatedContaRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedContaRoute: AuthenticatedContaRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
 
@@ -303,8 +364,10 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AdicionarRoute: AdicionarRoute,
   AuthRoute: AuthRoute,
   EstabelecimentosRoute: EstabelecimentosRoute,
+  EventosRoute: EventosRoute,
   FarmaciasRoute: FarmaciasRoute,
   ParaNegociosRoute: ParaNegociosRoute,
   PesquisaIaRoute: PesquisaIaRoute,
