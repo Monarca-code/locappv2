@@ -20,16 +20,6 @@ import { useSignedUrls } from "@/lib/media";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { to: "/", label: "Início" },
-  { to: "/estabelecimentos", label: "Estabelecimentos" },
-  { to: "/produtos", label: "Produtos e preços" },
-  { to: "/pesquisa-ia", label: "Pesquisa IA" },
-  { to: "/eventos", label: "Eventos" },
-  { to: "/para-negocios", label: "Para negócios" },
-  { to: "/sobre", label: "Sobre" },
-] as const;
-
 export function SiteHeader() {
   return (
     <header className="glass sticky top-0 z-50 border-b border-border/70">
@@ -37,19 +27,6 @@ export function SiteHeader() {
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
           <Logo />
         </Link>
-
-        <nav className="hidden" aria-label="Navegação principal">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to === "/" }}
-              className="whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-2.5"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AreaPicker />
