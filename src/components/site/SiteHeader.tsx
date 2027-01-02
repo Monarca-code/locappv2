@@ -38,7 +38,7 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-0 lg:flex" aria-label="Navegação principal">
+        <nav className="hidden" aria-label="Navegação principal">
           {NAV.map((item) => (
             <Link
               key={item.to}
