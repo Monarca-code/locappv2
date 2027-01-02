@@ -32,13 +32,6 @@ import { signOut as appwriteSignOut } from "@/lib/appwrite-auth";
 import { ThemeSetting } from "@/components/site/ThemeToggle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const NAV = [
-  { to: "/", label: "Início", icon: House },
-  { to: "/pesquisa-ia", label: "Pesquisa", icon: Search },
-  { to: "/adicionar", label: "Adicionar", icon: Plus },
-  { to: "/eventos", label: "Eventos", icon: CalendarDays },
-] as const;
-
 export function SiteHeader() {
   const { user } = useAuth();
   const profileImageValue = user?.prefs ? [user.prefs.avatar_url, user.prefs.avatar, user.prefs.photo_url, user.prefs.profile_image_url, user.prefs.profile_image, user.prefs.logo_url, user.prefs.logo].find((value) => typeof value === "string" && value.trim().length > 0) as string | undefined : undefined;
@@ -49,23 +42,6 @@ export function SiteHeader() {
         <Link to="/" aria-label="Locapp — página inicial" className="shrink-0">
           <Logo />
         </Link>
-
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex" aria-label="Navegação principal">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                activeOptions={{ exact: item.to === "/" }}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:bg-surface-raised data-[status=active]:text-foreground xl:px-3"
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <AreaPicker />
